@@ -1,95 +1,53 @@
 @echo off
-REM Al Batal Elite - Staging Deployment Script (Windows)
+REM Al Batal Elite - Staging Deployment Script (Windows wrapper)
+REM
+REM This wrapper exists for backwards compatibility. All safety checks live in
+REM deploy-staging.ps1: dry-run by default, STAGING_PROJECT_REF required,
+REM production ref refused, no `supabase link`, no --linked.
+REM
+REM Usage: scripts\deploy-staging.bat [--confirm] [--dry-run]
 
-echo =======================================
-echo  Al Batal Elite - Staging Deployment
-echo =======================================
+setlocal
+REM Capture the script directory before shift: shift mutates %0, so %~dp0
+REM would otherwise resolve to the current directory.
+set "SCRIPT_DIR=%~dp0"
+set "PS_ARGS="
 
-REM Check if Supabase CLI is installed
-where supabase >nul 2>nul
-if %errorlevel% neq 0 (
-    echo ERROR: Supabase CLI not found. Install it first:
-    echo    npm install -g supabase
+:parse
+if "%~1"=="" goto run
+if /I "%~1"=="--confirm" (
+    set "PS_ARGS=%PS_ARGS% -Confirm"
+) else if /I "%~1"=="--dry-run" (
+    set "PS_ARGS=%PS_ARGS% -DryRun"
+) else if /I "%~1"=="--help" (
+    goto help
+) else if /I "%~1"=="-h" (
+    goto help
+) else (
+    echo ERROR: unknown argument: %~1
+    echo Usage: scripts\deploy-staging.bat [--confirm] [--dry-run]
     exit /b 1
 )
+shift
+goto parse
 
-REM Check if .env.staging exists
-if not exist .env.staging (
-    echo ERROR: .env.staging not found. Create it from .env.example
-    exit /b 1
-)
+:run
+rem Run from the repository root so .env.staging and repo-relative paths resolve
+rem the same way regardless of the caller's current directory.
+pushd "%SCRIPT_DIR%.."
+powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%deploy-staging.ps1" %PS_ARGS%
+set "RC=%errorlevel%"
+popd
+exit /b %RC%
 
-REM Link to Supabase project
-echo [1/5] Linking to Supabase project...
-supabase link
-if errorlevel 1 (
-    echo ERROR: Supabase project linking failed.
-    exit /b 1
-)
-
-REM Apply migrations
-echo [2/5] Applying migrations...
-supabase db push --linked
-if errorlevel 1 (
-    echo ERROR: Migration push failed.
-    exit /b 1
-)
-
-REM Verify required Edge Function secrets
-echo [3/5] Verifying Edge Function secrets...
-for %%S in (CORS_ALLOWED_ORIGINS PAYMOB_API_KEY PAYMOB_INTEGRATION_ID PAYMOB_HMAC_SECRET PAYMOB_IFRAME_ID SCHEDULER_SECRET NOTIFICATIONS_INTERNAL_KEY PUSH_ORDER_STATUS_INTERNAL_KEY INSTAPAY_MERCHANT_ADDRESS) do (
-    supabase secrets list | findstr /R /C:"^ *%%S " >nul
-    if errorlevel 1 (
-        echo ERROR: missing required Edge Function secret: %%S
-        exit /b 1
-    )
-)
-
-REM Deploy Edge Functions (only active, non-deprecated functions)
-echo [4/5] Deploying Edge Functions...
-supabase functions deploy checkout
-if errorlevel 1 exit /b 1
-supabase functions deploy paymob-initiate
-if errorlevel 1 exit /b 1
-supabase functions deploy paymob-callback
-if errorlevel 1 exit /b 1
-supabase functions deploy cancel-expired-orders
-if errorlevel 1 exit /b 1
-supabase functions deploy send-order-notification
-if errorlevel 1 exit /b 1
-supabase functions deploy push-order-status
-if errorlevel 1 exit /b 1
-supabase functions deploy delete-account
-if errorlevel 1 exit /b 1
-supabase functions deploy instapay-initiate
-if errorlevel 1 exit /b 1
-supabase functions deploy instapay-submit-proof
-if errorlevel 1 exit /b 1
-supabase functions deploy instapay-review
-if errorlevel 1 exit /b 1
-
-REM Done
+:help
+echo Usage: scripts\deploy-staging.bat [--confirm] [--dry-run]
 echo.
-echo [5/5] Deployment complete!
+echo   --dry-run   Print every command without executing it (default).
+echo   --confirm   Apply migrations and deploy Edge Functions to staging.
 echo.
-echo Deployed functions:
-echo   - checkout
-echo   - paymob-initiate
-echo   - paymob-callback
-echo   - cancel-expired-orders
-echo   - send-order-notification
-echo   - push-order-status
-echo   - delete-account
-echo   - instapay-initiate
-echo   - instapay-submit-proof
-echo   - instapay-review
+echo Required environment:
+echo   STAGING_PROJECT_REF   Staging Supabase project ref.
 echo.
-echo Deprecated functions enforced by CI deploy-check job.
-echo.
-echo Next steps:
-echo 1. Undeploy removed functions: supabase functions delete ^<name^>
-echo 2. Verify Edge Function secrets remain configured in Supabase dashboard
-echo 3. Update .env.staging with your project URL and anon key
-echo 4. Run: flutter run
-echo 5. Execute verify_rls.sql in SQL Editor
-echo 6. Complete docs/acceptance-checklist.md
+echo See docs/ENVIRONMENTS.md.
+exit /b 0

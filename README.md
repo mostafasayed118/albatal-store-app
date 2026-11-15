@@ -273,6 +273,7 @@ supabase functions secrets set SCHEDULER_SECRET=...
 | `docs/storefront-walkthrough.md` | Commerce feature architecture and cubit ownership |
 | `docs/money-walkthrough.md` | `Money` value object (integer minor units) walkthrough |
 | `docs/supabase-integration.md` | Supabase setup and table-to-entity mapping |
+| `docs/ENVIRONMENTS.md` | Local/staging/production separation and safe deploy procedure |
 | `docs/staging-verification.md` | Pre/post-deploy verification checklist |
 | `docs/release-readiness.md` | Release readiness checklist |
 | `docs/acceptance-checklist.md` | Manual acceptance test cases |

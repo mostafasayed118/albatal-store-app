@@ -121,13 +121,13 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-& supabase db push --linked --yes
+& supabase db push --project-ref $ProjectRef --yes
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Supabase migration push failed; no schema reload was attempted."
     exit 1
 }
 
-& supabase db query --linked "NOTIFY pgrst, 'reload schema';"
+& supabase db query --project-ref $ProjectRef "NOTIFY pgrst, 'reload schema';"
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Migrations applied, but the PostgREST schema reload failed."
     exit 1

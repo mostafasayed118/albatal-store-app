@@ -11,7 +11,11 @@
 #     supabase secrets, never in this file.
 # ============================================================
 
-project_id = "alxwvyflasewslinufqe"
+# Project ref is intentionally NOT tracked here. The previous value pointed at
+# PRODUCTION while this file was labelled "local + staging". Set this locally
+# to your own project ref before running Supabase CLI commands, or pass
+# --project-ref explicitly. See docs/ENVIRONMENTS.md.
+project_id = "REPLACE_WITH_LOCAL_PROJECT_REF"
 
 [api]
 enabled = true
