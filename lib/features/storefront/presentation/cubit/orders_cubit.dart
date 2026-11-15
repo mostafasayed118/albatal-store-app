@@ -139,6 +139,15 @@ final class OrdersCubit extends Cubit<OrdersState> {
     }
   }
 
+  /// Drops the in-memory history without touching storage.
+  ///
+  /// Used on sign-out / account switch after the auth cubit has already
+  /// wiped the encrypted snapshot store.
+  void clear() {
+    if (isClosed) return;
+    emit(OrdersState(status: OrdersStatus.initial));
+  }
+
   /// Cancels one order through the server and reloads the list so the row
   /// reflects the authoritative status. Returns the repository result so
   /// the card can show a localized success/failure message.

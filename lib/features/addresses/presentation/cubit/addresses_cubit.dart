@@ -61,6 +61,17 @@ final class AddressesCubit extends Cubit<AddressesState> {
 
   Future<void> upsert(Address a) async =>
       _persist(_normalise([...state.addresses.where((x) => x.id != a.id), a]));
+
+  /// Drops the in-memory book without touching storage.
+  ///
+  /// Used on sign-out / account switch after the auth cubit has already
+  /// wiped the encrypted store, so the previous user's addresses cannot be
+  /// read (or re-persisted) by the next session.
+  void clear() {
+    if (isClosed) return;
+    emit(const AddressesState(status: AddressesStatus.empty));
+  }
+
   Future<void> remove(String id) async =>
       _persist(_normalise(state.addresses.where((a) => a.id != id).toList()));
   Future<void> setDefault(String id) async => _persist(

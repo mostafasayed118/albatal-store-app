@@ -26,6 +26,7 @@ import 'features/storefront/domain/repositories/recently_viewed_store.dart';
 import 'features/storefront/domain/repositories/wholesale_price_source.dart';
 import 'features/storefront/domain/repositories/wishlist_repository.dart';
 import 'features/storefront/presentation/cubit/cart_cubit.dart';
+import 'features/storefront/presentation/cubit/cart_hydration.dart';
 import 'features/storefront/presentation/cubit/catalog_cubit.dart';
 import 'features/storefront/presentation/cubit/orders_cubit.dart';
 import 'features/storefront/presentation/cubit/recent_searches_cubit.dart';
@@ -105,7 +106,7 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       analytics: getIt.isRegistered<AnalyticsService>()
           ? getIt<AnalyticsService>()
           : null,
-    )..restore();
+    );
     _settingsCubit = SettingsCubit(
       getIt<SettingsRepository>(),
       // Composition-root probe: settings tests pump the
@@ -132,8 +133,14 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     // tagged (cached restore / offline notice) instead of
     // surfacing as errors.
     _catalogCubit = CatalogCubit(getIt<CatalogRepository>(),
-        gate: getIt<ConnectivityGate>())
-      ..load();
+        gate: getIt<ConnectivityGate>());
+    // P0-1 (reconciled): hydrate after the catalog settles so the id index
+    // (or its persistent cache) is warm; a slow/failed load still restores
+    // through the timeout/fallback in the helper.
+    unawaited(restoreCartAfterCatalog(
+      catalogLoad: _catalogCubit.load(),
+      restoreCart: _cartCubit.restore,
+    ));
     // The orders page owns the per-open refresh (orders_page.dart
     // initState); this app-scoped instance must stay I/O-free so the
     // first page open does not race a duplicate restore.
@@ -182,7 +189,23 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     // authenticated before this listener attaches, the first emission
     // must not masquerade as a guest→auth transition (verifier catch).
     var wasAuthenticated = _authCubit.state.isAuthenticated;
+    var lastUserId = _authCubit.state.userId;
     _authSub = _authCubit.stream.listen((auth) {
+      // P1-6: the encrypted stores are wiped by AuthCubit on sign-out; the
+      // app-scoped cubits must not keep serving the previous user's data.
+      // Guest → auth is deliberately NOT a reset (device-level guest
+      // addresses stay available to the newly signed-in account).
+      final userId = auth.userId;
+      final previousUserId = lastUserId;
+      lastUserId = userId;
+      if (previousUserId != userId &&
+          (previousUserId != null || userId == null)) {
+        _addressesCubit.clear();
+        _ordersCubit.clear();
+        PaintingBinding.instance.imageCache
+          ..clear()
+          ..clearLiveImages();
+      }
       _cartCubit.setPremiumMember(
         isPremium: auth.profile?.tier == MembershipTier.premium,
       );

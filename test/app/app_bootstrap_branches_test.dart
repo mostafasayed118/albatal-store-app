@@ -8,6 +8,7 @@ import 'package:al_batal_elite/core/entities/profile.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/addresses/domain/repositories/address_repository.dart';
+import 'package:al_batal_elite/features/addresses/presentation/cubit/addresses_cubit.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/auth/domain/entities/auth_outcome.dart';
 import 'package:al_batal_elite/features/auth/domain/repositories/auth_repository.dart';
@@ -110,8 +111,10 @@ final class _Profile implements ProfileRepository {
 }
 
 final class _Addresses implements AddressRepository {
+  final List<Address> addresses = [];
+
   @override
-  Future<Result<List<Address>>> read() async => const Success([]);
+  Future<Result<List<Address>>> read() async => Success(List.of(addresses));
 
   @override
   Future<Result<void>> save(List<Address> addresses) async =>
@@ -216,6 +219,16 @@ void main() {
     final authRepo = _Auth();
     final deepLinks = _DeepLinks();
     final push = _Push();
+    final addresses = _Addresses()
+      ..addresses.add(const Address(
+        id: 'addr-1',
+        recipient: 'Mona',
+        line: '1 Nile St',
+        city: 'Cairo',
+        country: 'Egypt',
+        phone: '01000000000',
+        isDefault: true,
+      ));
 
     getIt
       ..registerSingleton<CartRepository>(persistence)
@@ -223,7 +236,7 @@ void main() {
       ..registerSingleton<WholesalePriceSource>(_Wholesale())
       ..registerSingleton<AuthRepository>(authRepo)
       ..registerSingleton<ProfileRepository>(_Profile())
-      ..registerSingleton<AddressRepository>(_Addresses())
+      ..registerSingleton<AddressRepository>(addresses)
       ..registerSingleton<OrderSnapshotPort>(_Snapshots())
       ..registerSingleton<WishlistRepository>(persistence)
       ..registerSingleton<OrdersRepository>(persistence)
@@ -247,6 +260,10 @@ void main() {
     // Force the lazily-created app-scoped providers to build as well.
     final appContext = tester.element(find.byType(MaterialApp));
     expect(BlocProvider.of<OrdersCubit>(appContext), isNotNull);
+    expect(
+      BlocProvider.of<AddressesCubit>(appContext).state.addresses,
+      isNotEmpty,
+    );
 
     deepLinks.controller
         .add(Uri.parse('https://albatal.app/product/fabric-42'));
@@ -277,6 +294,11 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(push.logouts, 1);
+    // P1-6: the in-memory address book is wiped with the persisted store.
+    expect(
+      BlocProvider.of<AddressesCubit>(appContext).state.addresses,
+      isEmpty,
+    );
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
