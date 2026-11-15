@@ -27,7 +27,7 @@ Scans Flutter dependencies for outdated packages, security advisories, and compa
    - Check compatibility with current Flutter SDK
 
 4. **Report findings**
-   - Update `STATE.md` with Watch List items
+   - Update `docs/internal/STATE.md` with Watch List items
    - Create issue for major version upgrades
    - Do NOT auto-upgrade — suggest upgrades to human
 

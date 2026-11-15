@@ -325,4 +325,4 @@ flutter test
 
 ## License
 
-Private — Al Batal Elite. Not for redistribution.
+MIT License, copyright (c) 2026 Mustafa Sayed. See [`LICENSE`](LICENSE).

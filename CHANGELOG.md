@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to Al Batal Elite are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- iOS privacy manifest (`ios/Runner/PrivacyInfo.xcprivacy`) with required-reason
+  API declarations and collected-data categories.
+- `NSPhotoLibraryUsageDescription` for InstaPay proof, review-photo, and admin
+  product-image picking.
+- `docs/ENVIRONMENTS.md` describing local, staging, and production separation and
+  the safe staging deploy procedure.
+- `docs/internal/OWNER_ACTIONS.md` credential-rotation checklist.
+- MIT `LICENSE` and this changelog.
+
+### Changed
+
+- iOS bundle identifier is now `com.albatal.elite` (matching Android) in every
+  build configuration, including `RunnerTests`.
+- iOS display name and `CFBundleName` are now "Al Batal Elite".
+- Staging deploy scripts require `STAGING_PROJECT_REF`, refuse the production
+  ref, pass `--project-ref` explicitly, and default to a dry run. Mutating
+  commands require `--confirm` / `-Confirm`.
+- `supabase/config.toml` no longer tracks a project ref.
+- Internal loop and release working notes moved from the repository root to
+  `docs/internal/`.
+
+### Security
+
+- Added a tracked checklist for rotating the staging service-role key and the
+  `sbp_` access token and for verifying the old values are rejected.
+- Recorded a path/count-only secret scan baseline in
+  `docs/internal/PHASE1_REPORT.md`.
+
+## [0.1.0] - 2026-11-15
+
+### Added
+
+- Customer storefront: catalog, categories, search with debounce and history,
+  filters, sorting, product details, variants, reviews, related products,
+  wishlist, cart, coupons, checkout, order history, and one-tap reorder.
+- Payments: Paymob card checkout through server-side Edge Functions, InstaPay
+  transfer with proof upload and admin review, and Cash on Delivery.
+- Authentication: email/password sign-up and sign-in, password reset, Google
+  OAuth, email verification enforcement, encrypted session persistence, guest
+  browsing, and opt-in biometric app lock.
+- Customer account: profile, saved addresses, order history, membership tiers,
+  wholesale pricing, and back-in-stock alerts.
+- Admin: dashboard, order management, inventory, catalog, product images,
+  variants, coupons, customers, reviews, wholesale price lists, InstaPay queue,
+  and sales dashboard.
+- Arabic and English localization with RTL support, light and dark themes, and a
+  token-based design system.
+- Supabase backend: 25 tables with row-level security, 10 Edge Functions,
+  server-side checkout and payment verification, audit trails, and rate limits.
+- Automated tests: 2,138 Flutter tests at 98.65% line coverage, Deno Edge
+  Function tests, RLS/race/COD/Paymob verification scripts, and GitHub Actions
+  CI with format, analyze, test, secret scan, and Android release jobs.

@@ -157,7 +157,7 @@ A blank `Actual`/`Evidence` cell means `UNVERIFIED`, which counts as
 ## 10. Security — Database, Migrations & RPC Grants
 
 > Run against the **staging** Supabase project via SQL Editor or
-> `supabase db query --linked`. Migration reconciliation (STATE.md P1)
+> `supabase db query --project-ref <staging-ref>`. Migration reconciliation (docs/internal/STATE.md P1)
 > must be resolved before TC-SEC-05 can pass.
 
 | ID | Priority | Test Case | Expected | Actual | Evidence | Pass |

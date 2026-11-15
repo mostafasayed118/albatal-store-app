@@ -6,7 +6,7 @@
 // are "uploaded separately as admin", but nothing in the repo ever did that, so
 // every showcase image 404s and the app paints its placeholder. A verified
 // read-only probe of staging found no object at any of the three registered
-// paths (STATE.md part 24). This module supplies them so any environment can be
+// paths (docs/internal/STATE.md part 24). This module supplies them so any environment can be
 // seeded from the repo alone — no binary fixtures, no new dependency, no
 // network at generation time.
 //

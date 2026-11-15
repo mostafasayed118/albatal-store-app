@@ -175,7 +175,7 @@ The RLS adversarial test script (`supabase/tests/test_rls_adversarial.sql`, 44 t
 | 3 | Authenticated user can CRUD own addresses | Run `test_rls_adversarial.sql` Section 2 (positive tests) |
 | 4 | `addresses` table has no public-read policy (unlike products) | Manual: `SELECT polname FROM pg_policies WHERE tablename='addresses';` |
 
-**Launch gate:** `test_rls_adversarial.sql` must pass with 0 failures before Option B ships. This is already documented in `STATE.md` as a pending verification.
+**Launch gate:** `test_rls_adversarial.sql` must pass with 0 failures before Option B ships. This is already documented in `docs/internal/STATE.md` as a pending verification.
 
 ---
 

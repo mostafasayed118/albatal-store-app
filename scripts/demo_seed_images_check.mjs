@@ -9,7 +9,7 @@
 //
 // Also prints the generated sizes, and decodes nothing: structural validity is
 // covered by any PNG parser, while pixel correctness was verified once with
-// Skia (dart:ui instantiateImageCodec) at 1280x1280 — see STATE.md part 26.
+// Skia (dart:ui instantiateImageCodec) at 1280x1280 — see docs/internal/STATE.md part 26.
 import assert from 'node:assert/strict';
 import {
   SHOWCASE_PRODUCTS,

@@ -24,7 +24,7 @@
 ## Budget
 
 - Max sub-agent spawns per run: 0 (L1).
-- Review STATE.md daily.
+- Review `docs/internal/STATE.md` daily.
 - If token spend hits 80% of daily cap, switch to report-only.
 
 ## Links

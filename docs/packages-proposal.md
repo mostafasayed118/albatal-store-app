@@ -1,7 +1,7 @@
 # Packages Proposal — Images / Offline / Notifications
 
 > **Status: APPROVED (docs) — DO NOT APPLY to `pubspec.yaml` yet** — L1 report-only.
-> No `pubspec.yaml`, `supabase/`, native, or CI change was made. Per `loop-constraints.md`:
+> No `pubspec.yaml`, `supabase/`, native, or CI change was made. Per `docs/internal/loop-constraints.md`:
 > do not add dependencies without why + alternatives; never run
 > `flutter pub upgrade` without approval; `flutter analyze` before `flutter test`.
 > Verified 2026-09-10 against pub.dev + local tree (Flutter 3.48.0 / Dart 3.12.2).
@@ -75,7 +75,7 @@ entrances — no controllers, no new state classes (constraint: no Cubit signatu
 changes without approval).
 
 ```yaml
-# PROPOSAL ONLY — DO NOT APPLY (needs human approval per loop-constraints.md)
+# PROPOSAL ONLY — DO NOT APPLY (needs human approval per docs/internal/loop-constraints.md)
 # dependencies:
 #   flutter_image_compress: ^2.5.1
 #   photo_view: ^0.15.0
@@ -128,7 +128,7 @@ path keeps app usable.
 **Phase 2 (push, `onesignal_flutter ^5.6.10`):** Supabase edge function on
 `orders`/`payments` transition → OneSignal REST with `orderId` data; client sets
 external-id = `auth.user.id` on sign-in, clears on sign-out (PII wipe rule from
-STATE.md audit stays: sign-out clears addresses+orders snapshots). Staged rollout
+The `docs/internal/STATE.md` audit stays: sign-out clears addresses+orders snapshots). Staged rollout
 per OneSignal v5 advisory; `ONESIGNAL_DISABLE_LOCATION=true` unless geo needed.
 Legal gate: confirm license + DPA before prod (pub.dev lists license unknown).
 
@@ -152,7 +152,7 @@ Legal gate: confirm license + DPA before prod (pub.dev lists license unknown).
 6. C2 push + S1/S2 (server-gated, needs human deploy review).
 
 Verification each slice: `flutter analyze` → `flutter test` → `dart format`
-canonical → `git diff --check`; record evidence in `STATE.md`. No
+canonical → `git diff --check`; record evidence in `docs/internal/STATE.md`. No
 `pubspec.lock` hand-edits; no BLoC signature / GoRouter / RLS changes without
 explicit review.
 

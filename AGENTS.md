@@ -13,8 +13,8 @@ These rules are loaded by opencode before loop work.
 ## Loop Mode
 
 - Start in L1 report-only mode.
-- Read `STATE.md` before any triage.
-- Update `STATE.md` after every loop run.
+- Read `docs/internal/STATE.md` before any triage.
+- Update `docs/internal/STATE.md` after every loop run.
 - Do not edit source code until the human explicitly enables L2.
 
 ## Safety
@@ -36,14 +36,14 @@ These rules are loaded by opencode before loop work.
 
 - For L2+ changes, dispatch a verifier sub-agent after implementation.
 - Run `flutter test` and `flutter analyze` before proposing a fix.
-- Record test evidence in `STATE.md`.
+- Record test evidence in `docs/internal/STATE.md`.
 - Do not claim code works unless tests were run.
 
 ## Reference Files
 
 - `INSTRUCTIONS.md` — Full project conventions (role, architecture, code quality, testing)
 - `DESIGN.md` — Design system tokens and component specs
-- `STATE.md` — Current loop state (updated every run)
-- `LOOP.md` — Loop configuration and human gates
-- `loop-constraints.md` — Binding safety rules
-- `loop-budget.md` — Token and run limits
+- `docs/internal/STATE.md` — Current loop state (updated every run)
+- `docs/internal/LOOP.md` — Loop configuration and human gates
+- `docs/internal/loop-constraints.md` — Binding safety rules
+- `docs/internal/loop-budget.md` — Token and run limits

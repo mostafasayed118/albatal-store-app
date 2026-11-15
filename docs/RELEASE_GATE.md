@@ -76,7 +76,7 @@ Scope of this section — what is verified:
   filenames; no NULL/empty ledger rows (no manual history insertion); 27↔27
   local/remote parity via `supabase migration list --linked`. Open finding:
   the exact timestamp/session of the prior `db push` is undocumented in repo
-  governance records (ledger has no timestamp column; `STATE.md` predates it).
+  governance records (ledger has no timestamp column; `docs/internal/STATE.md` predates it).
 - **Secret scope:** names-only inventory reconciled; approved 4 present;
   extra 3 `PAYMOB_*` secrets are code-required (disposition table in evidence
   file); legacy/duplicate names flagged for authorized-operator disposition.

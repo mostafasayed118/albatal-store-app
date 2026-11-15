@@ -63,6 +63,7 @@ supabase/.temp/
 .agents/
 .openclaw/
 .opencode/
+.kilo/
 skills/superpowers/
 
 # Node.js test runners (ephemeral — RLS/Paymob verification scripts)
@@ -73,8 +74,9 @@ package-lock.json
 # IDE tool directories
 .freebuff/
 
-# Superpowers local reports (never commit)
+# Superpowers local reports and scratch workspace (never commit)
 .superpowers-*
+.superpowers/
 
 # Loop engineering
 loop-ledger.json
@@ -84,6 +86,8 @@ loop-ledger.json
 # Flutter tool transient state
 .flutter
 .flutter_tool_state
+.flutter-plugins
+.flutter-plugins-dependencies
 
 # Local agent state / scratch output (never commit)
 .mimosa/

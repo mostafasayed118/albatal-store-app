@@ -12,12 +12,12 @@
 
 1. Pause schedulers (`scheduler_delete` or disable automations)
 2. Append event to `loop-run-log.md`
-3. Notify human (Slack / issue / STATE.md High Priority)
+3. Notify human (Slack / issue / docs/internal/STATE.md High Priority)
 
 ## Kill switch
 
 - Command or issue label: `loop-pause-all`
-- Resume only after human clears the flag in STATE.md
+- Resume only after human clears the flag in docs/internal/STATE.md
 
 ## Estimate spend
 

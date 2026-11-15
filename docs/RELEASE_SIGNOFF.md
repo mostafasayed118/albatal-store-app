@@ -87,7 +87,7 @@ Under the approved solo-owner model, Mustafa Sayed occupies all four governance 
 | Decision date | 2026-08-24 |
 | Decision authority / reference | Mustafa Sayed — Solo Owner (all four capacities) — `RELEASE-AC69C54-2026-08-24` (chat "sign") — candidate SHA `ac69c54` on staging `zvpjngdgbpnkkqrorkul` — `STAGING-E2E-ZVPJ-AC69C54-2026-08-23` |
 | Exceptions accepted | `NONE` — migration 027 historical item resolved (see §final paragraph) |
-| Follow-up actions | Post-GO: Play Internal Testing upload (when owner decides) · alerting rules definition · removal of diagnostic paid artifacts on staging when no longer needed · future sandbox transaction #6+ re-verification is automatic (latest #5 proved hands-off) — tracked in `STATE.md` |
+| Follow-up actions | Post-GO: Play Internal Testing upload (when owner decides) · alerting rules definition · removal of diagnostic paid artifacts on staging when no longer needed · future sandbox transaction #6+ re-verification is automatic (latest #5 proved hands-off) — tracked in `docs/internal/STATE.md` |
 
 The decision may change to `GO` only when all required evidence is tied to an
 immutable candidate SHA, all mandatory gates pass with no unresolved P0/P1

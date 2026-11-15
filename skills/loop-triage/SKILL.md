@@ -53,7 +53,7 @@ Produce a markdown report with these sections:
 ## Example Invocation (in an opencode loop)
 
 ```bash
-opencode run "Call loop-triage and append high-priority items to STATE.md. Do not edit code."
+opencode run "Call loop-triage and append high-priority items to docs/internal/STATE.md. Do not edit code."
 ```
 
 The triage skill should be the "eyes" of the loop. Keep it focused and honest.
