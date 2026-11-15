@@ -4,6 +4,8 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/entities/order.dart';
+import '../../../../core/error/app_error.dart';
+import '../../../../core/error/failure_codes.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/repositories/orders_repository.dart';
 
@@ -17,6 +19,7 @@ final class OrdersState extends Equatable {
     this.status = OrdersStatus.ready,
     this.errorMessage,
     this.errorCode,
+    this.cancellingOrderId,
   });
 
   final List<Order> orders;
@@ -28,6 +31,11 @@ final class OrdersState extends Equatable {
   /// the code keeps the contract consistent with the other cubits and
   /// lets a future render localize via `failureText` (audit).
   final String? errorCode;
+
+  /// The order currently awaiting a server cancellation response. No
+  /// optimistic status flip: the row changes only after the server confirms
+  /// and the list is reloaded.
+  final String? cancellingOrderId;
 
   /// Lazy storage for the tab views (same pattern as CatalogState's
   /// `_CatalogMemos`): the orders page reads all three tabs per build,
@@ -83,16 +91,22 @@ final class OrdersState extends Equatable {
     OrdersStatus? status,
     String? errorMessage,
     String? errorCode,
+    String? cancellingOrderId,
+    bool clearCancelling = false,
   }) =>
       OrdersState(
         orders: orders ?? this.orders,
         status: status ?? this.status,
         errorMessage: errorMessage,
         errorCode: errorCode ?? this.errorCode,
+        cancellingOrderId: clearCancelling
+            ? null
+            : (cancellingOrderId ?? this.cancellingOrderId),
       );
 
   @override
-  List<Object?> get props => [orders, status, errorMessage, errorCode];
+  List<Object?> get props =>
+      [orders, status, errorMessage, errorCode, cancellingOrderId];
 }
 
 /// Per-state lazy storage for [OrdersState]'s tab views. Mutable by
@@ -123,5 +137,36 @@ final class OrdersCubit extends Cubit<OrdersState> {
           errorCode: error.code,
         ));
     }
+  }
+
+  /// Cancels one order through the server and reloads the list so the row
+  /// reflects the authoritative status. Returns the repository result so
+  /// the card can show a localized success/failure message.
+  Future<Result<void>> cancelOrder(String orderId) async {
+    if (state.cancellingOrderId != null) {
+      return const Failure(AppError('Another cancellation is in progress',
+          code: kOrderCancelFailed));
+    }
+    emit(state.copyWith(cancellingOrderId: orderId));
+    final result = await _repository.cancelOrder(orderId);
+    if (isClosed) return result;
+    switch (result) {
+      case Success():
+        // Quiet refresh: a loading skeleton would unmount the card before
+        // its success snackbar can show. The server has confirmed the
+        // transition, so replacing the list in place is not optimistic.
+        final refreshed = await _repository.readOrders();
+        if (isClosed) return result;
+        refreshed.when(
+          success: (orders) => emit(OrdersState(
+            orders: orders,
+            status: OrdersStatus.ready,
+          )),
+          failure: (_) => emit(state.copyWith(clearCancelling: true)),
+        );
+      case Failure():
+        emit(state.copyWith(clearCancelling: true));
+    }
+    return result;
   }
 }

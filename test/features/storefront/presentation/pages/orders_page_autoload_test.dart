@@ -27,6 +27,9 @@ class _RecordingOrdersRepo implements OrdersRepository {
     readCalls++;
     return Success(ordersToReturn);
   }
+
+  @override
+  Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }
 
 /// OrdersPage renders app-scoped ReorderCubit (§6): the harness provides

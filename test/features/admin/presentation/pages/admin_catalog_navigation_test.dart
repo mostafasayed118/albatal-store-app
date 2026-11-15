@@ -124,7 +124,7 @@ class FakeAdminRepository implements AdminRepository {
   @override
   Future<Result<void>> updateOrderStatus(
           String orderId, AdminOrderStatus status,
-          {String? trackingNumber}) async =>
+          {String? trackingNumber, String? carrier}) async =>
       const Success(null);
 
   @override

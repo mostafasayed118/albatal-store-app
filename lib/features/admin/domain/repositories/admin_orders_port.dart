@@ -29,5 +29,6 @@ abstract interface class AdminOrdersPort {
     String orderId,
     AdminOrderStatus status, {
     String? trackingNumber,
+    String? carrier,
   });
 }

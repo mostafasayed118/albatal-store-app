@@ -64,4 +64,6 @@ final class MemoryStorefrontPersistence
   Future<Result<List<Order>>> readOrders() async =>
       Success(orderRecords.map(OrderCodec.decode).whereType<Order>().toList());
 
+  @override
+  Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }

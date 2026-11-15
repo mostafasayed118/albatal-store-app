@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/entities/order.dart';
+import '../../../../core/error/result.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
@@ -19,11 +20,15 @@ class OrderList extends StatelessWidget {
     required this.emptyMessage,
     required this.isCompleted,
     required this.scheme,
+    this.onCancel,
+    this.cancellingOrderId,
   });
   final List<Order> orders;
   final String emptyMessage;
   final bool isCompleted;
   final ColorScheme scheme;
+  final Future<Result<void>> Function(Order order)? onCancel;
+  final String? cancellingOrderId;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +52,8 @@ class OrderList extends StatelessWidget {
         order: orders[i],
         isCompleted: isCompleted,
         scheme: scheme,
+        onCancel: onCancel,
+        isCancelling: cancellingOrderId == orders[i].id,
       ),
     );
   }

@@ -36,6 +36,7 @@ final class SupabaseAdminOrders implements AdminOrdersPort {
   /// the absent key and yields `address: null` for queue rows.
   static const _orderListSelect =
       'id,status,total,placed_at,payment_method,payment_id,'
+      'carrier,tracking_number,refund_needed,'
       'profiles(full_name),order_items(id)';
 
   @override
@@ -103,6 +104,7 @@ final class SupabaseAdminOrders implements AdminOrdersPort {
     String orderId,
     AdminOrderStatus status, {
     String? trackingNumber,
+    String? carrier,
   }) async {
     // Pre-flight validation stays OUTSIDE the guard: it is a domain check with
     // its own message, not something the boundary should swallow and relabel.
@@ -111,6 +113,16 @@ final class SupabaseAdminOrders implements AdminOrdersPort {
           AppError('Unknown order status', code: kAdminOrderStatusInvalid));
     }
     return Result.guard<void>(() async {
+      // Tracking first: the 080 status trigger fires during the status
+      // update and reads the mirrored payment_id for the email payload.
+      if ((trackingNumber != null && trackingNumber.trim().isNotEmpty) ||
+          (carrier != null && carrier.trim().isNotEmpty)) {
+        await _client.rpc('admin_set_order_tracking', params: {
+          'p_order_id': orderId,
+          'p_carrier': carrier,
+          'p_tracking_number': trackingNumber,
+        });
+      }
       await _client.rpc('update_order_status', params: {
         'p_order_id': orderId,
         'p_new_status': status.dbValue,

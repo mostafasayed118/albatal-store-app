@@ -1371,6 +1371,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackingNumber => 'Tracking Number';
 
   @override
+  String get carrier => 'Carrier';
+
+  @override
+  String get cancelOrderConfirmTitle => 'Cancel this order?';
+
+  @override
+  String get cancelOrderConfirmBody =>
+      'This cannot be undone. Any reserved stock will be released.';
+
+  @override
+  String get cancelOrderConfirmAction => 'Yes, cancel order';
+
+  @override
+  String get cancelOrderSuccess => 'Order cancelled';
+
+  @override
+  String get cancelOrderFailed =>
+      'Could not cancel this order. Please try again.';
+
+  @override
+  String get orderNotCancellable => 'This order can no longer be cancelled.';
+
+  @override
+  String get trackingCopied => 'Tracking number copied';
+
+  @override
+  String get refundNeeded => 'Refund follow-up required';
+
+  @override
   String get addTrackingDetails => 'Add Tracking Details';
 
   @override

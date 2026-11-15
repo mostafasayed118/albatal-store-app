@@ -20,6 +20,8 @@ const _expectedEn = {
   kFailureSignUpFailed: 'Sign-up failed. Please try again.',
   kFailureNotFound: "We couldn't find that.",
   kFailureUnexpected: 'Something went wrong. Please try again.',
+  kOrderCancelFailed: 'Could not cancel this order. Please try again.',
+  kOrderNotCancellable: 'This order can no longer be cancelled.',
   kAuthInvalidCredentials: 'Invalid email or password',
   kAuthEmailUnconfirmed: 'Please verify your email address first',
   kAuthEmailInUse: 'An account with this email already exists',

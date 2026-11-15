@@ -34,6 +34,11 @@ extension OrderCodec on Order {
         'placedAt': o.placedAt.toIso8601String(),
         'paymentMethod': o.paymentMethod,
         if (o.address != null) 'address': AddressCodec.toJson(o.address!),
+        if (o.carrier != null) 'carrier': o.carrier,
+        if (o.trackingNumber != null) 'trackingNumber': o.trackingNumber,
+        if (o.refundNeeded) 'refundNeeded': true,
+        if (o.cancelledAt != null)
+          'cancelledAt': o.cancelledAt!.toIso8601String(),
       };
 
   /// Total: never throws — any malformed entry (mistyped fields,
@@ -102,6 +107,10 @@ extension OrderCodec on Order {
         paymentMethod: safeString(raw, 'paymentMethod'),
         address:
             addressMap.isEmpty ? null : AddressCodec.fromOrderJson(addressMap),
+        carrier: optString(raw, 'carrier'),
+        trackingNumber: optString(raw, 'trackingNumber'),
+        refundNeeded: safeBool(raw, 'refundNeeded'),
+        cancelledAt: DateTime.tryParse(safeString(raw, 'cancelledAt')),
       );
     } catch (e) {
       Log.w('Order snapshot entry is corrupt; skipping.', error: e);

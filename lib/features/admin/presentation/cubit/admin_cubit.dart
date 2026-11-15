@@ -188,12 +188,22 @@ class AdminCubit extends Cubit<AdminState> {
     String orderId,
     AdminOrderStatus status, {
     String? trackingNumber,
+    String? carrier,
   }) async {
-    final result = await _adminRepository.updateOrderStatus(
-      orderId,
-      status,
-      trackingNumber: trackingNumber,
-    );
+    // Keep the legacy call shape when no carrier is supplied so existing
+    // mocktail stubs (and the queue path) match exactly.
+    final result = carrier == null
+        ? await _adminRepository.updateOrderStatus(
+            orderId,
+            status,
+            trackingNumber: trackingNumber,
+          )
+        : await _adminRepository.updateOrderStatus(
+            orderId,
+            status,
+            trackingNumber: trackingNumber,
+            carrier: carrier,
+          );
     if (isClosed) return;
     switch (result) {
       case Success():
@@ -212,6 +222,7 @@ class AdminCubit extends Cubit<AdminState> {
             selectedOrder: selected.copyWith(
               status: status,
               trackingNumber: trackingNumber,
+              carrier: carrier,
             ),
           ));
         }

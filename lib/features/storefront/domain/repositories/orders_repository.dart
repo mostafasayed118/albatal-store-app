@@ -8,4 +8,8 @@ import '../../../../core/error/result.dart';
 /// Returns [Result] so callers receive errors at this boundary.
 abstract interface class OrdersRepository {
   Future<Result<List<Order>>> readOrders();
+
+  /// Customer-initiated cancellation. The server owns ownership, status
+  /// and stock rules; the client only forwards the request.
+  Future<Result<void>> cancelOrder(String orderId);
 }

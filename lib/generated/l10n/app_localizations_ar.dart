@@ -1379,6 +1379,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trackingNumber => 'رقم التتبع';
 
   @override
+  String get carrier => 'شركة الشحن';
+
+  @override
+  String get cancelOrderConfirmTitle => 'إلغاء هذا الطلب؟';
+
+  @override
+  String get cancelOrderConfirmBody =>
+      'لا يمكن التراجع عن هذا الإجراء. سيتم تحرير أي مخزون محجوز.';
+
+  @override
+  String get cancelOrderConfirmAction => 'نعم، إلغاء الطلب';
+
+  @override
+  String get cancelOrderSuccess => 'تم إلغاء الطلب';
+
+  @override
+  String get cancelOrderFailed =>
+      'تعذر إلغاء هذا الطلب. يرجى المحاولة مرة أخرى.';
+
+  @override
+  String get orderNotCancellable => 'لم يعد من الممكن إلغاء هذا الطلب.';
+
+  @override
+  String get trackingCopied => 'تم نسخ رقم التتبع';
+
+  @override
+  String get refundNeeded => 'مطلوب متابعة استرداد المبلغ';
+
+  @override
   String get addTrackingDetails => 'إضافة تفاصيل التتبع';
 
   @override

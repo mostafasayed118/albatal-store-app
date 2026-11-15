@@ -76,6 +76,8 @@ final class AdminOrder extends Equatable {
     this.itemCount,
     this.items = const [],
     this.trackingNumber,
+    this.carrier,
+    this.refundNeeded = false,
     this.address,
   });
 
@@ -108,6 +110,8 @@ final class AdminOrder extends Equatable {
   final List<AdminOrderItem> items;
 
   final String? trackingNumber;
+  final String? carrier;
+  final bool refundNeeded;
 
   /// Shipping address snapshot fields for the detail view.
   /// Null when the order has no snapshot.
@@ -122,6 +126,8 @@ final class AdminOrder extends Equatable {
     String? customerTier,
     AdminOrderStatus? status,
     String? trackingNumber,
+    String? carrier,
+    bool? refundNeeded,
   }) =>
       AdminOrder(
         id: id,
@@ -135,6 +141,8 @@ final class AdminOrder extends Equatable {
         itemCount: itemCount,
         items: items,
         trackingNumber: trackingNumber ?? this.trackingNumber,
+        carrier: carrier ?? this.carrier,
+        refundNeeded: refundNeeded ?? this.refundNeeded,
         address: address,
       );
 
@@ -167,6 +175,8 @@ final class AdminOrder extends Equatable {
         itemCount,
         items,
         trackingNumber,
+        carrier,
+        refundNeeded,
         address,
       ];
 }

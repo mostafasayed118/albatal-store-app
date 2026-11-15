@@ -2606,6 +2606,60 @@ abstract class AppLocalizations {
   /// **'Tracking Number'**
   String get trackingNumber;
 
+  /// No description provided for @carrier.
+  ///
+  /// In en, this message translates to:
+  /// **'Carrier'**
+  String get carrier;
+
+  /// No description provided for @cancelOrderConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get cancelOrderConfirmTitle;
+
+  /// No description provided for @cancelOrderConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone. Any reserved stock will be released.'**
+  String get cancelOrderConfirmBody;
+
+  /// No description provided for @cancelOrderConfirmAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, cancel order'**
+  String get cancelOrderConfirmAction;
+
+  /// No description provided for @cancelOrderSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get cancelOrderSuccess;
+
+  /// No description provided for @cancelOrderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not cancel this order. Please try again.'**
+  String get cancelOrderFailed;
+
+  /// No description provided for @orderNotCancellable.
+  ///
+  /// In en, this message translates to:
+  /// **'This order can no longer be cancelled.'**
+  String get orderNotCancellable;
+
+  /// No description provided for @trackingCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracking number copied'**
+  String get trackingCopied;
+
+  /// No description provided for @refundNeeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund follow-up required'**
+  String get refundNeeded;
+
   /// No description provided for @addTrackingDetails.
   ///
   /// In en, this message translates to:

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/result.dart';
 import '../../../../generated/l10n/app_localizations.dart';
 import '../../../../shared/components/app_card.dart';
+import '../../../../shared/components/feedback.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/utils/app_date_formats.dart';
 import '../cubit/orders_cubit.dart';
 import '../cubit/reorder_cubit.dart';
@@ -21,10 +25,18 @@ class OrderCard extends StatefulWidget {
     required this.order,
     required this.isCompleted,
     required this.scheme,
+    this.onCancel,
+    this.isCancelling = false,
   });
   final Order order;
   final bool isCompleted;
   final ColorScheme scheme;
+
+  /// Server-backed cancellation. Null hides the action (pre-DI tests /
+  /// terminal orders); the cubit reloads the list from the server after it
+  /// succeeds, so no optimistic status flip happens here.
+  final Future<Result<void>> Function(Order order)? onCancel;
+  final bool isCancelling;
 
   @override
   State<OrderCard> createState() => _OrderCardState();
@@ -95,6 +107,37 @@ class _OrderCardState extends State<OrderCard> {
                         ?.copyWith(color: scheme.primary)),
               if (_expanded) ...[
                 const Divider(height: 24),
+                if (o.carrier != null && o.carrier!.isNotEmpty) ...[
+                  _InfoRow(
+                    icon: Icons.local_shipping_outlined,
+                    label: l.carrier,
+                    value: o.carrier!,
+                    scheme: scheme,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (o.trackingNumber != null &&
+                    o.trackingNumber!.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Icon(Icons.confirmation_number_outlined,
+                          size: 18, color: scheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${l.trackingNumber}: ${o.trackingNumber}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l.instapayCopy,
+                        onPressed: () => _copyTracking(o.trackingNumber!),
+                        icon: const Icon(Icons.copy, size: 18),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(l.orderTimelineTitle,
                     style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 12),
@@ -111,12 +154,35 @@ class _OrderCardState extends State<OrderCard> {
               // the live catalog and stock inside ReorderCubit.
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: TextButton.icon(
-                  onPressed: o.items.isEmpty
-                      ? null
-                      : () => context.read<ReorderCubit>().reorder(o),
-                  icon: const Icon(Icons.restart_alt),
-                  label: Text(l.reorder),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.end,
+                  children: [
+                    if (_canCancel && widget.onCancel != null)
+                      TextButton.icon(
+                        onPressed: widget.isCancelling ? null : _cancel,
+                        icon: widget.isCancelling
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.cancel_outlined),
+                        label: Text(l.cancelOrder),
+                        style: TextButton.styleFrom(
+                          foregroundColor: scheme.error,
+                        ),
+                      ),
+                    TextButton.icon(
+                      onPressed: o.items.isEmpty
+                          ? null
+                          : () => context.read<ReorderCubit>().reorder(o),
+                      icon: const Icon(Icons.restart_alt),
+                      label: Text(l.reorder),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -124,6 +190,56 @@ class _OrderCardState extends State<OrderCard> {
         ),
       ),
     );
+  }
+
+  bool get _canCancel =>
+      widget.order.status == OrderStatus.pending ||
+      widget.order.status == OrderStatus.placed ||
+      widget.order.status == OrderStatus.paid;
+
+  Future<void> _cancel() async {
+    final l = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l.cancelOrderConfirmTitle),
+        content: Text(l.cancelOrderConfirmBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: Text(l.cancelOrderConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await widget.onCancel!(widget.order);
+    if (!mounted) return;
+    result.when(
+      success: (_) => showConfirmation(context, l.cancelOrderSuccess),
+      failure: (error) => showFloatingError(
+        context,
+        failureText(
+          l,
+          code: error.code,
+          message: error.message,
+          fallback: l.cancelOrderFailed,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _copyTracking(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    if (!mounted) return;
+    showConfirmation(context, context.l10n.trackingCopied);
   }
 
   String _statusLabel(OrderStatus s, AppLocalizations l) => switch (s) {
@@ -149,3 +265,31 @@ class _OrderCardState extends State<OrderCard> {
 /// intl (the old hardcoded English list leaked "Jan…Dec" into AR history).
 String _fmtDate(DateTime d, String locale) =>
     AppDateFormats.dayMonthYear(locale).format(d);
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.scheme,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final ColorScheme scheme;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Icon(icon, size: 18, color: scheme.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$label: $value',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        ],
+      );
+}

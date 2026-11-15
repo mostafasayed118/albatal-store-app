@@ -42,7 +42,10 @@ class AdminMappers {
       paymentMethod: optString(row, 'payment_method'),
       itemCount: orderItems is List ? orderItems.length : items.length,
       items: items,
-      trackingNumber: optString(row, 'payment_id'),
+      trackingNumber:
+          optString(row, 'tracking_number') ?? optString(row, 'payment_id'),
+      carrier: optString(row, 'carrier'),
+      refundNeeded: safeBool(row, 'refund_needed'),
       address: snapshot is Map ? addressFromSnapshot(safeMap(snapshot)) : null,
     );
   }

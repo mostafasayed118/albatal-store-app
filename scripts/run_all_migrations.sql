@@ -1,6 +1,6 @@
 ﻿-- ============================================================
 -- Al Batal Elite — Combined Migration Script
--- Generated: 2026-10-25 13:09:56
+-- Generated: 2026-11-16 00:26:12
 --
 -- Paste into Supabase SQL Editor → Run
 -- Existing projects should use run_migrations.ps1 with the migration ledger.
@@ -12595,6 +12595,475 @@ REVOKE ALL ON FUNCTION public.admin_list_instapay_proofs() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_list_instapay_proofs() TO authenticated;
 
 COMMIT;
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 083_catalog_pagination.sql
+-- ────────────────────────────────────────────────────────────
+-- ═══════════════════════════════════════════════════════════
+-- 083_catalog_pagination.sql
+-- Keyset catalog pagination + server-side search/filter/sort.
+--
+-- DESIGN NOTE (EXPLAIN-friendly)
+--   * Keyset, never OFFSET: every page is served by an index range scan
+--     on (is_active, sort_column, id). OFFSET would re-walk every skipped
+--     row and drift when products are inserted mid-scroll.
+--   * Stable total order: the active sort column is followed by the id
+--     tie-breaker, so equal prices/names/created_at values can never
+--     repeat or skip a row.
+--   * The client asks for limit + 1 and treats the extra row as
+--     has_more; it sends the last kept row back as the cursor.
+--   * The function returns ids + sort values only. The client fetches
+--     the full product rows (variants/images) for those ids in one
+--     second query, preserving the existing ProductCodec shape.
+--   * RLS stays in force: SECURITY INVOKER, search_path pinned to public.
+--   * Reuses the existing name trigram index from 055 (re-created
+--     idempotently here so 083 is self-contained).
+--
+-- Expected plan shape:
+--   Index Scan using idx_products_active_name_id (or _price_id /
+--   _created_id) with a filter on the OTHER facets; no Sort node for
+--   the default/name/price/newest paths when the matching index is used.
+-- ═══════════════════════════════════════════════════════════
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+-- Keyset indexes. Partial on is_active keeps the hot path small.
+CREATE INDEX IF NOT EXISTS idx_products_active_name_id
+  ON public.products (name, id)
+  WHERE is_active;
+
+CREATE INDEX IF NOT EXISTS idx_products_active_price_id
+  ON public.products (base_price, id)
+  WHERE is_active;
+
+CREATE INDEX IF NOT EXISTS idx_products_active_created_id
+  ON public.products (created_at DESC, id DESC)
+  WHERE is_active;
+
+CREATE INDEX IF NOT EXISTS idx_products_name_trgm
+  ON public.products USING gin (name gin_trgm_ops);
+
+CREATE INDEX IF NOT EXISTS idx_variants_product_stock
+  ON public.product_variants (product_id, stock)
+  WHERE is_active;
+
+CREATE INDEX IF NOT EXISTS idx_variants_product_color
+  ON public.product_variants (product_id, color)
+  WHERE is_active;
+
+-- Server-side fuzzy suggestions. Idempotent copy of 055 so applying 083
+-- alone gives the client a working RPC; 055 remains the original proposal.
+CREATE OR REPLACE FUNCTION public.search_suggestions(
+  q text,
+  lim integer DEFAULT 5
+)
+RETURNS TABLE (name text)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT p.name
+  FROM public.products p
+  WHERE p.name ILIKE '%' || q || '%'
+    AND lower(p.name) <> lower(trim(q))
+    AND similarity(p.name, trim(q)) > 0.1
+  ORDER BY similarity(p.name, trim(q)) DESC
+  LIMIT greatest(1, least(coalesce(lim, 5), 20));
+$$;
+
+REVOKE ALL ON FUNCTION public.search_suggestions(text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_suggestions(text, integer)
+  TO anon, authenticated;
+
+-- One keyset page. All filter params are nullable/empty-tolerant; the
+-- client passes its current CatalogFilters on every page request.
+CREATE OR REPLACE FUNCTION public.catalog_page_ids(
+  p_query text DEFAULT NULL,
+  p_category text DEFAULT NULL,
+  p_min_price integer DEFAULT NULL,
+  p_max_price integer DEFAULT NULL,
+  p_color text DEFAULT NULL,
+  p_min_rating numeric DEFAULT NULL,
+  p_in_stock boolean DEFAULT false,
+  p_sell_by_length boolean DEFAULT false,
+  p_remnants boolean DEFAULT false,
+  p_weight text DEFAULT 'any',
+  p_width text DEFAULT 'any',
+  p_fabric_keyword text DEFAULT NULL,
+  p_sort text DEFAULT 'featured',
+  p_cursor_name text DEFAULT NULL,
+  p_cursor_price integer DEFAULT NULL,
+  p_cursor_created timestamptz DEFAULT NULL,
+  p_cursor_id uuid DEFAULT NULL,
+  p_limit integer DEFAULT 24
+)
+RETURNS TABLE (
+  id uuid,
+  name text,
+  base_price integer,
+  created_at timestamptz
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT p.id, p.name, p.base_price, p.created_at
+  FROM public.products p
+  JOIN public.categories c ON c.id = p.category_id
+  WHERE p.is_active
+    AND (
+      p_category IS NULL
+      OR btrim(p_category) = ''
+      OR p_category = 'All'
+      OR c.name = p_category
+    )
+    AND (
+      p_query IS NULL
+      OR btrim(p_query) = ''
+      OR p.name ILIKE '%' || btrim(p_query) || '%'
+      OR coalesce(p.description, '') ILIKE '%' || btrim(p_query) || '%'
+      OR c.name ILIKE '%' || btrim(p_query) || '%'
+    )
+    AND (p_min_price IS NULL OR p.base_price >= p_min_price)
+    AND (p_max_price IS NULL OR p.base_price <= p_max_price)
+    AND (
+      p_color IS NULL
+      OR btrim(p_color) = ''
+      OR p.color_name = p_color
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.color = p_color
+      )
+    )
+    AND (p_min_rating IS NULL OR p.rating >= p_min_rating)
+    AND (
+      NOT p_in_stock
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.stock > 0
+      )
+    )
+    AND (NOT p_sell_by_length OR p.sell_by_length)
+    AND (
+      NOT p_remnants
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.is_remnant
+          AND pv.stock > 0
+      )
+    )
+    AND (
+      p_weight IS NULL
+      OR p_weight = 'any'
+      OR (p_weight = 'light' AND p.gsm IS NOT NULL AND p.gsm < 150)
+      OR (p_weight = 'medium' AND p.gsm >= 150 AND p.gsm <= 300)
+      OR (p_weight = 'heavy' AND p.gsm > 300)
+      OR (p_weight = 'unspecified' AND p.gsm IS NULL)
+    )
+    AND (
+      p_width IS NULL
+      OR p_width = 'any'
+      OR (p_width = 'narrow' AND p.width_cm IS NOT NULL AND p.width_cm < 150)
+      OR (p_width = 'standard' AND p.width_cm = 150)
+      OR (p_width = 'wide' AND p.width_cm > 150)
+      OR (p_width = 'unspecified' AND p.width_cm IS NULL)
+    )
+    AND (
+      p_fabric_keyword IS NULL
+      OR btrim(p_fabric_keyword) = ''
+      OR (
+        lower(btrim(p_fabric_keyword)) = ANY (
+          ARRAY['cotton','linen','silk','wool','polyester','velvet','chiffon','denim']
+        )
+        AND coalesce(p.composition, '') ILIKE '%' || btrim(p_fabric_keyword) || '%'
+      )
+    )
+    AND (
+      p_cursor_id IS NULL
+      OR (
+        p_sort IN ('featured', 'name')
+        AND p_cursor_name IS NOT NULL
+        AND (
+          p.name > p_cursor_name
+          OR (p.name = p_cursor_name AND p.id > p_cursor_id)
+        )
+      )
+      OR (
+        p_sort = 'price_asc'
+        AND p_cursor_price IS NOT NULL
+        AND (
+          p.base_price > p_cursor_price
+          OR (p.base_price = p_cursor_price AND p.id > p_cursor_id)
+        )
+      )
+      OR (
+        p_sort = 'price_desc'
+        AND p_cursor_price IS NOT NULL
+        AND (
+          p.base_price < p_cursor_price
+          OR (p.base_price = p_cursor_price AND p.id > p_cursor_id)
+        )
+      )
+      OR (
+        p_sort = 'newest'
+        AND p_cursor_created IS NOT NULL
+        AND (
+          p.created_at < p_cursor_created
+          OR (p.created_at = p_cursor_created AND p.id < p_cursor_id)
+        )
+      )
+    )
+  ORDER BY
+    CASE WHEN p_sort IN ('featured', 'name') THEN p.name END ASC,
+    CASE WHEN p_sort = 'price_asc' THEN p.base_price END ASC,
+    CASE WHEN p_sort = 'price_desc' THEN p.base_price END DESC,
+    CASE WHEN p_sort = 'newest' THEN p.created_at END DESC,
+    CASE WHEN p_sort = 'newest' THEN NULL ELSE p.id END ASC,
+    CASE WHEN p_sort = 'newest' THEN p.id END DESC
+  LIMIT greatest(1, least(coalesce(p_limit, 24), 100)) + 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.catalog_page_ids(
+  text, text, integer, integer, text, numeric, boolean, boolean,
+  boolean, text, text, text, text, text, integer, timestamptz, uuid, integer
+) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.catalog_page_ids(
+  text, text, integer, integer, text, numeric, boolean, boolean,
+  boolean, text, text, text, text, text, integer, timestamptz, uuid, integer
+) TO anon, authenticated;
+
+COMMENT ON FUNCTION public.catalog_page_ids(
+  text, text, integer, integer, text, numeric, boolean, boolean,
+  boolean, text, text, text, text, text, integer, timestamptz, uuid, integer
+) IS
+  'Keyset catalog page (083): server-side category/text/price/color/rating/'
+  'stock/sell-by-length/remnant/weight/width/fabric filters, stable sort + '
+  'id tie-breaker, limit+1 for has_more. SECURITY INVOKER so products RLS '
+  'stays in force.';
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 084_customer_order_cancel_tracking.sql
+-- ────────────────────────────────────────────────────────────
+-- ═══════════════════════════════════════════════════════════
+-- 084_customer_order_cancel_tracking.sql
+-- Customer cancellation + carrier/tracking number.
+--
+-- STATUS MODEL (existing, unchanged):
+--   pending  -> cancelled                    (admin only today)
+--   placed   -> processing | cancelled       (admin)
+--   paid     -> processing | cancelled       (admin)
+--   processing -> shipped | cancelled        (admin)
+--   shipped  -> delivered | cancelled        (admin)
+--   delivered/cancelled/refunded -> terminal (admin)
+--   pending  -> paid                         (payment callback only)
+--
+-- CUSTOMER CANCELLATION (new):
+--   * only the order owner,
+--   * only pending / placed / paid (never processing, shipped, delivered),
+--   * conditional UPDATE after FOR UPDATE, so a double tap or a racing
+--     admin transition cannot cancel twice,
+--   * paid cancellations set refund_needed = true; NO refund provider
+--     call is invented here (owner action remains).
+--   * stock is restored exactly once through the existing
+--     stock_restorations ledger + order_items.restored trigger (014/079).
+--   * the 080 status trigger sends order_cancelled email/push.
+--
+-- TRACKING (new):
+--   * carrier / tracking_number are nullable, length-capped columns.
+--   * admin_set_order_tracking is the only write path; it mirrors the
+--     value into legacy payment_id so the existing 080 notification
+--     payload keeps carrying the tracking string without an Edge
+--     Function change.
+--   * a tracking-change trigger fires the same order_shipped event when
+--     the order is already shipped and the tracking is set later.
+-- ═══════════════════════════════════════════════════════════
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS carrier text,
+  ADD COLUMN IF NOT EXISTS tracking_number text,
+  ADD COLUMN IF NOT EXISTS refund_needed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'orders_carrier_len'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT orders_carrier_len
+      CHECK (carrier IS NULL OR char_length(carrier) <= 80);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'orders_tracking_len'
+  ) THEN
+    ALTER TABLE public.orders
+      ADD CONSTRAINT orders_tracking_len
+      CHECK (tracking_number IS NULL OR char_length(tracking_number) <= 80);
+  END IF;
+END
+$$;
+
+CREATE OR REPLACE FUNCTION public.cancel_order(p_order_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_order     public.orders%ROWTYPE;
+  v_user      uuid := auth.uid();
+  v_restored  uuid;
+BEGIN
+  IF v_user IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'not_authenticated');
+  END IF;
+
+  SELECT * INTO v_order
+    FROM public.orders
+   WHERE id = p_order_id
+   FOR UPDATE;
+
+  -- Same response for missing and foreign orders: no enumeration.
+  IF NOT FOUND OR v_order.user_id <> v_user THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'order_not_found');
+  END IF;
+
+  IF v_order.status = 'cancelled' THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'already_cancelled');
+  END IF;
+
+  -- Default policy (OWNER DECISION): pending + placed + paid are
+  -- cancellable; processing/shipped are already in fulfillment.
+  IF v_order.status NOT IN ('pending', 'placed', 'paid') THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'not_cancellable');
+  END IF;
+
+  -- Conditional update makes the transition race-safe even after the
+  -- row lock (a concurrent admin transition sees the new status).
+  UPDATE public.orders
+     SET status = 'cancelled'::order_status,
+         cancelled_at = now(),
+         refund_needed = (v_order.status = 'paid'),
+         updated_at = now()
+   WHERE id = p_order_id
+     AND user_id = v_user
+     AND status = v_order.status;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'code', 'cancel_race');
+  END IF;
+
+  -- Restore reserved stock exactly once, reusing the existing ledger and
+  -- the restored=false -> true trigger from migration 014.
+  INSERT INTO public.stock_restorations (order_id, restored_at)
+    VALUES (p_order_id, now())
+    ON CONFLICT (order_id) DO NOTHING
+    RETURNING order_id INTO v_restored;
+
+  IF v_restored IS NOT NULL THEN
+    UPDATE public.order_items
+       SET restored = true
+     WHERE order_id = p_order_id
+       AND restored = false;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'code', 'cancelled',
+    'refund_needed', (v_order.status = 'paid')
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.cancel_order(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.cancel_order(uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.cancel_order(uuid) TO authenticated;
+
+COMMENT ON FUNCTION public.cancel_order(uuid) IS
+  'Customer cancellation (084): ownership + status checks, race-safe '
+  'conditional update, stock restored once through the 014/079 ledger, '
+  'refund_needed for paid orders, and the 080 notification trigger.';
+
+CREATE OR REPLACE FUNCTION public.admin_set_order_tracking(
+  p_order_id uuid,
+  p_carrier text,
+  p_tracking_number text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_is_admin boolean;
+BEGIN
+  SELECT coalesce(p.is_admin, false)
+    INTO v_is_admin
+    FROM public.profiles p
+   WHERE p.id = auth.uid();
+
+  IF NOT v_is_admin THEN
+    RAISE EXCEPTION 'Admin access required';
+  END IF;
+
+  IF p_carrier IS NOT NULL AND char_length(btrim(p_carrier)) > 80 THEN
+    RAISE EXCEPTION 'Carrier name is too long';
+  END IF;
+  IF p_tracking_number IS NOT NULL
+     AND char_length(btrim(p_tracking_number)) > 80 THEN
+    RAISE EXCEPTION 'Tracking number is too long';
+  END IF;
+
+  UPDATE public.orders
+     SET carrier = coalesce(nullif(btrim(p_carrier), ''), carrier),
+         tracking_number = coalesce(
+           nullif(btrim(p_tracking_number), ''), tracking_number
+         ),
+         -- Legacy notification payload reads payment_id as `tracking`.
+         payment_id = coalesce(
+           nullif(btrim(p_tracking_number), ''), payment_id
+         ),
+         updated_at = now()
+   WHERE id = p_order_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Order not found';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_set_order_tracking(uuid, text, text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_set_order_tracking(uuid, text, text)
+  TO authenticated;
+
+COMMENT ON FUNCTION public.admin_set_order_tracking(uuid, text, text) IS
+  'Admin-only tracking write (084): length-capped carrier/tracking, '
+  'legacy payment_id mirror for the 080 notification payload.';
+
+-- If tracking is set after the order is already shipped, the status
+-- trigger has already fired; this second trigger sends the same
+-- order_shipped email/push with the now-present tracking value.
+DROP TRIGGER IF EXISTS trg_dispatch_order_notification_tracking
+  ON public.orders;
+CREATE TRIGGER trg_dispatch_order_notification_tracking
+  AFTER UPDATE OF tracking_number ON public.orders
+  FOR EACH ROW
+  WHEN (
+    OLD.tracking_number IS DISTINCT FROM NEW.tracking_number
+    AND NEW.status = 'shipped'
+  )
+  EXECUTE FUNCTION public.dispatch_order_notification();
 
 
 -- ============================================================

@@ -60,8 +60,7 @@ class _OrdersTransform extends Fake
 }
 
 void main() {
-  test('order list selects payment_id and maps it as fulfillment tracking',
-      () async {
+  test('order list selects carrier/tracking columns and maps them', () async {
     final client = _MockSupabaseClient();
     final selects = <String>[];
     final rows = <Map<String, dynamic>>[
@@ -71,6 +70,9 @@ void main() {
         'total': 129000,
         'payment_method': 'cod',
         'payment_id': 'TRACK-42',
+        'carrier': 'Aramex',
+        'tracking_number': 'TRACK-42',
+        'refund_needed': true,
         'profiles': {'full_name': 'Sara Ali'},
         'order_items': [
           {'id': 'item-1'},
@@ -85,7 +87,11 @@ void main() {
     expect(result, isA<Success<List<AdminOrder>>>());
     final order = (result as Success<List<AdminOrder>>).value.single;
     expect(order.trackingNumber, 'TRACK-42');
+    expect(order.carrier, 'Aramex');
+    expect(order.refundNeeded, isTrue);
     expect(selects.single, contains('payment_id'));
-    expect(selects.single, isNot(contains('tracking_number')));
+    expect(selects.single, contains('tracking_number'));
+    expect(selects.single, contains('carrier'));
+    expect(selects.single, contains('refund_needed'));
   });
 }

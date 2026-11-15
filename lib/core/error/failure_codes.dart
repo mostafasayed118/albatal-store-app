@@ -26,6 +26,12 @@ const kFailureLoad = 'load_failed';
 /// A write/save failed for a reason the app cannot classify further.
 const kFailureSave = 'save_failed';
 
+/// Customer order cancellation failed for a reason the app cannot classify.
+const kOrderCancelFailed = 'order_cancel_failed';
+
+/// The order is no longer in a customer-cancellable state.
+const kOrderNotCancellable = 'order_not_cancellable';
+
 /// The request never reached a usable response — timeout or transport failure.
 const kFailureNetwork = 'network_timeout';
 

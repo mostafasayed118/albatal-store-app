@@ -47,6 +47,7 @@ final class SupabaseOrdersRepository implements OrdersRepository {
           .select('''
             id, status, subtotal, shipping, total,
             payment_method, address_snapshot, placed_at,
+            carrier, tracking_number, refund_needed, cancelled_at,
             order_items(
               product_id, product_name, size, color,
               unit_price, quantity
@@ -103,7 +104,38 @@ final class SupabaseOrdersRepository implements OrdersRepository {
       placedAt: safeDateTime(row, 'placed_at') ?? DateTime.now(),
       paymentMethod: safeString(row, 'payment_method'),
       address: address,
+      carrier: optString(row, 'carrier'),
+      trackingNumber: optString(row, 'tracking_number'),
+      refundNeeded: safeBool(row, 'refund_needed'),
+      cancelledAt: safeDateTime(row, 'cancelled_at'),
     );
+  }
+
+  @override
+  Future<Result<void>> cancelOrder(String orderId) async {
+    try {
+      final value = await _client.rpc(
+        'cancel_order',
+        params: {'p_order_id': orderId},
+      );
+      final map = safeMap(value);
+      if (safeBool(map, 'ok')) return const Success(null);
+      final serverCode = safeString(map, 'code', fallback: 'cancel_failed');
+      final code = switch (serverCode) {
+        'not_cancellable' ||
+        'already_cancelled' ||
+        'cancel_race' =>
+          kOrderNotCancellable,
+        'order_not_found' => kFailureNotFound,
+        'not_authenticated' => kFailureNotAuthenticated,
+        _ => kOrderCancelFailed,
+      };
+      return Failure(AppError('Order could not be cancelled', code: code));
+    } on Exception catch (e) {
+      Log.e('cancelOrder failed', error: e);
+      return Failure(AppError('Order could not be cancelled',
+          cause: e, code: kOrderCancelFailed));
+    }
   }
 
   static CartItem? _mapOrderItem(Map<String, dynamic> row) {

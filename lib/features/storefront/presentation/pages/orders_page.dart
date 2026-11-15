@@ -87,17 +87,24 @@ class _OrdersPageState extends State<OrdersPage> {
                         orders: state.active,
                         emptyMessage: l.noActiveOrders,
                         isCompleted: false,
-                        scheme: scheme),
+                        scheme: scheme,
+                        onCancel: (order) =>
+                            context.read<OrdersCubit>().cancelOrder(order.id),
+                        cancellingOrderId: state.cancellingOrderId),
                     OrderList(
                         orders: state.completed,
                         emptyMessage: l.noCompletedOrders,
                         isCompleted: true,
-                        scheme: scheme),
+                        scheme: scheme,
+                        onCancel: (order) =>
+                            context.read<OrdersCubit>().cancelOrder(order.id),
+                        cancellingOrderId: state.cancellingOrderId),
                     OrderList(
                         orders: state.cancelled,
                         emptyMessage: l.noCancelledOrders,
                         isCompleted: true,
-                        scheme: scheme),
+                        scheme: scheme,
+                        cancellingOrderId: state.cancellingOrderId),
                   ],
                 ),
               ),

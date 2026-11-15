@@ -168,6 +168,23 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
               padding: const EdgeInsets.all(16),
               children: [
                 OrderStatusCard(order: order),
+                if (order.refundNeeded) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Icon(Icons.assignment_return_outlined,
+                              color: Theme.of(context).colorScheme.error),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(l10n.refundNeeded)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 CustomerCard(
                   order: order,
@@ -199,6 +216,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
     // a slow device can otherwise starve the route's opening frame.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
+    final carrierCtrl = newDialogController();
     final trackingCtrl = newDialogController();
     final trackingError = _newDialogError();
     await showDialog<void>(
@@ -209,6 +227,13 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              TextField(
+                controller: carrierCtrl,
+                decoration: InputDecoration(
+                  labelText: context.l10n.carrier,
+                ),
+              ),
+              const SizedBox(height: 12),
               ValueListenableBuilder<String?>(
                 valueListenable: trackingError,
                 builder: (context, error, _) => TextField(
@@ -243,10 +268,12 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
               }
               hapticWarning();
               _awaitedStatus = AdminOrderStatus.shipped;
+              final carrier = carrierCtrl.text.trim();
               context.read<AdminCubit>().updateOrderStatus(
                     order.id,
                     AdminOrderStatus.shipped,
                     trackingNumber: tracking,
+                    carrier: carrier.isEmpty ? null : carrier,
                   );
               Navigator.pop(context);
             },

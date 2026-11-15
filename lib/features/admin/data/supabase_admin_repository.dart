@@ -94,11 +94,13 @@ final class SupabaseAdminRepository implements AdminRepository {
     String orderId,
     AdminOrderStatus status, {
     String? trackingNumber,
+    String? carrier,
   }) =>
       _orders.updateOrderStatus(
         orderId,
         status,
         trackingNumber: trackingNumber,
+        carrier: carrier,
       );
 
   @override

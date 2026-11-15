@@ -49,6 +49,10 @@ final class Order extends Equatable {
     required this.placedAt,
     required this.paymentMethod,
     this.address,
+    this.carrier,
+    this.trackingNumber,
+    this.refundNeeded = false,
+    this.cancelledAt,
   });
 
   final String id;
@@ -61,9 +65,28 @@ final class Order extends Equatable {
   final String paymentMethod;
   final Address? address;
 
+  /// Carrier / tracking number set by an admin when the order ships.
+  final String? carrier;
+  final String? trackingNumber;
+
+  /// A paid order was cancelled and needs an out-of-band refund. No
+  /// provider refund is initiated by the app.
+  final bool refundNeeded;
+
+  /// Set by the server when a customer cancellation succeeds.
+  final DateTime? cancelledAt;
+
   int get itemCount => items.fold(0, (v, i) => v + i.quantity);
 
-  Order copyWith({OrderStatus? status, Address? address}) => Order(
+  Order copyWith({
+    OrderStatus? status,
+    Address? address,
+    String? carrier,
+    String? trackingNumber,
+    bool? refundNeeded,
+    DateTime? cancelledAt,
+  }) =>
+      Order(
         id: id,
         items: items,
         subtotal: subtotal,
@@ -73,6 +96,10 @@ final class Order extends Equatable {
         placedAt: placedAt,
         paymentMethod: paymentMethod,
         address: address ?? this.address,
+        carrier: carrier ?? this.carrier,
+        trackingNumber: trackingNumber ?? this.trackingNumber,
+        refundNeeded: refundNeeded ?? this.refundNeeded,
+        cancelledAt: cancelledAt ?? this.cancelledAt,
       );
 
   @override
@@ -85,6 +112,10 @@ final class Order extends Equatable {
         status,
         placedAt,
         paymentMethod,
-        address
+        address,
+        carrier,
+        trackingNumber,
+        refundNeeded,
+        cancelledAt,
       ];
 }

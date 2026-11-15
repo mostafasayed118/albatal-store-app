@@ -156,6 +156,9 @@ void main() {
 
     test('updateOrderStatus sends the transition and tracking number',
         () async {
+      when(() => client.rpc('admin_set_order_tracking',
+              params: any(named: 'params')))
+          .thenAnswer((_) => FakeRpcBuilder(null));
       when(() =>
               client.rpc('update_order_status', params: any(named: 'params')))
           .thenAnswer((_) => FakeRpcBuilder(null));
@@ -167,6 +170,11 @@ void main() {
       );
 
       expect(result, isA<Success<void>>());
+      verify(() => client.rpc('admin_set_order_tracking', params: {
+            'p_order_id': 'o1',
+            'p_carrier': null,
+            'p_tracking_number': 'TRACK-9',
+          })).called(1);
       verify(() => client.rpc('update_order_status', params: {
             'p_order_id': 'o1',
             'p_new_status': 'shipped',

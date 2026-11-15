@@ -23,6 +23,9 @@ final class _FlakyOrders implements OrdersRepository {
         ? const Failure(AppError('orders unavailable'))
         : const Success([]);
   }
+
+  @override
+  Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }
 
 final class _NoCatalog implements CatalogRepository {
