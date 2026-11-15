@@ -55,6 +55,28 @@ void main() {
     ]);
   });
 
+  test('a carrier-only write still calls the tracking RPC', () async {
+    final client = _MockClient();
+    when(() => client.rpc('admin_set_order_tracking',
+        params: any(named: 'params'))).thenAnswer((_) => _FakeRpc());
+    when(() => client.rpc('update_order_status', params: any(named: 'params')))
+        .thenAnswer((_) => _FakeRpc());
+    final AdminOrdersPort store = SupabaseAdminOrders(client: client);
+
+    final result = await store.updateOrderStatus(
+      'o1',
+      AdminOrderStatus.processing,
+      carrier: 'Aramex',
+    );
+
+    expect(result, isA<Success<void>>());
+    verify(() => client.rpc('admin_set_order_tracking', params: {
+          'p_order_id': 'o1',
+          'p_carrier': 'Aramex',
+          'p_tracking_number': null,
+        })).called(1);
+  });
+
   test('a status-only transition does not call the tracking RPC', () async {
     final client = _MockClient();
     when(() => client.rpc('update_order_status', params: any(named: 'params')))

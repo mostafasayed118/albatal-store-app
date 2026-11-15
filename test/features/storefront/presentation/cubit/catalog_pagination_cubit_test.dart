@@ -37,6 +37,9 @@ class _PagedCatalog implements CatalogRepository, CatalogPagingRepository {
   final List<String> suggestions;
   final List<FlashSale> flashSales;
   final bool failProductById;
+
+  /// Mutable so a test can succeed one query then fail the next.
+  bool failSuggestions = false;
   final calls = <({CatalogFilters filters, CatalogCursor? cursor})>[];
   int _index = 0;
 
@@ -106,7 +109,9 @@ class _PagedCatalog implements CatalogRepository, CatalogPagingRepository {
     String query, {
     int limit = 5,
   }) async =>
-      Success(suggestions);
+      failSuggestions
+          ? const Failure(AppError('rpc missing', code: 'load_failed'))
+          : Success(suggestions);
 
   @override
   Future<Result<List<Product>>> fetchProductsByIds(
@@ -272,6 +277,29 @@ void main() {
     cubit.updateQuery('');
     await Future<void>.delayed(const Duration(milliseconds: 400));
     expect(cubit.state.suggestions, isEmpty);
+    await cubit.close();
+  });
+
+  test('a failed suggestion RPC clears stale suggestions without surfacing',
+      () async {
+    final repo = _PagedCatalog(
+      [
+        Success(_page([_product('p1')])),
+      ],
+      suggestions: const ['Silk'],
+    );
+    final cubit = CatalogCubit(repo);
+
+    cubit.updateQuery('sil');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(cubit.state.suggestions, const ['Silk']);
+
+    repo.failSuggestions = true;
+    cubit.updateQuery('cot');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(cubit.state.suggestions, isEmpty);
+    expect(cubit.state.status, isNot(CatalogStatus.error));
     await cubit.close();
   });
 }

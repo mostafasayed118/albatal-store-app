@@ -55,6 +55,17 @@ void main() {
     expect((result as Failure).error.code, 'not_found');
   });
 
+  test('not_authenticated maps to the shared session code', () async {
+    final client = _MockClient();
+    when(() => client.rpc('cancel_order', params: any(named: 'params')))
+        .thenAnswer(
+            (_) => _FakeRpc({'ok': false, 'code': 'not_authenticated'}));
+    final repo = SupabaseOrdersRepository(client: client);
+
+    final result = await repo.cancelOrder('o1');
+    expect((result as Failure).error.code, 'not_authenticated');
+  });
+
   test('transport failure becomes order_cancel_failed', () async {
     final client = _MockClient();
     when(() => client.rpc('cancel_order', params: any(named: 'params')))

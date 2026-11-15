@@ -25,8 +25,13 @@ class _Repo implements OrdersRepository {
   Result<void>? cancelResult;
   Completer<Result<void>>? pendingCancel;
 
+  /// Simulates the post-cancel refresh failing (server flake).
+  bool failRead = false;
+
   @override
-  Future<Result<List<Order>>> readOrders() async => Success(orders);
+  Future<Result<List<Order>>> readOrders() async => failRead
+      ? const Failure(AppError('offline', code: 'load_failed'))
+      : Success(orders);
 
   @override
   Future<Result<void>> cancelOrder(String orderId) async {
@@ -87,6 +92,21 @@ void main() {
     expect(result, isA<Failure<void>>());
     expect(cubit.state.orders.single.status, OrderStatus.pending);
     expect(cubit.state.cancellingOrderId, isNull);
+    await cubit.close();
+  });
+
+  test('a failed post-cancel refresh still clears the in-flight id', () async {
+    final repo = _Repo([_order('o1', OrderStatus.pending)])
+      ..cancelResult = const Success(null);
+    final cubit = OrdersCubit(repo);
+    await cubit.restore();
+
+    repo.failRead = true;
+    final result = await cubit.cancelOrder('o1');
+
+    expect(result, isA<Success<void>>());
+    expect(cubit.state.cancellingOrderId, isNull);
+    expect(cubit.state.status, OrdersStatus.ready);
     await cubit.close();
   });
 }

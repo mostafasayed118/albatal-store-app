@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/storefront/data/catalog_persistent_cache.dart';
 import 'package:al_batal_elite/features/storefront/data/supabase_catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_filters.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _MockClient extends Mock implements SupabaseClient {}
@@ -89,6 +91,25 @@ class _FilterBuilder extends Fake
       String column, List<dynamic> values) {
     return this;
   }
+
+  @override
+  PostgrestFilterBuilder<PostgrestList> eq(String column, Object value) => this;
+
+  @override
+  PostgrestFilterBuilder<PostgrestList> order(
+    String column, {
+    bool ascending = false,
+    bool nullsFirst = false,
+    String? referencedTable,
+  }) =>
+      this;
+
+  @override
+  PostgrestTransformBuilder<PostgrestList> limit(
+    int count, {
+    String? referencedTable,
+  }) =>
+      this;
 
   @override
   Future<R> then<R>(
@@ -321,6 +342,163 @@ void main() {
       final result = await repo.fetchSearchSuggestions('silk');
       expect(result.when(success: (s) => s, failure: (_) => null),
           ['Royal Silk', 'Emerald Silk']);
+    });
+  });
+
+  group('cache keys and offline degradation', () {
+    late _MockClient client;
+    late SupabaseCatalogRepository repo;
+
+    setUp(() {
+      client = _MockClient();
+      repo = SupabaseCatalogRepository(client: client);
+      when(() => client.from(any())).thenAnswer((_) => _ProductsBuilder([
+            _row('11111111-1111-1111-1111-111111111111', 'Alpha', 10000,
+                '2026-01-01T00:00:00Z'),
+            _row('22222222-2222-2222-2222-222222222222', 'Beta', 20000,
+                '2026-01-02T00:00:00Z'),
+          ]));
+    });
+
+    test('cursor + sort modes produce distinct requests', () async {
+      when(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .thenAnswer((_) => _FakeRpc([
+                {
+                  'id': '11111111-1111-1111-1111-111111111111',
+                  'name': 'Alpha',
+                  'base_price': 10000,
+                  'created_at': '2026-01-01T00:00:00Z',
+                },
+              ]));
+      final cursor = CatalogCursor(
+        id: 'p1',
+        name: 'Alpha',
+        priceMinorUnits: 10000,
+        createdAt: DateTime.utc(2026, 1, 1),
+      );
+
+      await repo.fetchCatalogPage(
+        filters: const CatalogFilters(sort: CatalogSort.name),
+        cursor: cursor,
+      );
+      await repo.fetchCatalogPage(
+        filters: const CatalogFilters(sort: CatalogSort.newest),
+        cursor: cursor,
+      );
+
+      verify(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .called(2);
+    });
+
+    test('rows without mapped products still yield a cursor from the last row',
+        () async {
+      when(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .thenAnswer((_) => _FakeRpc([
+                {
+                  'id': '11111111-1111-1111-1111-111111111111',
+                  'name': 'Alpha',
+                  'base_price': 10000,
+                  'created_at': '2026-01-01T00:00:00Z',
+                },
+                {
+                  'id': '22222222-2222-2222-2222-222222222222',
+                  'name': 'Beta',
+                  'base_price': 20000,
+                  'created_at': '2026-01-02T00:00:00Z',
+                },
+              ]));
+      when(() => client.from(any())).thenAnswer((_) => _ProductsBuilder([]));
+
+      final result = await repo.fetchCatalogPage(limit: 1);
+      final page = (result as Success<CatalogPage>).value;
+
+      expect(page.products, isEmpty);
+      expect(page.hasMore, isTrue);
+      expect(page.nextCursor?.name, 'Alpha');
+    });
+
+    test('a failed first page restores the persistent cache', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      await persistCatalogCache(prefs, [
+        const Product(
+          id: 'p1',
+          name: 'Cached Silk',
+          category: 'Silk',
+          price: Money.egp(100),
+          imageColor: 0xFF888888,
+          sizes: ['2m'],
+          colors: ['Emerald'],
+          stock: {'Emerald-2m': 2},
+        ),
+      ]);
+      final cached = SupabaseCatalogRepository(
+        client: client,
+        preferences: prefs,
+      );
+      when(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .thenThrow(Exception('rpc missing'));
+      when(() => client.from(any())).thenThrow(Exception('offline'));
+
+      final result = await cached.fetchCatalogPage();
+      final page = (result as Success<CatalogPage>).value;
+
+      expect(page.products.single.name, 'Cached Silk');
+      expect(page.hasMore, isFalse);
+    });
+
+    test('a failed first page degrades to the in-memory cache', () async {
+      await repo.fetchProducts(); // primes the in-memory cache
+      when(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .thenThrow(Exception('rpc missing'));
+      when(() => client.from(any())).thenThrow(Exception('offline'));
+
+      final result = await repo.fetchCatalogPage();
+      final page = (result as Success<CatalogPage>).value;
+
+      expect(page.products, hasLength(2));
+      expect(page.hasMore, isFalse);
+    });
+
+    test('a failed cursor page returns a failure, not a fallback', () async {
+      when(() => client.rpc('catalog_page_ids', params: any(named: 'params')))
+          .thenThrow(Exception('rpc missing'));
+
+      final result = await repo.fetchCatalogPage(
+        cursor: const CatalogCursor(id: 'p1'),
+      );
+
+      expect(result, isA<Failure<CatalogPage>>());
+    });
+
+    test('fully cached ids resolve without a network call', () async {
+      await repo.fetchProducts();
+
+      final result = await repo
+          .fetchProductsByIds(const ['11111111-1111-1111-1111-111111111111']);
+
+      expect((result as Success<List<Product>>).value.single.name, 'Alpha');
+    });
+
+    test('a partial network failure keeps the cached ids', () async {
+      await repo.fetchProducts();
+      when(() => client.from(any())).thenThrow(Exception('offline'));
+
+      final result = await repo.fetchProductsByIds(const [
+        '11111111-1111-1111-1111-111111111111',
+        '99999999-9999-9999-9999-999999999999',
+      ]);
+
+      expect((result as Success<List<Product>>).value.single.name, 'Alpha');
+    });
+
+    test('an uncached id with a failing network returns a failure', () async {
+      when(() => client.from(any())).thenThrow(Exception('offline'));
+
+      final result = await repo
+          .fetchProductsByIds(const ['99999999-9999-9999-9999-999999999999']);
+
+      expect(result, isA<Failure<List<Product>>>());
     });
   });
 }

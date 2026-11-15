@@ -100,6 +100,30 @@ void main() {
     );
   });
 
+  testWidgets('dismissing the confirmation dialog does not cancel',
+      (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(_harness(OrderCard(
+      order: _order(),
+      isCompleted: false,
+      scheme: AppTheme.light().colorScheme,
+      onCancel: (_) async {
+        calls++;
+        return const Success(null);
+      },
+    )));
+    await tester.tap(find.text('#o1'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel Order'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 0);
+    expect(find.text('Cancel this order?'), findsNothing);
+  });
+
   testWidgets('shipped order hides Cancel', (tester) async {
     await tester.pumpWidget(_harness(OrderCard(
       order: _order(status: OrderStatus.shipped),

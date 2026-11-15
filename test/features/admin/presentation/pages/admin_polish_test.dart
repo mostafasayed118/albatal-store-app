@@ -492,6 +492,31 @@ void main() {
       expect(find.text('Order status updated to shipped'), findsOneWidget);
     });
 
+    testWidgets('a paid cancellation shows the refund follow-up banner',
+        (tester) async {
+      const orderId = 'order-refund-uuid';
+      when(() => repo.getOrderDetails(orderId))
+          .thenAnswer((_) async => Success(AdminOrder(
+                id: orderId,
+                status: AdminOrderStatus.cancelled,
+                total: const Money.egp(100),
+                placedAt: DateTime(2026),
+                refundNeeded: true,
+              )));
+
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(harness(
+        const AdminOrderDetailPage(orderId: orderId),
+      ));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Refund follow-up required'), findsOneWidget);
+    });
+
     testWidgets(
         'empty tracking number is rejected and typing clears the inline error',
         (tester) async {

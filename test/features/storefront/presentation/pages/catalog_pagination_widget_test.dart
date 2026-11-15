@@ -14,7 +14,9 @@ import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cu
 import 'package:al_batal_elite/features/storefront/presentation/cubit/recent_searches_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/catalog_page.dart';
+import 'package:al_batal_elite/features/storefront/presentation/widgets/search_suggestions_bar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/components/stitch/stitch_category_chips.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -32,9 +34,10 @@ Product _product(int i) => Product(
     );
 
 class _ScrollPaging implements CatalogRepository, CatalogPagingRepository {
-  _ScrollPaging({this.failSecond = false});
+  _ScrollPaging({this.failSecond = false, this.serverSuggestions = const []});
 
   final bool failSecond;
+  final List<String> serverSuggestions;
   final firstPage = List.generate(30, _product);
   int pageCalls = 0;
   Completer<Result<domain.CatalogPage>>? second;
@@ -71,7 +74,7 @@ class _ScrollPaging implements CatalogRepository, CatalogPagingRepository {
     String query, {
     int limit = 5,
   }) async =>
-      const Success([]);
+      Success(serverSuggestions);
 
   @override
   Future<Result<List<Product>>> fetchProducts() async => Success(firstPage);
@@ -196,5 +199,44 @@ void main() {
     )));
     await tester.pump(const Duration(milliseconds: 300));
     expect(cubit.state.loadMoreError, isFalse);
+  });
+
+  testWidgets('server suggestions render and a category chip applies a filter',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final repo = _ScrollPaging(serverSuggestions: const ['Server Silk']);
+    await tester.pumpWidget(_harness(repo));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.enterText(find.byType(TextField).first, 'si');
+    await tester.pump(const Duration(milliseconds: 400));
+    // The query resets the cursor and reloads page one; resolve that page so
+    // the page leaves the skeleton and renders the suggestion bar.
+    repo.second?.complete(Success(domain.CatalogPage(
+      products: repo.firstPage,
+      hasMore: false,
+    )));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byType(SearchSuggestionsBar),
+        matching: find.text('Server Silk'),
+      ),
+      findsOneWidget,
+    );
+
+    final cubit = tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
+    final chip = find.descendant(
+      of: find.byType(StitchCategoryChips),
+      matching: find.text('Silk'),
+    );
+    await tester.tap(chip.first);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(cubit.state.filters.category, 'Silk');
   });
 }

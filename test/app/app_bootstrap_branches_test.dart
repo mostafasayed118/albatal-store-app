@@ -200,7 +200,18 @@ final class _Push implements PushService {
 void main() {
   testWidgets('app wires DI, deep links and push identity transitions',
       (tester) async {
-    final persistence = MemoryStorefrontPersistence();
+    final persistence = MemoryStorefrontPersistence()
+      // Cart hydration for a line outside the loaded catalog page: the
+      // app's async lookup fetches by id (the catalog fake returns a
+      // failure here, so the line is dropped without throwing).
+      ..cartLines = [
+        <String, Object>{
+          'productId': 'fabric-99',
+          'color': 'Red',
+          'length': '2m',
+          'quantity': 1,
+        },
+      ];
     final catalog = _Catalog();
     final authRepo = _Auth();
     final deepLinks = _DeepLinks();
@@ -243,6 +254,17 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     deepLinks.controller.add(Uri.parse('https://albatal.app/catalog?q=silk'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Password recovery and the OAuth round-trip are the two remaining
+    // deep-link branches; the OAuth branch also awaits the auth refresh.
+    deepLinks.controller.add(Uri.parse('https://albatal.app/reset-password'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    deepLinks.controller
+        .add(Uri.parse('https://albatal.app/login-callback?code=single-use'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
