@@ -1,5 +1,7 @@
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
+import '../entities/catalog_filters.dart';
+import '../entities/catalog_page.dart';
 import '../entities/flash_sale.dart';
 
 /// Abstract data source for the product catalog.
@@ -76,6 +78,61 @@ abstract interface class CatalogRepository {
   /// `FlashSaleCodec.fromRow`, failing closed on transport errors.
   Future<Result<List<FlashSale>>> getActiveFlashSales() =>
       Future.value(const Success<List<FlashSale>>([]));
+}
+
+/// Capability interface for repositories that can serve keyset pages and
+/// server-side suggestions. Kept separate from [CatalogRepository] so the
+/// many existing fakes that only implement the six original members keep
+/// compiling; the cubit type-tests for it and otherwise uses the extension
+/// fallbacks below.
+abstract interface class CatalogPagingRepository {
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters,
+    CatalogCursor? cursor,
+    int limit,
+  });
+
+  Future<Result<List<Product>>> fetchProductsByIds(Iterable<String> ids);
+
+  Future<Result<List<String>>> fetchSearchSuggestions(
+    String query, {
+    int limit,
+  });
+}
+
+/// Pagination/search defaults implemented as an extension (same pattern as
+/// [CatalogTruncation]): `interface class` implementations do not inherit
+/// method bodies, so an extension keeps every existing fake compiling.
+extension CatalogPaging on CatalogRepository {
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters = const CatalogFilters(),
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) async {
+    final result = await fetchProducts();
+    return result.when(
+      success: (all) => Success(CatalogPage(
+        products: all.take(limit).toList(),
+        hasMore: false,
+      )),
+      failure: Failure.new,
+    );
+  }
+
+  Future<Result<List<Product>>> fetchProductsByIds(Iterable<String> ids) async {
+    final result = <Product>[];
+    for (final id in ids) {
+      final product = findProductById(id);
+      if (product != null) result.add(product);
+    }
+    return Success(result);
+  }
+
+  Future<Result<List<String>>> fetchSearchSuggestions(
+    String query, {
+    int limit = 5,
+  }) async =>
+      const Success(<String>[]);
 }
 
 /// Truncation flag for the bounded catalog page (audit Top-5 #3).

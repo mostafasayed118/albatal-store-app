@@ -28,13 +28,15 @@ class ActiveFiltersBar extends StatelessWidget {
     if (state.filters.category != 'All') {
       chips.add(_filterChip(
         label: state.filters.category,
-        onDeleted: () => catalog.select('All'),
+        onDeleted: () =>
+            catalog.applyFilters(state.filters.copyWith(category: 'All')),
       ));
     }
     if (state.filters.colorFilter.isNotEmpty) {
       chips.add(_filterChip(
         label: state.filters.colorFilter,
-        onDeleted: () => catalog.setColorFilter(state.filters.colorFilter),
+        onDeleted: () => catalog
+            .applyFilters(state.filters.copyWith(clearColorFilter: true)),
       ));
     }
     if (state.filters.priceMin > Money.zero ||
@@ -43,49 +45,56 @@ class ActiveFiltersBar extends StatelessWidget {
         label:
             '${moneyText(l, state.filters.priceMin)} – ${moneyText(l, state.filters.priceMax)}',
         onDeleted: () =>
-            catalog.setPriceRange(Money.zero, CatalogPriceBounds.unboundedMax),
+            catalog.applyFilters(state.filters.copyWith(resetPrice: true)),
       ));
     }
     if (state.filters.weight != FabricWeight.any) {
       chips.add(_filterChip(
         label: fabricWeightLabel(l, state.filters.weight),
-        onDeleted: () => catalog.setFabricWeight(FabricWeight.any),
+        onDeleted: () => catalog
+            .applyFilters(state.filters.copyWith(weight: FabricWeight.any)),
       ));
     }
     if (state.filters.width != FabricWidth.any) {
       chips.add(_filterChip(
         label: fabricWidthLabel(l, state.filters.width),
-        onDeleted: () => catalog.setFabricWidth(FabricWidth.any),
+        onDeleted: () => catalog
+            .applyFilters(state.filters.copyWith(width: FabricWidth.any)),
       ));
     }
     if (state.filters.fabricKeyword.isNotEmpty) {
       chips.add(_filterChip(
         label: state.filters.fabricKeyword,
-        onDeleted: () => catalog.setFabricKeyword(''),
+        onDeleted: () =>
+            catalog.applyFilters(state.filters.copyWith(fabricKeyword: '')),
       ));
     }
     if (state.filters.inStockOnly) {
       chips.add(_filterChip(
         label: l.inStockOnly,
-        onDeleted: () => catalog.setInStockOnly(false),
+        onDeleted: () =>
+            catalog.applyFilters(state.filters.copyWith(inStockOnly: false)),
       ));
     }
     if (state.filters.sellByLengthOnly) {
       chips.add(_filterChip(
         label: l.sellByLengthOnly,
-        onDeleted: () => catalog.setSellByLengthOnly(false),
+        onDeleted: () => catalog
+            .applyFilters(state.filters.copyWith(sellByLengthOnly: false)),
       ));
     }
     if (state.filters.minRating > 0) {
       chips.add(_filterChip(
         label: '${l.minRating} ${state.filters.minRating}+',
-        onDeleted: () => catalog.setMinRating(0),
+        onDeleted: () =>
+            catalog.applyFilters(state.filters.copyWith(minRating: 0)),
       ));
     }
     if (state.filters.remnantsOnly) {
       chips.add(_filterChip(
         label: l.remnantsOnly,
-        onDeleted: () => catalog.setRemnantsOnly(false),
+        onDeleted: () =>
+            catalog.applyFilters(state.filters.copyWith(remnantsOnly: false)),
       ));
     }
 

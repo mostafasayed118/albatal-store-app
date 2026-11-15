@@ -11,9 +11,11 @@ import '../../../core/error/result.dart';
 import '../../../core/utils/safe_parse.dart';
 import '../../../shared/extensions/iterable_x.dart';
 import '../../../shared/services/storage_service.dart';
+import '../domain/entities/catalog_filters.dart';
+import '../domain/entities/catalog_page.dart';
 import '../domain/entities/flash_sale.dart';
 import '../domain/repositories/catalog_repository.dart';
-import 'catalog_page_fetch.dart';
+import 'catalog_page_fetch.dart' as page_fetch;
 import 'catalog_persistent_cache.dart';
 import 'product_mapper.dart';
 
@@ -25,7 +27,8 @@ import 'product_mapper.dart';
 ///
 /// Maintains both an in-memory cache (for synchronous [findProductById])
 /// and a persistent SharedPreferences cache (for offline fallback when
-final class SupabaseCatalogRepository implements CatalogRepository {
+final class SupabaseCatalogRepository
+    implements CatalogRepository, CatalogPagingRepository {
   SupabaseCatalogRepository({
     required SupabaseClient client,
     SharedPreferences? preferences,
@@ -56,6 +59,68 @@ final class SupabaseCatalogRepository implements CatalogRepository {
 
   /// How long the in-memory catalog cache is considered fresh.
   static const _cacheTTL = Duration(minutes: 5);
+
+  /// Per-query page cache. The key includes every filter, sort, search term,
+  /// cursor and limit, so a page can never be served for a different query.
+  final Map<String, ({CatalogPage page, DateTime at})> _pageCache = {};
+
+  String _pageKey(CatalogFilters filters, CatalogCursor? cursor, int limit) => [
+        filters.category,
+        filters.query.trim().toLowerCase(),
+        filters.sort.name,
+        filters.colorFilter,
+        filters.priceMin.minorUnits,
+        filters.priceMax.minorUnits,
+        filters.weight.name,
+        filters.width.name,
+        filters.fabricKeyword.trim().toLowerCase(),
+        filters.inStockOnly,
+        filters.sellByLengthOnly,
+        filters.minRating,
+        filters.remnantsOnly,
+        cursor?.id ?? '',
+        cursor?.name ?? '',
+        cursor?.priceMinorUnits ?? '',
+        cursor?.createdAt?.toIso8601String() ?? '',
+        limit,
+      ].join('|');
+
+  static String _sortValue(CatalogSort sort) => switch (sort) {
+        CatalogSort.featured => 'featured',
+        CatalogSort.priceLowToHigh => 'price_asc',
+        CatalogSort.priceHighToLow => 'price_desc',
+        CatalogSort.name => 'name',
+        CatalogSort.newest => 'newest',
+      };
+
+  /// RPC parameter mapping, extracted so cursor/sort math is unit-testable
+  /// without a live Postgrest chain.
+  @visibleForTesting
+  static Map<String, dynamic> catalogPageParams({
+    required CatalogFilters filters,
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) =>
+      {
+        'p_query': filters.query.trim(),
+        'p_category': filters.category,
+        'p_min_price': filters.priceMin.minorUnits,
+        'p_max_price': filters.priceMax.minorUnits,
+        'p_color': filters.colorFilter,
+        'p_min_rating': filters.minRating,
+        'p_in_stock': filters.inStockOnly,
+        'p_sell_by_length': filters.sellByLengthOnly,
+        'p_remnants': filters.remnantsOnly,
+        'p_weight': filters.weight.name,
+        'p_width': filters.width.name,
+        'p_fabric_keyword': filters.fabricKeyword.trim(),
+        'p_sort': _sortValue(filters.sort),
+        'p_cursor_name': cursor?.name,
+        'p_cursor_price': cursor?.priceMinorUnits,
+        'p_cursor_created': cursor?.createdAt?.toIso8601String(),
+        'p_cursor_id': cursor?.id,
+        'p_limit': limit,
+      };
 
   /// Default page size for [fetchProducts].
   ///
@@ -89,6 +154,7 @@ final class SupabaseCatalogRepository implements CatalogRepository {
     _productsById
       ..clear()
       ..addEntries(products.map((p) => MapEntry(p.id, p)));
+    _pageCache.clear();
   }
 
   /// Loads the active product catalog.
@@ -110,7 +176,7 @@ final class SupabaseCatalogRepository implements CatalogRepository {
       // Single query with embedded variant + image relations (see
       // [fetchCatalogPage]); the offline-restore path is untouched (it
       // reads the persistent cache, not the DB).
-      final page = await fetchCatalogPage(
+      final page = await page_fetch.fetchCatalogPage(
         client: _client,
         storageService: _storageService,
         productSelect: ProductCodec.productSelect,
@@ -138,6 +204,188 @@ final class SupabaseCatalogRepository implements CatalogRepository {
           AppError('Failed to load products', cause: e, code: kFailureLoad));
     }
   }
+
+  /// Keyset page query. The RPC does the filtering/sorting and returns
+  /// ids plus the sort values; this method fetches the full product rows
+  /// (variants/images) for those ids and preserves the server order.
+  @override
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters = const CatalogFilters(),
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) async {
+    final key = _pageKey(filters, cursor, limit);
+    final cachedPage = _pageCache[key];
+    if (cachedPage != null &&
+        DateTime.now().difference(cachedPage.at) < _cacheTTL) {
+      return Success(cachedPage.page);
+    }
+
+    Result<CatalogPage>? pageResult;
+    try {
+      final value = await _client.rpc(
+        'catalog_page_ids',
+        params: catalogPageParams(
+          filters: filters,
+          cursor: cursor,
+          limit: limit,
+        ),
+      );
+      final rows = (value is List ? value : const <dynamic>[])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      if (rows.isEmpty) {
+        const empty = CatalogPage(products: <Product>[], hasMore: false);
+        _pageCache[key] = (page: empty, at: DateTime.now());
+        return const Success(empty);
+      }
+
+      final hasMore = rows.length > limit;
+      final pageRows = hasMore ? rows.take(limit).toList() : rows;
+      final ids = pageRows
+          .map((row) => safeString(row, 'id'))
+          .where((id) => id.isNotEmpty)
+          .toList();
+      final productsResult = await fetchProductsByIds(ids);
+      pageResult = productsResult.when<Result<CatalogPage>>(
+        failure: Failure.new,
+        success: (products) {
+          final rowById = {
+            for (final row in pageRows) safeString(row, 'id'): row,
+          };
+          final cursorRow = products.isEmpty
+              ? pageRows.last
+              : (rowById[products.last.id] ?? pageRows.last);
+          final nextCursor = hasMore ? _cursorFromRow(cursorRow) : null;
+          final page = CatalogPage(
+            products: products.take(limit).toList(),
+            hasMore: hasMore,
+            nextCursor: nextCursor,
+          );
+          // Only the unfiltered first page is the offline snapshot.
+          if (filters == const CatalogFilters() && cursor == null) {
+            lastPageTruncated = hasMore;
+            // _setCache clears the query cache; write this page after it.
+            _setCache(page.products);
+            unawaited(persistCatalogCache(_preferences, page.products));
+          }
+          _pageCache[key] = (page: page, at: DateTime.now());
+          if (_pageCache.length > 20) _pageCache.clear();
+          return Success(page);
+        },
+      );
+    } on Exception catch (e) {
+      if (filters == const CatalogFilters() && cursor == null) {
+        final persistent = await restoreCatalogCache(_preferences);
+        if (persistent != null) {
+          _setCache(persistent);
+          return Success(CatalogPage(products: persistent, hasMore: false));
+        }
+        final stale = _cache;
+        if (stale != null) {
+          return Success(CatalogPage(products: stale, hasMore: false));
+        }
+      }
+      // Pre-migration / RPC-unavailable fallback: the old bounded query
+      // still renders the first page (and the client-side visible filter
+      // applies the active facets), so the storefront does not hard-fail
+      // before 083 is applied. loadMore intentionally still fails: there
+      // is no cursor without the RPC.
+      if (cursor == null) {
+        Result<CatalogPage>? fallbackResult;
+        try {
+          final legacy = await fetchProducts();
+          fallbackResult = legacy.when<Result<CatalogPage>>(
+            success: (products) => Success(CatalogPage(
+              products: products.take(limit).toList(),
+              hasMore: false,
+            )),
+            failure: Failure.new,
+          );
+        } catch (_) {
+          // fall through to the failure below
+        }
+        if (fallbackResult != null) return fallbackResult;
+      }
+      return Failure(AppError('Failed to load catalog page',
+          cause: e, code: kFailureLoad));
+    }
+    return pageResult;
+  }
+
+  CatalogCursor? _cursorFromRow(Map<String, dynamic> row) {
+    final id = safeString(row, 'id');
+    if (id.isEmpty) return null;
+    final createdAtRaw = safeString(row, 'created_at');
+    return CatalogCursor(
+      id: id,
+      name: safeString(row, 'name'),
+      priceMinorUnits: safeInt(row, 'base_price'),
+      createdAt: createdAtRaw.isEmpty ? null : DateTime.tryParse(createdAtRaw),
+    );
+  }
+
+  @override
+  Future<Result<List<Product>>> fetchProductsByIds(Iterable<String> ids) async {
+    final orderedIds = ids.toList();
+    if (orderedIds.isEmpty) return const Success(<Product>[]);
+
+    final cached = <String, Product>{};
+    final missing = <String>[];
+    for (final id in orderedIds) {
+      final hit = _productsById[id];
+      if (hit != null) {
+        cached[id] = hit;
+      } else {
+        missing.add(id);
+      }
+    }
+    if (missing.isEmpty) {
+      return Success(orderedIds.map((id) => cached[id]!).toList());
+    }
+
+    try {
+      final rows = await _client
+          .from('products')
+          .select(ProductCodec.productSelect)
+          .inFilter('id', missing);
+      final fetched = ProductCodec.listFromRows(
+        rows,
+        storageService: _storageService,
+      );
+      for (final product in fetched) {
+        _productsById[product.id] = product;
+        cached[product.id] = product;
+      }
+      return Success(
+          orderedIds.map((id) => cached[id]).whereType<Product>().toList());
+    } on Exception catch (e) {
+      // Partial cache beats an empty cart/wishlist on a flaky network.
+      if (cached.isNotEmpty) {
+        return Success(
+            orderedIds.map((id) => cached[id]).whereType<Product>().toList());
+      }
+      return Failure(AppError('Failed to load products by id',
+          cause: e, code: kFailureLoad));
+    }
+  }
+
+  @override
+  Future<Result<List<String>>> fetchSearchSuggestions(
+    String query, {
+    int limit = 5,
+  }) =>
+      Result.guard(() async {
+        final value = await _client.rpc('search_suggestions', params: {
+          'q': query,
+          'lim': limit,
+        });
+        return (value is List ? value : const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map((row) => safeString(row, 'name'))
+            .where((name) => name.isNotEmpty)
+            .toList();
+      }, 'Failed to load search suggestions', code: kFailureLoad);
 
   @override
   Future<Result<List<String>>> fetchCategories() => Result.guard(() async {
@@ -176,6 +424,9 @@ final class SupabaseCatalogRepository implements CatalogRepository {
         return const Failure(
             AppError('Failed to load product', code: kFailureLoad));
       }
+      // Keep the id index warm: cart hydration, wishlist and reorder may
+      // resolve this product later without another round-trip.
+      _productsById[product.id] = product;
       return Success(product);
     } on PostgrestException catch (e) {
       // single() throws PostgrestException (PGRST116) when no row matches.

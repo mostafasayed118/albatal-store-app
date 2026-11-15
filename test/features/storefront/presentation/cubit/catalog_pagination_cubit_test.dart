@@ -1,0 +1,277 @@
+import 'dart:async';
+
+import 'package:al_batal_elite/core/entities/money.dart';
+import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/core/error/app_error.dart';
+import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Product _product(String id) => Product(
+      id: id,
+      name: 'Product $id',
+      category: 'Silk',
+      price: const Money.egp(100),
+      imageColor: 0xFF888888,
+      sizes: const ['2m'],
+      colors: const ['Emerald'],
+      stock: const {'Emerald-2m': 3},
+    );
+
+CatalogPage _page(List<Product> products,
+        {bool hasMore = false, CatalogCursor? cursor}) =>
+    CatalogPage(products: products, hasMore: hasMore, nextCursor: cursor);
+
+class _PagedCatalog implements CatalogRepository, CatalogPagingRepository {
+  _PagedCatalog(
+    this.pages, {
+    this.suggestions = const [],
+    this.flashSales = const [],
+    this.failProductById = false,
+  });
+
+  final List<Result<CatalogPage>> pages;
+  final List<String> suggestions;
+  final List<FlashSale> flashSales;
+  final bool failProductById;
+  final calls = <({CatalogFilters filters, CatalogCursor? cursor})>[];
+  int _index = 0;
+
+  @override
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters = const CatalogFilters(),
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) async {
+    calls.add((filters: filters, cursor: cursor));
+    final index = _index < pages.length ? _index : pages.length - 1;
+    _index++;
+    return pages[index];
+  }
+
+  @override
+  Future<Result<List<Product>>> fetchProducts() async {
+    final all = <Product>[];
+    for (final page in pages) {
+      page.when(success: (p) => all.addAll(p.products), failure: (_) {});
+    }
+    return Success(all);
+  }
+
+  @override
+  Future<Result<List<String>>> fetchCategories() async =>
+      const Success(['All', 'Silk']);
+
+  @override
+  Future<Result<Product>> fetchProductById(String id) async => failProductById
+      ? const Failure(AppError('missing', code: 'not_found'))
+      : Success(_product(id));
+
+  @override
+  Future<Result<List<Product>>> fetchRelated(
+    String category, {
+    String? excludeId,
+    int limit = 8,
+  }) async =>
+      const Success([]);
+
+  @override
+  Product? findProductById(String id) {
+    for (final page in pages) {
+      var hit = page.when(
+          success: (p) {
+            for (final product in p.products) {
+              if (product.id == id) return product;
+            }
+            return null;
+          },
+          failure: (_) => null);
+      if (hit != null) return hit;
+    }
+    return null;
+  }
+
+  @override
+  List<String> get defaultCategories => const ['Silk'];
+
+  @override
+  Future<Result<List<FlashSale>>> getActiveFlashSales() async =>
+      Success(flashSales);
+
+  @override
+  Future<Result<List<String>>> fetchSearchSuggestions(
+    String query, {
+    int limit = 5,
+  }) async =>
+      Success(suggestions);
+
+  @override
+  Future<Result<List<Product>>> fetchProductsByIds(
+          Iterable<String> ids) async =>
+      Success(ids.map(findProductById).whereType<Product>().toList());
+}
+
+class _ControlledCatalog extends _PagedCatalog {
+  _ControlledCatalog() : super(const []);
+
+  final completers = <Completer<Result<CatalogPage>>>[];
+
+  @override
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters = const CatalogFilters(),
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) {
+    final completer = Completer<Result<CatalogPage>>();
+    completers.add(completer);
+    return completer.future;
+  }
+}
+
+void main() {
+  test('load keeps the first page and its cursor', () async {
+    final p1 = _product('p1');
+    final cubit = CatalogCubit(_PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+    ]));
+
+    await cubit.load();
+
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1']);
+    expect(cubit.state.hasMore, isTrue);
+    expect(cubit.state.nextCursor?.id, 'p1');
+    await cubit.close();
+  });
+
+  test('loadMore appends the next page and clears the cursor at the end',
+      () async {
+    final p1 = _product('p1');
+    final p2 = _product('p2');
+    final repo = _PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(_page([p2])),
+    ]);
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    await cubit.loadMore();
+
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    expect(cubit.state.hasMore, isFalse);
+    expect(cubit.state.nextCursor, isNull);
+    expect(repo.calls.last.cursor?.id, 'p1');
+    await cubit.close();
+  });
+
+  test('filter change resets the cursor and replaces the page', () async {
+    final p1 = _product('p1');
+    final p2 = _product('p2');
+    final repo = _PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(_page([p2])),
+    ]);
+    final cubit = CatalogCubit(repo);
+    await cubit.load();
+
+    cubit.applyFilters(const CatalogFilters(category: 'Silk'));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(repo.calls.last.cursor, isNull);
+    expect(repo.calls.last.filters.category, 'Silk');
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+    await cubit.close();
+  });
+
+  test('loadMore failure keeps loaded items and retry succeeds', () async {
+    final p1 = _product('p1');
+    final p2 = _product('p2');
+    final repo = _PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      const Failure(AppError('offline', code: 'load_failed')),
+      Success(_page([p2])),
+    ]);
+    final cubit = CatalogCubit(repo);
+    await cubit.load();
+
+    await cubit.loadMore();
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1']);
+    expect(cubit.state.loadMoreError, isTrue);
+    expect(cubit.state.hasMore, isTrue);
+
+    await cubit.loadMore();
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    expect(cubit.state.loadMoreError, isFalse);
+    await cubit.close();
+  });
+
+  test('a stale first-page response cannot overwrite a newer one', () async {
+    final repo = _ControlledCatalog();
+    final cubit = CatalogCubit(repo);
+
+    final first = cubit.loadFirstPage();
+    final second = cubit.loadFirstPage();
+    expect(repo.completers, hasLength(2));
+
+    repo.completers[1].complete(Success(_page([_product('new')])));
+    await second;
+    repo.completers[0].complete(Success(_page([_product('old')])));
+    await first;
+
+    expect(cubit.state.allProducts.map((p) => p.id), ['new']);
+    await cubit.close();
+  });
+
+  test('a flash product outside the loaded page is fetched by id', () async {
+    final cubit = CatalogCubit(_PagedCatalog([
+      Success(_page([_product('p1')])),
+    ], flashSales: const [
+      FlashSale(productId: 'p9', discountPct: 15)
+    ]));
+
+    await cubit.loadFlashSales();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.flashProduct?.id, 'p9');
+    await cubit.close();
+  });
+
+  test('a failed flash product fetch degrades without throwing', () async {
+    final cubit = CatalogCubit(_PagedCatalog([
+      Success(_page([_product('p1')])),
+    ], flashSales: const [
+      FlashSale(productId: 'p9', discountPct: 15)
+    ], failProductById: true));
+
+    await cubit.loadFlashSales();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+
+    expect(cubit.state.flashProduct, isNull);
+    await cubit.close();
+  });
+
+  test('query suggestions come from the server with stale-query protection',
+      () async {
+    final cubit = CatalogCubit(_PagedCatalog([
+      Success(_page([_product('p1')])),
+    ], suggestions: const [
+      'Silk'
+    ]));
+
+    cubit.updateQuery('sil');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+
+    expect(cubit.state.suggestions, const ['Silk']);
+
+    cubit.updateQuery('');
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    expect(cubit.state.suggestions, isEmpty);
+    await cubit.close();
+  });
+}

@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/entities/money.dart';
 import '../../../../core/entities/product.dart';
 import '../../domain/entities/catalog_filters.dart';
+import '../../domain/entities/catalog_page.dart';
 import '../../domain/entities/flash_sale.dart';
 
 /// Catalog UI state, split out of `catalog_cubit.dart` (audit P5): the
@@ -40,6 +41,12 @@ final class CatalogState extends Equatable {
     this.flashSales = const [],
     this.isOffline = false,
     this.isTruncated = false,
+    this.hasMore = false,
+    this.isLoadingMore = false,
+    this.loadMoreError = false,
+    this.nextCursor,
+    this.suggestions = const [],
+    this.flashProduct,
   });
 
   final CatalogStatus status;
@@ -67,6 +74,30 @@ final class CatalogState extends Equatable {
   /// Active flash sales (T1) — typed domain entities mapped from the
   /// repository; schema knowledge lives in `FlashSaleCodec.fromRow`.
   final List<FlashSale> flashSales;
+
+  /// Whether the next keyset page exists.
+  final bool hasMore;
+
+  /// A page request is in flight; the grid stays visible and a footer
+  /// spinner renders instead of replacing the list.
+  final bool isLoadingMore;
+
+  /// The last [loadMore] failed; the already-loaded pages stay visible and
+  /// the footer offers Retry.
+  final bool loadMoreError;
+
+  /// Cursor for the next page; null when [hasMore] is false or the first
+  /// page has not resolved.
+  final CatalogCursor? nextCursor;
+
+  /// Server-side search suggestions for the current query. Empty means the
+  /// page falls back to the local name matcher.
+  final List<String> suggestions;
+
+  /// Product resolved for the first active flash sale when it is not in the
+  /// loaded pages. Null means the page uses its normal first-visible
+  /// fallback.
+  final Product? flashProduct;
 
   /// Discount label for the first active flash sale (the one the
   /// storefront renders), or the legacy `'-15%'` placeholder when no
@@ -228,6 +259,14 @@ final class CatalogState extends Equatable {
     List<FlashSale>? flashSales,
     bool? isOffline,
     bool? isTruncated,
+    bool? hasMore,
+    bool? isLoadingMore,
+    bool? loadMoreError,
+    CatalogCursor? nextCursor,
+    bool clearNextCursor = false,
+    List<String>? suggestions,
+    Product? flashProduct,
+    bool clearFlashProduct = false,
   }) {
     final resolvedProducts = allProducts ?? this.allProducts;
     final resolvedFilters = filters ?? this.filters;
@@ -241,6 +280,13 @@ final class CatalogState extends Equatable {
       flashSales: flashSales ?? this.flashSales,
       isOffline: isOffline ?? this.isOffline,
       isTruncated: isTruncated ?? this.isTruncated,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreError: loadMoreError ?? this.loadMoreError,
+      nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
+      suggestions: suggestions ?? this.suggestions,
+      flashProduct:
+          clearFlashProduct ? null : (flashProduct ?? this.flashProduct),
     );
     // Data-only emits (e.g. a refreshed sales list over the same catalog)
     // leave the underlying products/filters untouched — carry the
@@ -263,6 +309,12 @@ final class CatalogState extends Equatable {
         flashSales,
         isOffline,
         isTruncated,
+        hasMore,
+        isLoadingMore,
+        loadMoreError,
+        nextCursor,
+        suggestions,
+        flashProduct,
       ];
 }
 

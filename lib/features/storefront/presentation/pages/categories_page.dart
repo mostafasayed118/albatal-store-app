@@ -40,7 +40,7 @@ class CategoriesPage extends StatelessWidget {
           }
           final cats = CatalogConstants.chipsFor(state.categories);
           void openCategory(String cat) {
-            catalog.select(cat);
+            catalog.applyFilters(catalog.state.filters.copyWith(category: cat));
             final router = GoRouter.maybeOf(context);
             if (router != null) {
               context.go(Routes.catalog);

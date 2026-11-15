@@ -34,7 +34,8 @@ class CatalogSortBar extends StatelessWidget {
             child: PopupMenuButton<CatalogSort>(
               tooltip: l.sortProducts,
               initialValue: state.filters.sort,
-              onSelected: catalog.selectSort,
+              onSelected: (sort) =>
+                  catalog.applyFilters(state.filters.copyWith(sort: sort)),
               itemBuilder: (_) => CatalogSort.values
                   .map((s) => PopupMenuItem(
                       value: s, child: Text(catalogSortLabel(l, s))))

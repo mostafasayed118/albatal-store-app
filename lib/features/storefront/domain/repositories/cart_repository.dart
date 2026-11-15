@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
 
@@ -12,4 +14,6 @@ abstract interface class CartRepository {
   Future<Result<void>> writeCart(List<CartItem> items);
 }
 
-typedef ProductLookup = Product? Function(String id);
+/// Resolves a persisted cart line's product id. Sync cache hits return
+/// directly; a paginated catalog can return a Future that fetches by id.
+typedef ProductLookup = FutureOr<Product?> Function(String id);

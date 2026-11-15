@@ -50,7 +50,7 @@ void main() {
     final cubit = WishlistCubit(_FakeWishlistRepo());
     cubit.toggle('silk-01');
     cubit.toggle('cotton-01');
-    cubit.resolveProducts(products);
+    await cubit.resolveProducts(products);
     expect(cubit.state.products.map((p) => p.id),
         containsAll(['silk-01', 'cotton-01']));
 
@@ -72,7 +72,7 @@ void main() {
     final cubit = WishlistCubit(_FakeWishlistRepo());
     cubit.toggle('silk-01');
     cubit.toggle('cotton-01');
-    cubit.resolveProducts(products);
+    await cubit.resolveProducts(products);
     final before = List<Product>.of(cubit.state.products);
 
     cubit.toggle('velvet-01');

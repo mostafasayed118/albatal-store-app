@@ -34,11 +34,13 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   late final TextEditingController _searchController;
+  late final ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController(text: widget.initialQuery ?? '');
+    _scrollController = ScrollController()..addListener(_onScroll);
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -48,8 +50,20 @@ class _CatalogPageState extends State<CatalogPage> {
     }
   }
 
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    // Prefetch one screenful before the end so the spinner is rarely seen.
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 400) {
+      context.read<CatalogCubit>().loadMore();
+    }
+  }
+
   @override
   void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -99,6 +113,7 @@ class _CatalogPageState extends State<CatalogPage> {
           return ResponsiveShell(
             child: LayoutBuilder(
               builder: (context, constraints) => CustomScrollView(
+                controller: _scrollController,
                 slivers: [
                   SliverToBoxAdapter(
                     child:
@@ -121,9 +136,12 @@ class _CatalogPageState extends State<CatalogPage> {
                                 context.read<RecentSearchesCubit>().clear(),
                           );
                         }
+                        final terms = state.suggestions.isNotEmpty
+                            ? state.suggestions
+                            : suggestProductNames(state.allProducts, q);
                         return SearchSuggestionsBar(
                           label: l.searchSuggestions,
-                          terms: suggestProductNames(state.allProducts, q),
+                          terms: terms,
                           onPick: (term) {
                             _searchController.text = term;
                             catalog.updateQuery(term);
@@ -150,7 +168,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         state: state,
                         onClearAll: () {
                           _searchController.clear();
-                          catalog.clearFilters();
+                          catalog.applyFilters(const CatalogFilters());
                         },
                       ),
                     ),
@@ -164,7 +182,8 @@ class _CatalogPageState extends State<CatalogPage> {
                         child: StitchCategoryChips(
                           selected: state.filters.category,
                           categories: state.categories,
-                          onSelect: catalog.select,
+                          onSelect: (cat) => catalog.applyFilters(
+                              state.filters.copyWith(category: cat)),
                         ),
                       ),
                     ),
@@ -176,7 +195,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         child: CatalogEmptyState(
                           onClear: () {
                             _searchController.clear();
-                            catalog.clearFilters();
+                            catalog.applyFilters(const CatalogFilters());
                           },
                         ),
                       ),
@@ -217,6 +236,16 @@ class _CatalogPageState extends State<CatalogPage> {
                           },
                           childCount: state.visible.length,
                         ),
+                      ),
+                    ),
+                  if (state.hasMore ||
+                      state.isLoadingMore ||
+                      state.loadMoreError)
+                    SliverToBoxAdapter(
+                      child: _CatalogPageFooter(
+                        isLoading: state.isLoadingMore,
+                        hasError: state.loadMoreError,
+                        onRetry: catalog.loadMore,
                       ),
                     ),
                 ],
@@ -286,17 +315,60 @@ class _CatalogPageState extends State<CatalogPage> {
           required minRating,
           required remnantsOnly,
         }) {
-          if (category != state.filters.category) catalog.select(category);
-          catalog.setColorFilter(color);
-          catalog.setPriceRange(priceMin, priceMax);
-          catalog.setFabricWeight(weight);
-          catalog.setFabricWidth(width);
-          catalog.setFabricKeyword(fabricKeyword);
-          catalog.setInStockOnly(inStockOnly);
-          catalog.setSellByLengthOnly(sellByLengthOnly);
-          catalog.setMinRating(minRating);
-          catalog.setRemnantsOnly(remnantsOnly);
+          catalog.applyFilters(state.filters.copyWith(
+            category: category,
+            colorFilter: color,
+            priceMin: priceMin,
+            priceMax: priceMax,
+            weight: weight,
+            width: width,
+            fabricKeyword: fabricKeyword,
+            inStockOnly: inStockOnly,
+            sellByLengthOnly: sellByLengthOnly,
+            minRating: minRating,
+            remnantsOnly: remnantsOnly,
+          ));
+          if (_scrollController.hasClients) {
+            _scrollController.jumpTo(0);
+          }
         },
+      ),
+    );
+  }
+}
+
+/// Fixed-height pagination footer: keeps the scroll extent stable while a
+/// page is loading or a failed page offers Retry.
+class _CatalogPageFooter extends StatelessWidget {
+  const _CatalogPageFooter({
+    required this.isLoading,
+    required this.hasError,
+    required this.onRetry,
+  });
+
+  final bool isLoading;
+  final bool hasError;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return SizedBox(
+      height: 72,
+      child: Center(
+        child: isLoading
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              )
+            : hasError
+                ? TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l.retry),
+                  )
+                : const SizedBox.shrink(),
       ),
     );
   }

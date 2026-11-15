@@ -66,29 +66,27 @@ final class LocalStorefrontPersistence
       Log.w('Cart cache has unexpected shape; ignoring.');
       return const [];
     }
-    return decoded
-        .whereType<Map>()
-        .map((line) {
-          final product = productForId(safeString(line, 'productId'));
-          final color = line['color'];
-          final length = line['length'];
-          final quantity = line['quantity'];
-          if (product == null ||
-              color is! String ||
-              length is! String ||
-              quantity is! num) {
-            return null;
-          }
-          return CartItem(
-            product: product,
-            color: color,
-            length: length,
-            quantity: quantity.toInt().clamp(1, 99).toInt(),
-            sample: safeBool(line, 'sample'),
-          );
-        })
-        .whereType<CartItem>()
-        .toList();
+    final items = <CartItem>[];
+    for (final line in decoded.whereType<Map>()) {
+      final product = await productForId(safeString(line, 'productId'));
+      final color = line['color'];
+      final length = line['length'];
+      final quantity = line['quantity'];
+      if (product == null ||
+          color is! String ||
+          length is! String ||
+          quantity is! num) {
+        continue;
+      }
+      items.add(CartItem(
+        product: product,
+        color: color,
+        length: length,
+        quantity: quantity.toInt().clamp(1, 99).toInt(),
+        sample: safeBool(line, 'sample'),
+      ));
+    }
+    return items;
   }
 
   Future<Set<String>> readWishlist() async {

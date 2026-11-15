@@ -90,7 +90,15 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     super.initState();
     _cartCubit = CartCubit(
       getIt<CartRepository>(),
-      productLookup: getIt<CatalogRepository>().findProductById,
+      // Pagination-safe hydration: the loaded page is the fast path, and a
+      // cart line outside it is fetched by id instead of being dropped.
+      productLookup: (id) async {
+        final catalog = getIt<CatalogRepository>();
+        final cached = catalog.findProductById(id);
+        if (cached != null) return cached;
+        final result = await catalog.fetchProductById(id);
+        return result.when(success: (product) => product, failure: (_) => null);
+      },
       // B2B (078): negotiated prices ride on live fetches; the cart
       // re-attaches them for wholesale sessions (restore + tier mirror).
       wholesalePrices: getIt<WholesalePriceSource>(),

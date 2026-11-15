@@ -117,8 +117,24 @@ final class WishlistCubit extends Cubit<WishlistState> {
   /// transition. The first resolution never fires — the app must have
   /// OBSERVED the out-of-stock state at runtime first (a server-side
   /// Supabase trigger is the follow-up).
-  void resolveProducts(List<Product> allProducts) {
+  Future<void> resolveProducts(
+    List<Product> allProducts, {
+    Future<Product?> Function(String id)? fetchById,
+  }) async {
     final matched = allProducts.where((p) => state.ids.contains(p.id)).toList();
+    if (fetchById != null) {
+      final resolvedIds = {for (final p in matched) p.id};
+      for (final id in state.ids.where((id) => !resolvedIds.contains(id))) {
+        try {
+          final product = await fetchById(id);
+          if (isClosed) return;
+          if (product != null) matched.add(product);
+        } catch (_) {
+          // Missing/offline id stays absent; the rest of the wishlist
+          // still renders. The page retries on the next catalog emission.
+        }
+      }
+    }
     final previousById = {for (final p in state.products) p.id: p};
     for (final p in matched) {
       final prev = previousById[p.id];

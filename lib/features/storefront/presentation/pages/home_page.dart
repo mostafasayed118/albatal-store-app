@@ -111,7 +111,8 @@ class _HomePageState extends State<HomePage> {
           final flashSale = state.flashSales.firstOrNull;
           final flashProduct = flashSale == null
               ? (state.visible.isEmpty ? null : state.visible.first)
-              : state.findProductById(flashSale.productId) ??
+              : state.flashProduct ??
+                  state.findProductById(flashSale.productId) ??
                   (state.visible.isEmpty ? null : state.visible.first);
           final discountLabel = state.discountLabel;
           // ResponsiveShell caps width at 1200px on tablet/desktop. The
@@ -173,7 +174,8 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 24),
                       StitchCategoryChips(
                         selected: state.filters.category,
-                        onSelect: catalog.select,
+                        onSelect: (cat) => catalog.applyFilters(
+                            state.filters.copyWith(category: cat)),
                         categories: state.categories,
                       ),
                     ],
@@ -243,7 +245,7 @@ class _HomePageState extends State<HomePage> {
                       child: CatalogEmptyState(
                         onClear: () {
                           _searchController.clear();
-                          catalog.clearFilters();
+                          catalog.applyFilters(const CatalogFilters());
                         },
                       ),
                     ),

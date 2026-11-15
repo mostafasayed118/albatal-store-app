@@ -60,10 +60,10 @@ Widget _harness(CatalogCubit cubit, {VoidCallback? onClearAll}) => MaterialApp(
       supportedLocales: AppLocalizations.supportedLocales,
       home: BlocProvider(
         create: (_) => cubit,
-        child: Builder(
-          builder: (context) => Scaffold(
+        child: BlocBuilder<CatalogCubit, CatalogState>(
+          builder: (context, state) => Scaffold(
             body: ActiveFiltersBar(
-              state: context.read<CatalogCubit>().state,
+              state: state,
               onClearAll: onClearAll ?? () {},
             ),
           ),

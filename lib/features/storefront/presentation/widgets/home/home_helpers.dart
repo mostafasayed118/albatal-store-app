@@ -30,6 +30,11 @@ bool homeBuildWhen(CatalogState previous, CatalogState current) {
   if (previous.filters != current.filters) return true;
   if (previous.recentQueries != current.recentQueries) return true;
   if (previous.flashSales != current.flashSales) return true;
+  if (previous.flashProduct != current.flashProduct) return true;
+  if (previous.suggestions != current.suggestions) return true;
+  if (previous.hasMore != current.hasMore) return true;
+  if (previous.isLoadingMore != current.isLoadingMore) return true;
+  if (previous.loadMoreError != current.loadMoreError) return true;
   return false;
 }
 

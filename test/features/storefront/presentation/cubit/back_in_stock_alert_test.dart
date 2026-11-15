@@ -84,22 +84,22 @@ void main() {
         'out-of-stock -> in-stock transition fires exactly one alert for a '
         'watched product', () async {
       cubit.toggleBackInStockAlert('p1', true);
-      cubit.resolveProducts([_product('p1', inStock: false)]);
-      cubit.resolveProducts([_product('p1', inStock: true)]);
+      await cubit.resolveProducts([_product('p1', inStock: false)]);
+      await cubit.resolveProducts([_product('p1', inStock: true)]);
       await tick();
       expect(restockEvents, hasLength(1));
       expect(restockEvents.single.id, 'p1');
 
       // A repeated resolution of the same in-stock state must not
       // re-fire — the transition already reported.
-      cubit.resolveProducts([_product('p1', inStock: true)]);
+      await cubit.resolveProducts([_product('p1', inStock: true)]);
       await tick();
       expect(restockEvents, hasLength(1));
     });
 
     test('no alert for unwatched products', () async {
-      cubit.resolveProducts([_product('p1', inStock: false)]);
-      cubit.resolveProducts([_product('p1', inStock: true)]);
+      await cubit.resolveProducts([_product('p1', inStock: false)]);
+      await cubit.resolveProducts([_product('p1', inStock: true)]);
       await tick();
       expect(restockEvents, isEmpty);
     });
@@ -107,15 +107,15 @@ void main() {
     test('no alert on the first resolution (never observed out of stock)',
         () async {
       cubit.toggleBackInStockAlert('p1', true);
-      cubit.resolveProducts([_product('p1', inStock: true)]);
+      await cubit.resolveProducts([_product('p1', inStock: true)]);
       await tick();
       expect(restockEvents, isEmpty);
     });
 
     test('no alert while the product stays out of stock', () async {
       cubit.toggleBackInStockAlert('p1', true);
-      cubit.resolveProducts([_product('p1', inStock: false)]);
-      cubit.resolveProducts([_product('p1', inStock: false)]);
+      await cubit.resolveProducts([_product('p1', inStock: false)]);
+      await cubit.resolveProducts([_product('p1', inStock: false)]);
       await tick();
       expect(restockEvents, isEmpty);
     });

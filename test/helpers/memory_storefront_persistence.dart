@@ -23,21 +23,20 @@ final class MemoryStorefrontPersistence
   List<Map<String, Object?>> orderRecords = [];
 
   @override
-  Future<Result<List<CartItem>>> readCart(ProductLookup productForId) async =>
-      Success(cartLines
-          .map((line) {
-            final product = productForId(line['productId'] as String? ?? '');
-            return product == null
-                ? null
-                : CartItem(
-                    product: product,
-                    color: line['color']! as String,
-                    length: line['length']! as String,
-                    quantity: line['quantity']! as int,
-                  );
-          })
-          .whereType<CartItem>()
-          .toList());
+  Future<Result<List<CartItem>>> readCart(ProductLookup productForId) async {
+    final items = <CartItem>[];
+    for (final line in cartLines) {
+      final product = await productForId(line['productId'] as String? ?? '');
+      if (product == null) continue;
+      items.add(CartItem(
+        product: product,
+        color: line['color']! as String,
+        length: line['length']! as String,
+        quantity: line['quantity']! as int,
+      ));
+    }
+    return Success(items);
+  }
 
   @override
   Future<Result<Set<String>>> readWishlist() async => Success({...wishlistIds});
@@ -64,4 +63,5 @@ final class MemoryStorefrontPersistence
   @override
   Future<Result<List<Order>>> readOrders() async =>
       Success(orderRecords.map(OrderCodec.decode).whereType<Order>().toList());
+
 }

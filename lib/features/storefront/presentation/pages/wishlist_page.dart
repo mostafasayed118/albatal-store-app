@@ -40,7 +40,8 @@ class _WishlistPageState extends State<WishlistPage> {
     // One initial attempt for the ordering where ids AND catalog are
     // already loaded before this page mounts (no change event will fire
     // afterwards to trigger the listeners below).
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryResolve());
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => unawaited(_tryResolve()));
   }
 
   /// Resolves wishlist ids → products OUTSIDE the builder (audit
@@ -48,13 +49,15 @@ class _WishlistPageState extends State<WishlistPage> {
   /// correctness depend on an Equatable no-op emission). Fires on mount,
   /// when ids arrive, and whenever the catalog's product identity
   /// changes — the three orderings in which either side loads first.
-  void _tryResolve() {
+  Future<void> _tryResolve() async {
     if (!mounted) return;
     final wishlist = context.read<WishlistCubit>().state;
     if (wishlist.products.isEmpty && wishlist.ids.isNotEmpty) {
-      context
-          .read<WishlistCubit>()
-          .resolveProducts(context.read<CatalogCubit>().state.allProducts);
+      final catalog = context.read<CatalogCubit>();
+      await context.read<WishlistCubit>().resolveProducts(
+            catalog.state.allProducts,
+            fetchById: catalog.fetchProductById,
+          );
     }
   }
 
@@ -81,7 +84,7 @@ class _WishlistPageState extends State<WishlistPage> {
     return BlocListener<CatalogCubit, CatalogState>(
       listenWhen: (previous, current) =>
           !identical(previous.allProducts, current.allProducts),
-      listener: (context, _) => _tryResolve(),
+      listener: (context, _) => unawaited(_tryResolve()),
       child: BlocListener<WishlistCubit, WishlistState>(
         listenWhen: (previous, current) =>
             previous.status != current.status ||
@@ -98,7 +101,7 @@ class _WishlistPageState extends State<WishlistPage> {
               content: Text(l.failureSave),
             ));
           }
-          _tryResolve();
+          unawaited(_tryResolve());
         },
         child: Scaffold(
           appBar: AppBar(title: Text(l.wishlist)),

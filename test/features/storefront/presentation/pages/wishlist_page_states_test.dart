@@ -339,7 +339,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    wishlist.resolveProducts([_product('p1', inStock: true)]);
+    await wishlist.resolveProducts([_product('p1', inStock: true)]);
     await tester.pumpAndSettle();
 
     expect(notifications.backInStock, hasLength(1));

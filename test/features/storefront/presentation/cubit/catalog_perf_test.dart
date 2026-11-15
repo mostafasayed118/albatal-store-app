@@ -86,23 +86,25 @@ void main() {
   });
 
   group('P4 — query debounce', () {
-    blocTest<CatalogCubit, CatalogState>(
-      'rapid queries emit once with the last value',
-      build: () => CatalogCubit(MockCatalogRepository()),
-      seed: _seeded,
-      act: (cubit) {
-        cubit.updateQuery('s');
-        cubit.updateQuery('si');
-        cubit.updateQuery('silk');
-      },
-      wait: const Duration(milliseconds: 500),
-      expect: () => [
-        _seeded().copyWith(
-          filters: const CatalogFilters(query: 'silk'),
-          recentQueries: const ['silk'],
-        ),
-      ],
-    );
+    test('rapid queries coalesce to the last value', () async {
+      final repo = MockCatalogRepository();
+      when(() => repo.fetchProducts())
+          .thenAnswer((_) async => const Success([]));
+      when(() => repo.fetchCategories())
+          .thenAnswer((_) async => const Success(['All']));
+      when(() => repo.getActiveFlashSales())
+          .thenAnswer((_) async => const Success([]));
+      final cubit = CatalogCubit(repo);
+
+      cubit.updateQuery('s');
+      cubit.updateQuery('si');
+      cubit.updateQuery('silk');
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+
+      expect(cubit.state.filters.query, 'silk');
+      expect(cubit.state.recentQueries, const ['silk']);
+      await cubit.close();
+    });
   });
 
   group('P4 — orders memo', () {

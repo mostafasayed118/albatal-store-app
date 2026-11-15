@@ -49,7 +49,17 @@ class ReorderCubit extends Cubit<ReorderState> {
     var added = 0;
     final skipped = <String>[];
     for (final item in order.items) {
-      final product = _catalog.findProductById(item.product.id);
+      var product = _catalog.findProductById(item.product.id);
+      if (product == null) {
+        // Paginated catalog: the order line may not be in the loaded pages.
+        try {
+          final result = await _catalog.fetchProductById(item.product.id);
+          product = result.when(success: (p) => p, failure: (_) => null);
+        } catch (_) {
+          // Missing/offline product is a skip, never a reorder failure.
+          product = null;
+        }
+      }
       if (product == null) {
         skipped.add(item.product.name);
         continue;
