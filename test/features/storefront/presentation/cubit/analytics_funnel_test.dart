@@ -97,6 +97,19 @@ void main() {
     });
   });
 
+  test('a sample add carries the sample flag', () async {
+    final sink = _RecordingSink();
+    final analytics = AnalyticsService(sink: sink);
+    final cubit = CartCubit(_CartRepo(), analytics: analytics);
+
+    cubit.addSample(_product(), color: 'Emerald');
+    await analytics.flush();
+
+    expect(sink.events.single.name, AnalyticsService.addToCart);
+    expect(sink.events.single.props['sample'], isTrue);
+    expect(sink.events.single.props['quantity'], 1);
+  });
+
   test('updating a cart line does not re-emit add_to_cart', () async {
     final sink = _RecordingSink();
     final analytics = AnalyticsService(sink: sink);

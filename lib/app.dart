@@ -282,6 +282,11 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       _router.routerDelegate.removeListener(_trackScreen!);
     }
     _router.dispose();
+    if (getIt.isRegistered<AnalyticsService>()) {
+      // The app owns the singleton's lifetime; cancelling the flush timer
+      // here is what keeps widget-test teardown free of pending timers.
+      getIt<AnalyticsService>().dispose();
+    }
     _authRefreshNotifier.dispose();
     _reorderCubit.close();
     _recentSearchesCubit.close();
