@@ -13,6 +13,7 @@ import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
+import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/connectivity_gate.dart';
 import '../../../../shared/services/image_compressor.dart';
 import '../../../../shared/services/product_share_service.dart';
@@ -55,6 +56,7 @@ class DetailsPage extends StatefulWidget {
     this.recentlyViewed,
     this.imageCompressor,
     this.wholesalePrices,
+    this.analytics,
     ConnectivityGate? gate,
   })  : _catalogRepository = catalogRepository,
         _gate = gate;
@@ -79,6 +81,10 @@ class DetailsPage extends StatefulWidget {
   /// pump the page pre-DI (fail-soft) — the page then always renders
   /// catalog prices.
   final WholesalePriceSource? wholesalePrices;
+
+  /// Funnel analytics, resolved at the composition root. Null in pre-DI
+  /// widget tests; the cubit then simply skips the emission.
+  final AnalyticsService? analytics;
 
   /// #13: WhatsApp-first share service (wa.me universal link), resolved
   /// at the composition root — the page never service-locates.
@@ -123,6 +129,7 @@ class _DetailsPageState extends State<DetailsPage> {
       gate: widget._gate,
       recentlyViewed: widget.recentlyViewed,
       wholesalePrices: widget.wholesalePrices,
+      analytics: widget.analytics,
     )..loadProduct(
         widget.id,
         viewerTier: DetailsPage._viewerTierOf(context),

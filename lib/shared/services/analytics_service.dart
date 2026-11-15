@@ -39,11 +39,12 @@ class AnalyticsService {
   final bool _enabled;
 
   /// Logged funnel events: product_view, add_to_cart, checkout_start,
-  /// purchase. Event names are stable snake_case constants.
+  /// purchase, screen_view. Event names are stable snake_case constants.
   static const productView = 'product_view';
   static const addToCart = 'add_to_cart';
   static const checkoutStart = 'checkout_start';
   static const purchase = 'purchase';
+  static const screenView = 'screen_view';
 
   /// Flush thresholds: 20 buffered events or 10 seconds, whichever first.
   static const batchSize = 20;

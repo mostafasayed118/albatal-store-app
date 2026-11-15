@@ -130,6 +130,9 @@ abstract final class RoutePages {
         wholesalePrices: getIt.isRegistered<WholesalePriceSource>()
             ? getIt<WholesalePriceSource>()
             : null,
+        analytics: getIt.isRegistered<AnalyticsService>()
+            ? getIt<AnalyticsService>()
+            : null,
       );
 
   static Widget checkout() => CheckoutPage(

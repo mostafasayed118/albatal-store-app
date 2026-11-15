@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/entities/product.dart';
 import '../../../../core/entities/profile.dart';
+import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/connectivity_gate.dart';
 import '../../../../shared/services/logger.dart';
 import '../../domain/repositories/catalog_repository.dart';
@@ -74,8 +75,12 @@ final class DetailsState extends Equatable {
 
 final class ProductDetailsCubit extends Cubit<DetailsState> {
   ProductDetailsCubit(this._catalogRepository,
-      {this.recentlyViewed, this.wholesalePrices, ConnectivityGate? gate})
+      {this.recentlyViewed,
+      this.wholesalePrices,
+      ConnectivityGate? gate,
+      AnalyticsService? analytics})
       : _gate = gate,
+        _analytics = analytics,
         super(const DetailsState());
 
   final CatalogRepository _catalogRepository;
@@ -92,6 +97,11 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
   /// Optional connectivity truth (Task #8). Null keeps the legacy
   /// online-assumption behaviour for existing test seams.
   final ConnectivityGate? _gate;
+
+  /// Funnel analytics; null in pre-DI widget tests. The ready emit is the
+  /// single per-open hook, so selection changes and rebuilds never
+  /// duplicate `product_view`.
+  final AnalyticsService? _analytics;
 
   /// Generation counter against A→B clobber: every [loadProduct] call
   /// bumps it, and each async continuation bails when its generation is
@@ -219,6 +229,12 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
     // already fresh when the shopper returns. Sync prefs write, so no
     // isClosed hazard.
     recentlyViewed?.record(product);
+    _analytics?.log(AnalyticsService.productView, {
+      'product_id': product.id,
+      'name': product.name,
+      'category': product.category,
+      'price_cents': product.price.minorUnits,
+    });
     return DetailsState(
       status: DetailsStatus.ready,
       product: product,

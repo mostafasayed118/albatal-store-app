@@ -38,6 +38,8 @@ import 'shared/components/push_verification_listener.dart';
 import 'shared/routing/app_router.dart';
 import 'shared/routing/app_routes.dart';
 import 'shared/routing/auth_refresh_notifier.dart';
+import 'shared/services/analytics_screen_tracker.dart';
+import 'shared/services/analytics_service.dart';
 import 'shared/services/biometric_service.dart';
 import 'shared/services/connectivity_gate.dart';
 import 'shared/services/deep_link_parser.dart';
@@ -80,6 +82,8 @@ final class _AlBatalAppState extends State<AlBatalApp> {
   late final GlobalKey<NavigatorState> _navigatorKey;
   StreamSubscription<AuthState>? _authSub;
   StreamSubscription<Uri>? _deepLinkSub;
+  AnalyticsScreenTracker? _screenTracker;
+  VoidCallback? _trackScreen;
 
   @override
   void initState() {
@@ -90,6 +94,9 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       // B2B (078): negotiated prices ride on live fetches; the cart
       // re-attaches them for wholesale sessions (restore + tier mirror).
       wholesalePrices: getIt<WholesalePriceSource>(),
+      analytics: getIt.isRegistered<AnalyticsService>()
+          ? getIt<AnalyticsService>()
+          : null,
     )..restore();
     _settingsCubit = SettingsCubit(
       getIt<SettingsRepository>(),
@@ -137,6 +144,20 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       navigatorKey: _navigatorKey,
       refreshListenable: _authRefreshNotifier,
     );
+    // One central screen-view hook: every GoRouter location change (and
+    // refresh) reaches the tracker, which dedupes the path. Widgets never
+    // emit screen views themselves.
+    if (getIt.isRegistered<AnalyticsService>()) {
+      _screenTracker = AnalyticsScreenTracker(getIt<AnalyticsService>());
+      _trackScreen = () {
+        final path = _router.routerDelegate.currentConfiguration.uri.path;
+        _screenTracker?.record(path);
+      };
+      _router.routerDelegate.addListener(_trackScreen!);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _trackScreen?.call();
+      });
+    }
     // Mirror the customer's membership tier into the cart estimate math
     // (premium = free shipping, migration 047). The authoritative perk
     // is applied server-side in create_checkout_order; this only keeps
@@ -249,6 +270,9 @@ final class _AlBatalAppState extends State<AlBatalApp> {
   void dispose() {
     _authSub?.cancel();
     _deepLinkSub?.cancel();
+    if (_trackScreen != null) {
+      _router.routerDelegate.removeListener(_trackScreen!);
+    }
     _router.dispose();
     _authRefreshNotifier.dispose();
     _reorderCubit.close();

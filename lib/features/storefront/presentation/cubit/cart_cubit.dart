@@ -7,6 +7,7 @@ import '../../../../core/entities/money.dart';
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
 import '../../../../shared/extensions/iterable_x.dart';
+import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/logger.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/cart_repository.dart';
@@ -61,11 +62,19 @@ final class CartState extends Equatable {
 
 final class CartCubit extends Cubit<CartState> {
   CartCubit(this._repository,
-      {ProductLookup? productLookup, this.wholesalePrices})
+      {ProductLookup? productLookup,
+      this.wholesalePrices,
+      AnalyticsService? analytics})
       : _productLookup = productLookup,
+        _analytics = analytics,
         super(const CartState([]));
 
   final CartRepository _repository;
+
+  /// Funnel analytics; null in tests / pre-DI harnesses. Emission is
+  /// fire-and-forget and the service buffers/swallows failures, so a
+  /// logging outage can never block a cart write.
+  final AnalyticsService? _analytics;
 
   /// B2B (078): wholesale price-list reader. Null in tests / pre-DI
   /// harnesses — cart estimates then always price at catalog values.
@@ -233,6 +242,7 @@ final class CartCubit extends Cubit<CartState> {
     } else {
       update(item.key, old.quantity + qty);
     }
+    _logAdd(product, qty);
     // 078 (M2): a wholesale viewer's new line must not stay catalog-priced
     // when the details-page attach missed it (fail-soft error, offline
     // transition) — the fetch re-reads state after the round-trip, so
@@ -257,7 +267,20 @@ final class CartCubit extends Cubit<CartState> {
     if (state.items.any((existing) => existing.key == item.key)) return;
     _emitAndPersist(
         CartState([...state.items, item], status: CartStatus.ready));
+    _logAdd(product, 1, sample: true);
     if (_isWholesaleViewer) unawaited(_attachWholesalePrices());
+  }
+
+  /// Funnel event for a successful add. Properties mirror the existing
+  /// snake_case event contract: ids are strings, money is minor units, and
+  /// `sample` marks the fixed-price swatch line.
+  void _logAdd(Product product, int quantity, {bool sample = false}) {
+    _analytics?.log(AnalyticsService.addToCart, {
+      'product_id': product.id,
+      'quantity': quantity,
+      'price_cents': product.price.minorUnits,
+      if (sample) 'sample': true,
+    });
   }
 
   void update(String key, int quantity) => _emitAndPersist(CartState(
