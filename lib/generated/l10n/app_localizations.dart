@@ -1904,6 +1904,12 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get password;
 
+  /// No description provided for @passwordVisibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide password'**
+  String get passwordVisibility;
+
   /// No description provided for @confirmPassword.
   ///
   /// In en, this message translates to:

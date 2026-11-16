@@ -176,11 +176,17 @@ class _StitchHeroCarouselState extends State<StitchHeroCarousel> {
                         label: context.l10n.goToSlide(i + 1),
                         child: GestureDetector(
                           // Dots are a real affordance: tap jumps to the slide.
-                          onTap: () => _controller.animateToPage(
-                            i,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
-                          ),
+                          onTap: () {
+                            if (MediaQuery.disableAnimationsOf(context)) {
+                              _controller.jumpToPage(i);
+                            } else {
+                              _controller.animateToPage(
+                                i,
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                              );
+                            }
+                          },
                           behavior: HitTestBehavior.opaque,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),

@@ -1007,6 +1007,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password => 'Password';
 
   @override
+  String get passwordVisibility => 'Show or hide password';
+
+  @override
   String get confirmPassword => 'Confirm Password';
 
   @override

@@ -365,6 +365,7 @@
   "signOut": "تسجيل الخروج",
   "email": "البريد الإلكتروني",
   "password": "كلمة المرور",
+  "passwordVisibility": "إظهار كلمة المرور أو إخفاؤها",
   "confirmPassword": "تأكيد كلمة المرور",
   "fullName": "الاسم الكامل",
   "welcomeBack": "مرحباً بعودتك",

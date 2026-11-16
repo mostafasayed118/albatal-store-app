@@ -1016,6 +1016,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get password => 'كلمة المرور';
 
   @override
+  String get passwordVisibility => 'إظهار كلمة المرور أو إخفاؤها';
+
+  @override
   String get confirmPassword => 'تأكيد كلمة المرور';
 
   @override

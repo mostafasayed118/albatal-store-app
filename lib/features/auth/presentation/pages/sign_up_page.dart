@@ -143,6 +143,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         // regen (lib-only scope — no .arb edits in this slice).
                         helperText: l.passwordTooShort,
                         suffixIcon: IconButton(
+                          tooltip: l.passwordVisibility,
                           onPressed: () => setState(() => _obscure = !_obscure),
                           icon: Icon(_obscure
                               ? Icons.visibility_off

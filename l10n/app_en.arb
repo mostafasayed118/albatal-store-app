@@ -452,6 +452,7 @@
   "signOut": "Sign Out",
   "email": "Email",
   "password": "Password",
+  "passwordVisibility": "Show or hide password",
   "confirmPassword": "Confirm Password",
   "fullName": "Full Name",
   "welcomeBack": "Welcome Back",

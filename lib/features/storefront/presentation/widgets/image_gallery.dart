@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/entities/product.dart';
+import '../../../../shared/extensions/build_context_x.dart';
 import 'product_image_resolver.dart';
 import 'zoom_gallery.dart';
 
@@ -88,10 +89,14 @@ class _ImageGalleryState extends State<ImageGallery> {
               // that a bare asset render would crash on. Decode budget
               // (audit P4): the gallery renders at detail width, so pin
               // the 720px detail budget instead of the 1080px default.
-              child: ProductImageResolver(
-                imageColor: widget.product.imageColor,
-                asset: _allImages[i].isEmpty ? null : _allImages[i],
-                cacheWidth: 720,
+              child: Semantics(
+                label:
+                    '${context.l10n.galleryViewerLabel}: ${widget.product.name}',
+                child: ProductImageResolver(
+                  imageColor: widget.product.imageColor,
+                  asset: _allImages[i].isEmpty ? null : _allImages[i],
+                  cacheWidth: 720,
+                ),
               ),
             ),
           ),
@@ -102,15 +107,21 @@ class _ImageGalleryState extends State<ImageGallery> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(
               _allImages.length,
-              (i) => Container(
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: i == _current
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.outlineVariant,
+              (i) => Semantics(
+                button: true,
+                selected: i == _current,
+                label: context.l10n.goToSlide(i + 1),
+                child: Container(
+                  key: ValueKey('gallery_dot_$i'),
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == _current
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
               ),
             ),

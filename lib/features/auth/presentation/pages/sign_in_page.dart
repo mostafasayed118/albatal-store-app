@@ -112,7 +112,7 @@ class _SignInPageState extends State<SignInPage> {
                     decoration: InputDecoration(
                       labelText: l.password,
                       suffixIcon: IconButton(
-                        tooltip: l.password,
+                        tooltip: l.passwordVisibility,
                         onPressed: () => setState(() => _obscure = !_obscure),
                         icon: Icon(
                             _obscure ? Icons.visibility_off : Icons.visibility),

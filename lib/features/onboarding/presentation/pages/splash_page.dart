@@ -31,6 +31,12 @@ class _SplashPageState extends State<SplashPage>
   late final Animation<double> _logoOpacity;
   late final Animation<Offset> _logoOffset;
 
+  /// Platform "reduce motion": skip the logo animation and the 350ms
+  /// navigation delay so the app opens immediately (Task 5). Read from the
+  /// platform in initState and from MediaQuery in didChangeDependencies
+  /// (an inherited widget cannot be consulted during initState).
+  bool _reduceMotion = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +57,17 @@ class _SplashPageState extends State<SplashPage>
     ));
     _controller.forward();
     context.read<OnboardingCubit>().resolveDestination();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && !_reduceMotion) {
+      _reduceMotion = true;
+      _controller.duration = Duration.zero;
+      if (_controller.isAnimating) _controller.stop();
+      _controller.value = 1;
+    }
   }
 
   @override
@@ -106,7 +123,9 @@ class _SplashPageState extends State<SplashPage>
           previous.destination != current.destination &&
           current.destination != null,
       listener: (_, state) {
-        Future<void>.delayed(const Duration(milliseconds: 350), () {
+        Future<void>.delayed(
+            _reduceMotion ? Duration.zero : const Duration(milliseconds: 350),
+            () {
           if (mounted && state.destination != null) {
             _openDestination(state.destination!);
           }
