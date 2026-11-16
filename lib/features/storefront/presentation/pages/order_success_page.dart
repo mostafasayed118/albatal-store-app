@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../shared/components/app_button.dart';
+import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/components/scrollable_center.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
@@ -41,7 +42,7 @@ final class _OrderSuccessPageState extends State<OrderSuccessPage> {
     final scheme = Theme.of(context).colorScheme;
     final id = widget.orderId.trim();
     if (id.isEmpty) {
-      return Scaffold(
+      return ResponsiveScaffold(
         body: ScrollableCenter(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -68,7 +69,7 @@ final class _OrderSuccessPageState extends State<OrderSuccessPage> {
     // One physical tick at the finish line — the only moment a purchase
     // app should physically congratulate the user. [_SuccessBurst] fires
     // it once on entry and plays the check-mark pop.
-    return Scaffold(
+    return ResponsiveScaffold(
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsetsDirectional.all(32),
