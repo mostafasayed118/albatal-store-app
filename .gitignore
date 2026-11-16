@@ -94,3 +94,20 @@ loop-ledger.json
 deliverables/
 *.log
 hs_err_pid*.log
+
+# Phase 7 / Option A — untracked internal, audit and agent files.
+# Untracking stops future exposure; it does NOT remove git history.
+/docs/internal/
+/docs/audit/
+/docs/evidence/
+/docs/proposals/
+/docs/superpowers/
+/docs/legal-review-packet.md
+/docs/staging_evidence_024.md
+/docs/staging-acceptance-test-plan.md
+/docs/staging-verification.md
+/delivery/
+/scripts/_pkgL/
+/skills/
+/.cluster/
+/.openclaw-attachments/
