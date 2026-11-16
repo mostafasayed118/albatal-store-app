@@ -49,13 +49,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _searchController = TextEditingController();
-    // Bind flash sale banner to server (T1). The 60s refresh poll is
-    // cubit-owned (CatalogCubit._flashPollTimer) so it survives page
-    // navigation and dies with the cubit, not with this widget.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<CatalogCubit>().loadFlashSales();
-    });
+    // Flash sales are fetched once by CatalogCubit.load(); the cubit's
+    // 60s poll owns later refreshes. This page must not start its own
+    // fetch: doing so duplicated the startup request and made page
+    // lifecycle (not the cubit) decide when flash data loaded.
   }
 
   @override

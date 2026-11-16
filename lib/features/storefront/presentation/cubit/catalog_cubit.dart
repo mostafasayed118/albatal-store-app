@@ -98,6 +98,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// Filter/search reloads must not re-fetch or restart the poll.
   bool _flashStarted = false;
 
+  /// Single-flight guard for [loadFlashSales] (T5): poll ticks and page
+  /// retries join the running request instead of stacking duplicates.
+  Future<void>? _flashLoadInFlight;
+
   Future<void> load() => loadFirstPage(startFlash: true);
 
   /// Loads the first keyset page for the current filters. Every filter,
@@ -276,7 +280,20 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// [loadFlashSales] is the entry point both for the initial load and
   /// for the periodic tick, and [_flashPollTimer] starts on the first
   /// call and is cancelled in [close].
-  Future<void> loadFlashSales() async {
+  Future<void> loadFlashSales() {
+    // T5 ownership: the cubit is the single owner of the startup fetch.
+    // A concurrent caller (poll tick, retry, page) joins the in-flight
+    // future instead of issuing a duplicate request.
+    final inFlight = _flashLoadInFlight;
+    if (inFlight != null) return inFlight;
+    final future = _loadFlashSalesOnce().whenComplete(() {
+      _flashLoadInFlight = null;
+    });
+    _flashLoadInFlight = future;
+    return future;
+  }
+
+  Future<void> _loadFlashSalesOnce() async {
     if (isClosed) return;
     // Start the poll once — subsequent calls are refreshes driven by
     // the poll itself (or explicit retry paths) and must not stack

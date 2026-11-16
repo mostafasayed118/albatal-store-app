@@ -137,6 +137,23 @@ void main() {
     expect(find.text('-15%'), findsNothing);
   });
 
+  testWidgets('HomePage does not start a second flash fetch', (tester) async {
+    var calls = 0;
+    when(() => mockRepo.getActiveFlashSales()).thenAnswer((_) async {
+      calls++;
+      return const Success(<FlashSale>[]);
+    });
+
+    tester.view.physicalSize = const Size(1000, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_harness(mockRepo, MemoryStorefrontPersistence()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(calls, 1, reason: 'the cubit load owns the only startup fetch');
+  });
+
   testWidgets('flash sale countdown ticks from server endsAt', (tester) async {
     final endsAt = DateTime.now().add(const Duration(hours: 1, minutes: 5));
     when(() => mockRepo.getActiveFlashSales()).thenAnswer((_) async =>
