@@ -55,6 +55,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  # SDK-bundled integration driver — no external dependency or version bump.
+  integration_test:
+    sdk: flutter
   bloc_test: ^10.0.0
   flutter_lints: ^6.0.0
   mocktail: ^1.0.4
