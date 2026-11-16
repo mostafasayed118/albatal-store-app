@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml)
 [![Android Release](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml)
+[![Goldens](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/goldens.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/goldens.yml)
 ![Tests](https://img.shields.io/badge/tests-2%2C132%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.6%25-brightgreen)
 

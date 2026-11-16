@@ -64,7 +64,12 @@ jobs:
         run: flutter pub get
 
       - name: Check formatting
-        run: dart format --set-exit-if-changed .
+        # lib/generated/l10n/** is emitted by the SDK gen-l10n tool, whose
+        # output is not dart-format-clean; exclude it from the hand-written
+        # code gate. Everything else in lib/test/integration_test is checked.
+        run: |
+          files=$(find lib test integration_test -name '*.dart' -not -path 'lib/generated/*')
+          dart format --output=none --set-exit-if-changed $files
 
       - name: Analyze
         run: flutter analyze --no-pub
@@ -97,14 +102,13 @@ jobs:
         run: flutter test --no-pub --coverage
 
       - name: Enforce coverage threshold
-        # Ratchet gate: floor raised as coverage grows. Baseline was 52.1%
-        # (2026-08-23, 2589/4970 lines); measured 74.0% (2026-09-23,
-        # 8782/11871 lines) after the 1,074-test expansion. Do not lower.
+        # Ratchet gate: 95% floor with headroom under the measured ~98.6%.
+        # Baseline was 52.1% (2026-08-23); do not lower this floor.
         run: |
-          COVERAGE=$(awk '/^LF:/{lf+=substr($0,4)} /^LH:/{lh+=substr($0,4)} END{if (lf>0) printf "%.1f", lh*100/lf; else print "0"}' coverage/lcov.info)
+          COVERAGE=$(awk '/^LF:/{lf+=substr($0,4)} /^LH:/{lh+=substr($0,4)} END{if (lf>0) printf "%.2f", lh*100/lf; else print "0"}' coverage/lcov.info)
           echo "Line coverage: ${COVERAGE}%"
-          if ! awk -v cov="$COVERAGE" 'BEGIN{exit !(cov+0 >= 70)}'; then
-            echo "::error::Coverage ${COVERAGE}% is below the 70% ratchet floor"
+          if ! awk -v cov="$COVERAGE" 'BEGIN{exit !(cov+0 >= 95)}'; then
+            echo "::error::Coverage ${COVERAGE}% is below the 95% ratchet floor"
             exit 1
           fi
           echo "Coverage threshold met."
@@ -225,6 +229,11 @@ jobs:
           done
           echo "All active functions present."
 
+      - name: Verify repo consistency (migrations + ARB parity)
+        # Fail-closed, read-only: duplicate migration numbers, stale
+        # run_all_migrations.sql artifact, and en/ar ARB key parity.
+        run: python scripts/check_ci_consistency.py
+
       - name: Verify migration sequence
         run: |
           python - <<'PY'
@@ -266,11 +275,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.47.x"
           channel: stable
           cache: true
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
 
       - name: Install dependencies
         run: flutter pub get
@@ -352,3 +376,25 @@ jobs:
           name: release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+  ios-build:
+    name: iOS Build Verification
+    runs-on: macos-latest
+    # Runs on every pull request (a superset of PRs touching ios/**,
+    # pubspec.*, or lib/**) and on the default branch. No secrets: this is
+    # a compile-only, unsigned build. First run is the first proof that
+    # the Windows-developed project compiles for iOS.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS (debug, unsigned)
+        run: flutter build ios --no-codesign --debug
