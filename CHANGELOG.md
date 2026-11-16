@@ -50,16 +50,35 @@ First production-candidate release.
   hydration, sign-out PII reset, metered-stock CTA, stale admin detail,
   wishlist removal/resolution, recently-viewed strip, deep-link splash race,
   and the checkout payment-resume CTA.
+- Five socket-free end-to-end flows (browse/search, cart→checkout, order
+  lifecycle, auth/session, locale/RTL) and 36 tagged screen-golden cases
+  (`docs/internal/PHASE5_REPORT.md`). Golden baselines are generated on Linux
+  CI and are not committed from Windows.
+- Admin cubits for categories, products, images, variants and product edit,
+  plus an architecture guardrail test; `setState` data logic fell from 25 to 2
+  call sites (`docs/internal/PHASE6_REPORT.md`).
+- Full-history redacting secret scan and an Option A public-readiness plan
+  (`docs/internal/HISTORY_SCAN_REPORT.md`).
 
 ### Changed
 
 - Android launcher label, iOS display name and the in-app title are all
   "Al Batal Elite"; the app version is `1.0.0+1`.
+- Verification suite grew to 2,352 passing tests at 98.64% line coverage
+  (`docs/internal/PHASE6_REPORT.md`); CI coverage floor raised to 95% with an
+  unsigned iOS build job and ARB/migration consistency gates
+  (`docs/internal/PHASE5_REPORT.md`).
+- Admin CRUD pages now render Cubit state instead of owning repository calls
+  in `setState` (`docs/internal/PHASE6_REPORT.md`).
+- Release build enables per-ABI APK split, obfuscation with split debug info,
+  and icon tree-shaking (audit A-25; measured in `docs/internal/PHASE8_REPORT.md`).
 
 ### Notes
 
 - Migrations 083/084/085 are local SQL files only and remain unapplied to any
   remote; the owner applies them before those backend features are live.
+- Staging smoke and the first GitHub Actions iOS/integration runs were not
+  executed by the agent and remain `UNKNOWN`.
 
 ## [0.1.0] - 2026-11-15
 
