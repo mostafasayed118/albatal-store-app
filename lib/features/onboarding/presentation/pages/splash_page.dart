@@ -86,6 +86,13 @@ class _SplashPageState extends State<SplashPage>
       }
     }
     if (!mounted) return;
+    // T12A: an inbound deep link may have replaced this route while the
+    // splash stayed mounted through the transition. Only the splash's own
+    // destination may navigate while the splash is still the current
+    // location; otherwise `go(home)` would discard the link.
+    final location =
+        GoRouter.of(context).routerDelegate.currentConfiguration.uri.path;
+    if (location != Routes.splash) return;
     context.go(destination == OnboardingDestination.home
         ? Routes.home
         : Routes.onboarding);

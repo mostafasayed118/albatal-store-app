@@ -25,6 +25,7 @@ import 'package:al_batal_elite/features/storefront/domain/repositories/recently_
 import 'package:al_batal_elite/features/storefront/domain/repositories/wholesale_price_source.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/wishlist_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/details_page.dart';
 import 'package:al_batal_elite/shared/services/connectivity_gate.dart';
 import 'package:al_batal_elite/shared/services/deep_link_service.dart';
 import 'package:al_batal_elite/shared/services/push_service.dart';
@@ -303,6 +304,53 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
 
+    await deepLinks.controller.close();
+    await authRepo.controller.close();
+    await getIt.reset();
+  });
+  testWidgets('a product deep link survives the splash destination',
+      (tester) async {
+    final persistence = MemoryStorefrontPersistence();
+    final catalog = _Catalog();
+    final authRepo = _Auth();
+    final deepLinks = _DeepLinks();
+    final push = _Push();
+
+    getIt
+      ..registerSingleton<CartRepository>(persistence)
+      ..registerSingleton<CatalogRepository>(catalog)
+      ..registerSingleton<WholesalePriceSource>(_Wholesale())
+      ..registerSingleton<AuthRepository>(authRepo)
+      ..registerSingleton<ProfileRepository>(_Profile())
+      ..registerSingleton<AddressRepository>(_Addresses())
+      ..registerSingleton<OrderSnapshotPort>(_Snapshots())
+      ..registerSingleton<WishlistRepository>(persistence)
+      ..registerSingleton<OrdersRepository>(persistence)
+      ..registerSingleton<RecentSearchesStore>(_Searches())
+      ..registerSingleton<RecentlyViewedStore>(MemoryRecentlyViewedStore())
+      ..registerSingleton<OnboardingRepository>(_Onboarding())
+      ..registerSingleton<SettingsRepository>(_Settings())
+      ..registerSingleton<DeepLinkService>(deepLinks)
+      ..registerSingleton<PushService>(push)
+      ..registerSingleton<WhatsAppShareService>(_WhatsApp())
+      ..registerSingleton<ShareService>(_Share())
+      ..registerSingleton<ConnectivityGate>(ConnectivityGate())
+      ..registerSingleton<AdminRepository>(_AdminFake());
+
+    await tester.pumpWidget(const AlBatalApp());
+    await tester.pump(); // splash builds; onboarding resolved to home
+
+    // T12A: the link arrives BEFORE the splash's delayed `go(home)`.
+    deepLinks.controller
+        .add(Uri.parse('https://albatal.app/product/fabric-42'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.byType(DetailsPage), findsOneWidget,
+        reason: 'the splash destination must not replace the deep link');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
     await deepLinks.controller.close();
     await authRepo.controller.close();
     await getIt.reset();

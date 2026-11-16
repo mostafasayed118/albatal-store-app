@@ -70,15 +70,7 @@ class CheckoutPage extends StatelessWidget {
         if (s.status == CheckoutStatus.placing && s.hasPendingOrder) {
           // Empty (never fake) when the session lapsed — PaymentMethodPage
           // blocks with a sign-in error instead of charging a dead address.
-          final email = _resolveCustomerEmail();
-          context.push(Routes.paymentMethod, extra: {
-            'total': s.serverTotal,
-            'subtotal': s.serverSubtotal,
-            'shipping': s.serverShipping,
-            'address': s.selectedAddress,
-            'orderId': s.pendingOrderId,
-            'customerEmail': email,
-          });
+          _openPayment(context, s);
         } else if (s.status == CheckoutStatus.error && s.errorMessage != null) {
           // Server-authored messages (e.g. a Postgrest rejection) are kept
           // verbatim (P1 ruling); generic scrubbed messages map to the
@@ -111,6 +103,17 @@ class CheckoutPage extends StatelessWidget {
         // here rather than at the server, so the customer sees the reason
         // and can fix it in place.
         final needsPhone = s.selectedAddress?.hasPhone == false;
+        // Shared CTA contract: 50px minimum inside the auto-height bar.
+        final ctaStyle = FilledButton.styleFrom(
+          backgroundColor: scheme.secondary,
+          foregroundColor: scheme.onSecondary,
+          minimumSize: const Size.fromHeight(50),
+          shape: const RoundedRectangleBorder(
+              borderRadius: AppTheme.controlRadius),
+          textStyle: Theme.of(context).textTheme.labelLarge,
+        );
+        final resumingPayment =
+            s.status == CheckoutStatus.placing && s.hasPendingOrder;
         return Scaffold(
           appBar: AppBar(title: Text(l10n.checkout)),
           body: ResponsiveShell(
@@ -210,54 +213,69 @@ class CheckoutPage extends StatelessWidget {
           ),
           bottomNavigationBar: SafeBottomBar(
             color: scheme.surface,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: scheme.secondary,
-                foregroundColor: scheme.onSecondary,
-                // 72dp bar − 2×16dp padding = 40dp slot; keep the 50px
-                // DESIGN CTA contract by letting the bar grow.
-                minimumSize: const Size.fromHeight(50),
-                shape: const RoundedRectangleBorder(
-                    borderRadius: AppTheme.controlRadius),
-                textStyle: Theme.of(context).textTheme.labelLarge,
-              ),
-              onPressed: s.hasAddress && !needsPhone && !isCreating
-                  ? () {
-                      final cart = context.read<CartCubit>().state;
-                      context
-                          .read<CheckoutCubit>()
-                          .createPendingOrder(cartItems: cart.items);
-                    }
-                  : null,
-              child: isCreating
-                  ? SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: scheme.onSecondary),
-                    )
-                  : Row(
+            child: resumingPayment
+                // T12B: never create a second pending order when the first
+                // one is still payable. Resume the existing order instead.
+                ? FilledButton(
+                    key: const ValueKey('checkout-complete-payment'),
+                    style: ctaStyle,
+                    onPressed: () => _openPayment(context, s),
+                    child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Flexible + ellipsis: at large text scales (1.4×)
-                        // the label shrinks instead of overflowing the CTA
-                        // row; unchanged at the default scale.
                         Flexible(
                           child: Text(
-                            l10n.proceedToPayment,
+                            l10n.completePayment,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             softWrap: false,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        // Extension flips under RTL; the previous raw
-                        // IconData(0xe5cc) literal pointed backwards in
-                        // Arabic layouts.
                         Icon(context.directionalForwardIcon, size: 18),
                       ],
                     ),
-            ),
+                  )
+                : FilledButton(
+                    style: ctaStyle,
+                    onPressed: s.hasAddress && !needsPhone && !isCreating
+                        ? () {
+                            final cart = context.read<CartCubit>().state;
+                            context
+                                .read<CheckoutCubit>()
+                                .createPendingOrder(cartItems: cart.items);
+                          }
+                        : null,
+                    child: isCreating
+                        ? SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: scheme.onSecondary),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              // Flexible + ellipsis: at large text scales
+                              // (1.4×) the label shrinks instead of
+                              // overflowing the CTA row; unchanged at the
+                              // default scale.
+                              Flexible(
+                                child: Text(
+                                  l10n.proceedToPayment,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  softWrap: false,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Extension flips under RTL; the previous raw
+                              // IconData(0xe5cc) literal pointed backwards
+                              // in Arabic layouts.
+                              Icon(context.directionalForwardIcon, size: 18),
+                            ],
+                          ),
+                  ),
           ),
         );
       },
@@ -305,5 +323,21 @@ class CheckoutPage extends StatelessWidget {
   /// lapsed.
   String _resolveCustomerEmail() {
     return _authSession?.currentUserEmail()?.trim() ?? '';
+  }
+
+  /// Opens the payment step for an already-created server order.
+  ///
+  /// Used by the auto-push on the first `placing` transition and by the
+  /// resume CTA when the page is rebuilt/rehydrated while an order is still
+  /// pending (returning from a payment app used to leave a no-op CTA).
+  void _openPayment(BuildContext context, CheckoutState s) {
+    context.push(Routes.paymentMethod, extra: {
+      'total': s.serverTotal,
+      'subtotal': s.serverSubtotal,
+      'shipping': s.serverShipping,
+      'address': s.selectedAddress,
+      'orderId': s.pendingOrderId,
+      'customerEmail': _resolveCustomerEmail(),
+    });
   }
 }

@@ -279,12 +279,17 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     );
     // Route builders live on [Routes] so a path change can never leave a
     // stale literal behind (audit code-quality finding).
+    // `go` (not `push`): a link can arrive while the splash route is still
+    // resolving. `push` would stack above it, and the splash's delayed
+    // `go(home)` would then replace the whole stack and discard the link.
+    // `go` replaces the splash route, so its mounted guard suppresses the
+    // destination overwrite (T12A).
     if (link is ProductDeepLink) {
-      _router.push(Routes.product(link.productId));
+      _router.go(Routes.product(link.productId));
     } else if (link is CatalogDeepLink) {
-      _router.push(Routes.catalogWithQuery(link.query));
+      _router.go(Routes.catalogWithQuery(link.query));
     } else if (link is ResetPasswordDeepLink) {
-      _router.push(Routes.resetPassword);
+      _router.go(Routes.resetPassword);
     } else if (link is OAuthCallbackDeepLink) {
       unawaited(_completeOAuthCallback(link.uri));
     }
