@@ -36,6 +36,22 @@ class _Repo implements SettingsRepository, AnalyticsPreferenceRepository {
   }
 }
 
+class _PlainRepo implements SettingsRepository {
+  @override
+  Future<Result<AppSettings>> read() async => const Success(AppSettings(
+        themeMode: AppThemeMode.system,
+        locale: AppLocale.english,
+      ));
+
+  @override
+  Future<Result<void>> saveThemeMode(AppThemeMode themeMode) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> saveLocale(AppLocale locale) async =>
+      const Success(null);
+}
+
 class _RecordingSink implements AnalyticsSink {
   final events = <({String name, Map<String, dynamic> props})>[];
 
@@ -64,6 +80,7 @@ void main() {
 
     await cubit.load();
     expect(cubit.state.analyticsEnabled, isFalse);
+    expect(analytics.enabled, isFalse);
 
     analytics.log(AnalyticsService.productView, {'id': 'p1'});
     await analytics.flush();
@@ -87,6 +104,17 @@ void main() {
     expect(repo.savedAnalytics, isFalse);
     await analytics.flush();
     expect(sink.events, isEmpty, reason: 'the opt-out clears the buffer');
+  });
+
+  test('a repository without the persistence capability still toggles',
+      () async {
+    final cubit = SettingsCubit(_PlainRepo());
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    await cubit.toggleAnalytics(false);
+
+    expect(cubit.state.analyticsEnabled, isFalse);
   });
 
   test('a failed persist reverts the service to the previous choice', () async {

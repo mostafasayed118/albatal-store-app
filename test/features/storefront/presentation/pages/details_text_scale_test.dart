@@ -61,7 +61,10 @@ const _metered = Product(
   imageColor: 0xFF176B57,
   sellByLength: true,
   minCutMeters: 0.5,
-  stock: {'Emerald-2.5': 5},
+  // Migration 077 contract: metered stock lives on the 1m baseline. The
+  // cut itself ('2.5') is derived from it by availableCuts.
+  sizes: ['1m'],
+  stock: {'Emerald-1m': 5},
 );
 
 /// The CTA alone, in a real `bottomNavigationBar` slot under the app theme —

@@ -37,6 +37,7 @@ class _FakeRemote implements WishlistSyncRemote {
 
   Set<String> server;
   var fail = false;
+  var failRemove = false;
   var calls = 0;
   Set<String>? lastPushed;
   final List<String> events = [];
@@ -44,6 +45,7 @@ class _FakeRemote implements WishlistSyncRemote {
   @override
   Future<void> removeWishlist(Set<String> ids) async {
     events.addAll(ids.map((id) => 'remove:$id'));
+    if (failRemove) throw Exception('network down');
     server.removeAll(ids);
   }
 
@@ -186,6 +188,23 @@ void main() {
       expect(remote.events, ['remove:p1', 'sync:p2']);
       expect(remote.server, {'p2'});
       expect(local.ids, {'p2'});
+    });
+
+    test('a failed removal reports sync-pending and keeps the local list',
+        () async {
+      final local = _FakeLocal({'p1', 'p2'});
+      final remote = _FakeRemote({'p1', 'p2'})..failRemove = true;
+      final repo = SupabaseWishlistRepository(
+        local: local,
+        remote: remote,
+        session: _FakeSession('a@b.c'),
+      );
+
+      final result = await repo.writeWishlistWithRemovals({'p2'}, {'p1'});
+
+      expect(local.ids, {'p2'});
+      expect(result, isA<Failure<void>>());
+      expect((result as Failure<void>).error.code, kFailureSave);
     });
 
     test('write keeps local copy but reports sync-pending code', () async {

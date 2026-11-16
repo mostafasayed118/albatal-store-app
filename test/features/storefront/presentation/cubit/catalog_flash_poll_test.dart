@@ -36,6 +36,28 @@ void main() {
     await cubit.close();
   });
 
+  test('a changed sales list is emitted on refresh', () async {
+    final repo = _MockCatalog();
+    var calls = 0;
+    when(() => repo.getActiveFlashSales()).thenAnswer((_) async {
+      calls++;
+      return Success([
+        FlashSale(
+          productId: 'p$calls',
+          discountPct: calls == 1 ? 10 : 20,
+        )
+      ]);
+    });
+    final cubit = CatalogCubit(repo);
+
+    await cubit.loadFlashSales();
+    expect(cubit.state.flashSales.single.discountPct, 10);
+
+    await cubit.loadFlashSales();
+    expect(cubit.state.flashSales.single.discountPct, 20);
+    await cubit.close();
+  });
+
   test('a filter reload does not re-fetch flash sales', () async {
     final repo = _MockCatalog();
     var flashCalls = 0;

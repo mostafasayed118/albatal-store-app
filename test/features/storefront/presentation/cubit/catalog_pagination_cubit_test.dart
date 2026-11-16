@@ -160,6 +160,42 @@ class _ControlledCatalog extends _PagedCatalog {
   }
 }
 
+class _BareCatalog implements CatalogRepository {
+  _BareCatalog(this.product);
+
+  final Product product;
+
+  @override
+  Future<Result<List<Product>>> fetchProducts() async => Success([product]);
+
+  @override
+  Future<Result<List<String>>> fetchCategories() async =>
+      const Success(['All']);
+
+  @override
+  Future<Result<Product>> fetchProductById(String id) async => id == product.id
+      ? Success(product)
+      : const Failure(AppError('missing', code: 'not_found'));
+
+  @override
+  Future<Result<List<Product>>> fetchRelated(
+    String category, {
+    String? excludeId,
+    int limit = 8,
+  }) async =>
+      const Success([]);
+
+  @override
+  Product? findProductById(String id) => id == product.id ? product : null;
+
+  @override
+  List<String> get defaultCategories => const ['All'];
+
+  @override
+  Future<Result<List<FlashSale>>> getActiveFlashSales() async =>
+      const Success([]);
+}
+
 class _ControlledFacetsCatalog extends _PagedCatalog {
   _ControlledFacetsCatalog()
       : super([
@@ -416,5 +452,16 @@ void main() {
     expect(cubit.state.facets, isNull);
     expect(cubit.state.status, CatalogStatus.ready);
     await cubit.close();
+  });
+
+  test('the paging extension resolves ids through findProductById', () async {
+    final repo = _BareCatalog(_product('p1'));
+
+    final result = await repo.fetchProductsByIds(['p1', 'missing']);
+
+    expect(
+      (result as Success<List<Product>>).value.map((p) => p.id),
+      ['p1'],
+    );
   });
 }

@@ -205,6 +205,25 @@ void main() {
       expect(calls, 2, reason: 'a different filter signature is a new query');
     });
 
+    test('malformed colors/categories degrade to empty collections', () async {
+      final client = _MockClient();
+      when(() => client.rpc('catalog_facets', params: any(named: 'params')))
+          .thenAnswer((_) => _FakeRpc({
+                'total': 0,
+                'price_min': 0,
+                'price_max': 0,
+                'colors': 'not-a-list',
+                'categories': <String>[],
+              }));
+      final repo = SupabaseCatalogRepository(client: client);
+
+      final facets =
+          (await repo.fetchCatalogFacets() as Success<CatalogFacets>).value;
+
+      expect(facets.colors, isEmpty);
+      expect(facets.categoryCounts, isEmpty);
+    });
+
     test('a missing RPC returns a Failure, never throws', () async {
       final client = _MockClient();
       when(() => client.rpc('catalog_facets', params: any(named: 'params')))

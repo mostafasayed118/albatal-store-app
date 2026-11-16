@@ -48,18 +48,26 @@ void main() {
     );
   }
 
+  /// The list lazy-builds: the delete row sits below the new privacy tile,
+  /// so it must be scrolled into existence before it can be tapped.
+  Future<void> revealDeleteRow(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.text('Delete account'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
       'delete-account row opens the confirm dialog reliably and '
       'cancel returns to settings', (tester) async {
     await tester.pumpWidget(harness());
     await tester.pumpAndSettle();
 
-    expect(find.text('Delete account'), findsOneWidget);
-
     // The destructive row sits at the bottom of the settings list; make
-    // sure the tap lands (test viewport is shorter than a phone screen).
-    await tester.ensureVisible(find.text('Delete account'));
-    await tester.pumpAndSettle();
+    // sure it is built and the tap lands (the test viewport is short).
+    await revealDeleteRow(tester);
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
 
@@ -81,8 +89,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Delete account'));
-    await tester.pumpAndSettle();
+    await revealDeleteRow(tester);
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
 
@@ -114,8 +121,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Delete account'));
-    await tester.pumpAndSettle();
+    await revealDeleteRow(tester);
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ux043@example.com');
@@ -135,8 +141,7 @@ void main() {
     await tester.pumpWidget(harness());
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Delete account'));
-    await tester.pumpAndSettle();
+    await revealDeleteRow(tester);
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ux043@example.com');
