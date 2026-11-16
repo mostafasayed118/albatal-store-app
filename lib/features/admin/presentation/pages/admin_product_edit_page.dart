@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -8,10 +9,9 @@ import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
-import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_product_edit_cubit.dart';
 import '../widgets/product_edit_form.dart';
-import '../widgets/product_edit_loaders.dart';
 
 /// Admin product create/edit — calls [AdminRepository.adminUpsertProduct].
 ///
@@ -25,6 +25,7 @@ class AdminProductEditPage extends StatefulWidget {
     this.productId,
     this.initialData,
     required this.repository,
+    this.cubit,
   });
 
   /// When non-null, editing existing product; null means create.
@@ -32,11 +33,17 @@ class AdminProductEditPage extends StatefulWidget {
   final Map<String, dynamic>? initialData;
   final AdminRepository repository;
 
+  /// Injected by widget tests to drive form state without the repository.
+  final AdminProductEditCubit? cubit;
+
   @override
   State<AdminProductEditPage> createState() => _AdminProductEditPageState();
 }
 
 class _AdminProductEditPageState extends State<AdminProductEditPage> {
+  late final AdminProductEditCubit _cubit;
+  late final bool _ownsCubit;
+
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameCtrl;
   late final TextEditingController _slugCtrl;
@@ -51,21 +58,19 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
   late final TextEditingController _priceCtrl;
   bool _isActive = true;
 
-  /// The product's category, as the `admin_upsert_product` RPC contract
-  /// requires: `categories.id` (a UUID) — NOT the display name.
-  String? _selectedCategoryId;
-  List<AdminCategory> _categories = const [];
-  bool _loadingCategories = true;
-  bool _submitting = false;
-
-  /// While the product row is being fetched for an edit, the form is
-  /// disabled — a blank "edit" form invites saving an accidental wipe.
-  bool _loadingProduct = false;
+  // Category selection, category list and all loading/submitting flags are
+  // owned by AdminProductEditCubit; controllers below are ephemeral UI state.
 
   @override
   void initState() {
     super.initState();
     final d = widget.initialData;
+    _cubit = widget.cubit ??
+        AdminProductEditCubit(
+          repository: widget.repository,
+          selectedCategoryId: d?['category_id'] as String?,
+        );
+    _ownsCubit = widget.cubit == null;
     _nameCtrl = TextEditingController(text: safeString(d, 'name'));
     _slugCtrl = TextEditingController(text: safeString(d, 'slug'));
     _descriptionCtrl =
@@ -84,23 +89,16 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
       text: priceMinor == 0 ? '' : Money(priceMinor).format(symbol: ''),
     );
     _isActive = safeBool(d, 'is_active', fallback: true);
-    _selectedCategoryId = d?['category_id'] as String?;
     if (widget.productId != null && d == null) {
       // Reached by id only (route or picker) — load the row so the
       // form prefills instead of presenting a blank "edit" form.
       _loadProduct();
     }
-    _loadCategories();
+    _cubit.loadCategories();
   }
 
   Future<void> _loadProduct() async {
-    setState(() => _loadingProduct = true);
-    // Single-row fetch (audit 2026-09-13): the page previously loaded
-    // the whole bounded products list and linear-scanned for the id.
-    final loaded = await fetchProductForEdit(
-      repository: widget.repository,
-      productId: widget.productId!,
-    );
+    final loaded = await _cubit.loadProduct(widget.productId!);
     if (!mounted) return;
     final product = loaded.product;
     if (product == null) {
@@ -111,7 +109,6 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
             message: loaded.failureMessage,
             fallback: context.l10n.adminProductNotFound),
       );
-      setState(() => _loadingProduct = false);
       return;
     }
     _nameCtrl.text = product.name;
@@ -128,25 +125,12 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
         ? ''
         : product.basePrice.format(symbol: '');
     _isActive = product.isActive;
-    _selectedCategoryId = product.categoryId;
-    setState(() => _loadingProduct = false);
-  }
-
-  Future<void> _loadCategories() async {
-    final loaded = await loadProductEditCategories(
-      repository: widget.repository,
-      selectedCategoryId: _selectedCategoryId,
-    );
-    if (!mounted) return;
-    setState(() {
-      _categories = loaded.categories;
-      _selectedCategoryId = loaded.selectedId;
-      _loadingCategories = false;
-    });
+    _cubit.selectCategory(product.categoryId);
   }
 
   @override
   void dispose() {
+    if (_ownsCubit) _cubit.close();
     _nameCtrl.dispose();
     _slugCtrl.dispose();
     _descriptionCtrl.dispose();
@@ -161,8 +145,11 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
   }
 
   Future<void> _submit() async {
-    if (_loadingProduct || !_formKey.currentState!.validate()) return;
-    if (_selectedCategoryId == null || _selectedCategoryId!.isEmpty) {
+    final state = _cubit.state;
+    if (state.loadingProduct || state.submitting) return;
+    if (!_formKey.currentState!.validate()) return;
+    final categoryId = state.selectedCategoryId;
+    if (categoryId == null || categoryId.isEmpty) {
       showFloatingError(context, context.l10n.adminSelectCategory);
       return;
     }
@@ -183,8 +170,7 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
       showFloatingError(context, context.l10n.adminPriceNegative);
       return;
     }
-    setState(() => _submitting = true);
-    final result = await widget.repository.adminUpsertProduct(
+    final result = await _cubit.saveProduct(
       id: widget.productId,
       name: _nameCtrl.text.trim(),
       slug: _slugCtrl.text.trim(),
@@ -200,12 +186,11 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
       gsm: int.tryParse(_gsmCtrl.text.trim()),
       sellByLength: _sellByLength,
       minCutMeters: double.tryParse(_minCutCtrl.text.trim()),
-      categoryId: _selectedCategoryId!,
+      categoryId: categoryId,
       basePrice: price,
       isActive: _isActive,
     );
     if (!mounted) return;
-    setState(() => _submitting = false);
     result.when(
       success: (_) {
         showConfirmation(
@@ -233,44 +218,50 @@ class _AdminProductEditPageState extends State<AdminProductEditPage> {
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveScaffold(
-      appBar: AppBar(
-        // The form was previously titled "Products" in both modes —
-        // indistinguishable from the list page in the back stack.
-        title: Text(widget.productId == null
-            ? context.l10n.adminNewProduct
-            : context.l10n.adminEditProduct),
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            AdminProductEditForm(
-              nameCtrl: _nameCtrl,
-              slugCtrl: _slugCtrl,
-              descriptionCtrl: _descriptionCtrl,
-              compositionCtrl: _compositionCtrl,
-              careCtrl: _careCtrl,
-              originCtrl: _originCtrl,
-              widthCtrl: _widthCtrl,
-              gsmCtrl: _gsmCtrl,
-              priceCtrl: _priceCtrl,
-              minCutCtrl: _minCutCtrl,
-              loadingCategories: _loadingCategories,
-              categories: _categories,
-              selectedCategoryId: _selectedCategoryId,
-              onCategoryChanged: (v) => setState(() => _selectedCategoryId = v),
-              sellByLength: _sellByLength,
-              onSellByLengthChanged: (v) => setState(() => _sellByLength = v),
-              isActive: _isActive,
-              onActiveChanged: (v) => setState(() => _isActive = v),
-              submitting: _submitting,
-              loadingProduct: _loadingProduct,
-              isCreate: widget.productId == null,
-              onSubmit: _submit,
+    return BlocProvider<AdminProductEditCubit>.value(
+      value: _cubit,
+      child: BlocBuilder<AdminProductEditCubit, AdminProductEditState>(
+        builder: (context, state) => ResponsiveScaffold(
+          appBar: AppBar(
+            // The form was previously titled "Products" in both modes —
+            // indistinguishable from the list page in the back stack.
+            title: Text(widget.productId == null
+                ? context.l10n.adminNewProduct
+                : context.l10n.adminEditProduct),
+          ),
+          body: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                AdminProductEditForm(
+                  nameCtrl: _nameCtrl,
+                  slugCtrl: _slugCtrl,
+                  descriptionCtrl: _descriptionCtrl,
+                  compositionCtrl: _compositionCtrl,
+                  careCtrl: _careCtrl,
+                  originCtrl: _originCtrl,
+                  widthCtrl: _widthCtrl,
+                  gsmCtrl: _gsmCtrl,
+                  priceCtrl: _priceCtrl,
+                  minCutCtrl: _minCutCtrl,
+                  loadingCategories: state.loadingCategories,
+                  categories: state.categories,
+                  selectedCategoryId: state.selectedCategoryId,
+                  onCategoryChanged: _cubit.selectCategory,
+                  sellByLength: _sellByLength,
+                  onSellByLengthChanged: (v) =>
+                      setState(() => _sellByLength = v),
+                  isActive: _isActive,
+                  onActiveChanged: (v) => setState(() => _isActive = v),
+                  submitting: state.submitting,
+                  loadingProduct: state.loadingProduct,
+                  isCreate: widget.productId == null,
+                  onSubmit: _submit,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
