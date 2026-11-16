@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/entities/money.dart';
 import '../../../../shared/components/app_button.dart';
@@ -9,24 +10,27 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../domain/entities/admin_variant.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_variants_cubit.dart';
 import '../widgets/dialog_controllers.dart';
 
 /// Variant editor for a single product — lists variants, add/edit via dialog.
 ///
-/// Consumes the repository's `Result` API via exhaustive switches: no
-/// exceptions are caught here and no raw maps are subscripted (audit
-/// remediation: T1 catalog methods return `Result<T>` of typed entities).
+/// The cubit consumes the repository's `Result` API via exhaustive switches:
+/// no exceptions are caught here and no raw maps are subscripted. The dialog
+/// keeps only its local validation and saving spinner.
 ///
 /// The repository is constructor-injected (audit P1); the router resolves
-/// it at the composition root.
+/// it at the composition root. [cubit] can be injected by widget tests.
 class AdminVariantEditorPage extends StatefulWidget {
   const AdminVariantEditorPage({
     super.key,
     required this.productId,
     required this.repository,
+    this.cubit,
   });
   final String productId;
   final AdminRepository repository;
+  final AdminVariantsCubit? cubit;
 
   @override
   State<AdminVariantEditorPage> createState() => _AdminVariantEditorPageState();
@@ -34,41 +38,26 @@ class AdminVariantEditorPage extends StatefulWidget {
 
 class _AdminVariantEditorPageState extends State<AdminVariantEditorPage>
     with DialogControllers {
-  List<AdminVariant> _variants = [];
-  bool _loading = true;
-  String? _error;
-  String? _errorCode;
+  late final AdminVariantsCubit _cubit;
+  late final bool _ownsCubit;
 
   @override
   void dispose() {
     disposeDialogControllers();
+    if (_ownsCubit) _cubit.close();
     super.dispose();
   }
 
   @override
   void initState() {
     super.initState();
-    _loadVariants();
-  }
-
-  Future<void> _loadVariants() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final result = await widget.repository.getVariants(widget.productId);
-    if (!mounted) return;
-    result.when(
-      success: (variants) => setState(() {
-        _variants = variants;
-        _loading = false;
-      }),
-      failure: (error) => setState(() {
-        _loading = false;
-        _error = error.message;
-        _errorCode = error.code;
-      }),
-    );
+    _cubit = widget.cubit ??
+        AdminVariantsCubit(
+          productId: widget.productId,
+          repository: widget.repository,
+        );
+    _ownsCubit = widget.cubit == null;
+    _cubit.load();
   }
 
   Future<void> _showVariantDialog({AdminVariant? existing}) async {
@@ -179,8 +168,7 @@ class _AdminVariantEditorPageState extends State<AdminVariantEditorPage>
                         return;
                       }
                       setDlgState(() => saving = true);
-                      final result = await widget.repository.adminUpsertVariant(
-                        productId: widget.productId,
+                      final result = await _cubit.saveVariant(
                         size: sizeCtrl.text.trim(),
                         color: colorCtrl.text.trim(),
                         stock: stock,
@@ -193,7 +181,6 @@ class _AdminVariantEditorPageState extends State<AdminVariantEditorPage>
                           if (!mounted) return;
                           showConfirmation(
                               context, context.l10n.adminVariantSaved);
-                          _loadVariants();
                         },
                         failure: (error) {
                           // Repository messages are fixed, user-facing
@@ -221,74 +208,83 @@ class _AdminVariantEditorPageState extends State<AdminVariantEditorPage>
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l10n.variants)),
-      body: _loading
-          ? const FeedbackView(type: FeedbackViewType.loading)
-          : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          failureText(l10n,
-                              code: _errorCode,
-                              message: _error,
-                              fallback: l10n.errorTitle),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        AppButton(label: l10n.retry, onPressed: _loadVariants),
-                      ],
+    return BlocProvider<AdminVariantsCubit>.value(
+      value: _cubit,
+      child: BlocBuilder<AdminVariantsCubit, AdminVariantsState>(
+        builder: (context, state) {
+          final body = switch (state.status) {
+            AdminVariantsStatus.loading ||
+            AdminVariantsStatus.initial =>
+              const FeedbackView(type: FeedbackViewType.loading),
+            AdminVariantsStatus.error => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        failureText(l10n,
+                            code: state.errorCode,
+                            message: state.errorMessage,
+                            fallback: l10n.errorTitle),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      AppButton(label: l10n.retry, onPressed: _cubit.load),
+                    ],
+                  ),
+                ),
+              ),
+            AdminVariantsStatus.ready => state.variants.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.inventory_2_outlined, size: 48),
+                          const SizedBox(height: 12),
+                          Text(l10n.adminNoVariants),
+                          const SizedBox(height: 12),
+                          AppButton(
+                              label: l10n.adminAddVariant,
+                              onPressed: () => _showVariantDialog()),
+                        ],
+                      ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: _cubit.load,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: state.variants.length,
+                      itemBuilder: (ctx, i) {
+                        final v = state.variants[i];
+                        final override = v.priceOverride;
+                        return Card(
+                          child: ListTile(
+                            title: Text('${v.size} / ${v.color}'),
+                            subtitle: Text(
+                                '${l10n.adminVariantStock(v.stock)}${override != null ? ' • ${l10n.adminVariantOverride(override.format())}' : ''}'),
+                            trailing: IconButton(
+                              icon: const Icon(Icons.edit),
+                              onPressed: () => _showVariantDialog(existing: v),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                )
-              : _variants.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.inventory_2_outlined, size: 48),
-                            const SizedBox(height: 12),
-                            Text(l10n.adminNoVariants),
-                            const SizedBox(height: 12),
-                            AppButton(
-                                label: l10n.adminAddVariant,
-                                onPressed: () => _showVariantDialog()),
-                          ],
-                        ),
-                      ),
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadVariants,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _variants.length,
-                        itemBuilder: (ctx, i) {
-                          final v = _variants[i];
-                          final override = v.priceOverride;
-                          return Card(
-                            child: ListTile(
-                              title: Text('${v.size} / ${v.color}'),
-                              subtitle: Text(
-                                  '${l10n.adminVariantStock(v.stock)}${override != null ? ' • ${l10n.adminVariantOverride(override.format())}' : ''}'),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.edit),
-                                onPressed: () =>
-                                    _showVariantDialog(existing: v),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showVariantDialog(),
-        child: const Icon(Icons.add),
+          };
+          return ResponsiveScaffold(
+            appBar: AppBar(title: Text(l10n.variants)),
+            body: body,
+            floatingActionButton: FloatingActionButton(
+              onPressed: () => _showVariantDialog(),
+              child: const Icon(Icons.add),
+            ),
+          );
+        },
       ),
     );
   }
