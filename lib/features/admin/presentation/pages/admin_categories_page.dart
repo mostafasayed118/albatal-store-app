@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
-import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_categories_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_category_chip.dart';
 
@@ -15,94 +16,95 @@ import '../widgets/dashboard/admin_category_chip.dart';
 /// otherwise would mean UI that cannot save. This page still earns its
 /// place as the hub destination: it shows the real categories with ids
 /// (which the product form's category dropdown consumes) and flags
-/// inactive ones. When a category write RPC lands, the edit surface
-/// belongs here.
+/// inactive ones.
 ///
 /// The repository is constructor-injected (audit P1); the router resolves
-/// it at the composition root.
+/// it at the composition root. [cubit] can be injected by widget tests.
 class AdminCategoriesPage extends StatefulWidget {
-  const AdminCategoriesPage({super.key, required this.repository});
+  const AdminCategoriesPage({
+    super.key,
+    required this.repository,
+    this.cubit,
+  });
 
   final AdminRepository repository;
+  final AdminCategoriesCubit? cubit;
 
   @override
   State<AdminCategoriesPage> createState() => _AdminCategoriesPageState();
 }
 
 class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
-  List<AdminCategory> _categories = [];
-  bool _loading = true;
-  String? _error;
-  String? _errorCode;
+  late final AdminCategoriesCubit _cubit;
+  late final bool _ownsCubit;
 
   @override
   void initState() {
     super.initState();
-    _loadCategories();
+    _cubit =
+        widget.cubit ?? AdminCategoriesCubit(repository: widget.repository);
+    _ownsCubit = widget.cubit == null;
+    _cubit.load();
   }
 
-  Future<void> _loadCategories() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final result = await widget.repository.getAllCategories();
-    if (!mounted) return;
-    result.when(
-      success: (categories) => setState(() {
-        _categories = categories;
-        _loading = false;
-      }),
-      failure: (error) => setState(() {
-        _loading = false;
-        _error = error.message;
-        _errorCode = error.code;
-      }),
-    );
+  @override
+  void dispose() {
+    if (_ownsCubit) _cubit.close();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l10n.categories)),
-      body: _loading
-          ? const FeedbackView(type: FeedbackViewType.loading)
-          : _error != null
-              ? AdminErrorFeedback(
-                  errorCode: _errorCode,
-                  errorMessage: _error,
-                  onRetry: _loadCategories,
-                )
-              : _categories.isEmpty
-                  ? FeedbackView(
-                      type: FeedbackViewType.empty,
-                      title: l10n.adminNoCategories,
-                      body: l10n.adminNoCategoriesBody,
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadCategories,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _categories.length,
-                        itemBuilder: (ctx, i) {
-                          final c = _categories[i];
-                          return Card(
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.category_outlined,
-                                color: c.isActive
-                                    ? null
-                                    : Theme.of(context).colorScheme.outline,
-                              ),
-                              title: Text(c.name),
-                              subtitle: Text(c.id),
-                              trailing: AdminCategoryChip(isActive: c.isActive),
+    return BlocProvider<AdminCategoriesCubit>.value(
+      value: _cubit,
+      child: BlocBuilder<AdminCategoriesCubit, AdminCategoriesState>(
+        builder: (context, state) {
+          final body = switch (state.status) {
+            AdminCategoriesStatus.loading ||
+            AdminCategoriesStatus.initial =>
+              const FeedbackView(type: FeedbackViewType.loading),
+            AdminCategoriesStatus.error => AdminErrorFeedback(
+                errorCode: state.errorCode,
+                errorMessage: state.errorMessage,
+                onRetry: _cubit.load,
+              ),
+            AdminCategoriesStatus.ready => state.categories.isEmpty
+                ? FeedbackView(
+                    type: FeedbackViewType.empty,
+                    title: l10n.adminNoCategories,
+                    body: l10n.adminNoCategoriesBody,
+                  )
+                : RefreshIndicator(
+                    onRefresh: _cubit.load,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: state.categories.length,
+                      itemBuilder: (ctx, i) {
+                        final c = state.categories[i];
+                        return Card(
+                          child: ListTile(
+                            leading: Icon(
+                              Icons.category_outlined,
+                              color: c.isActive
+                                  ? null
+                                  : Theme.of(context).colorScheme.outline,
                             ),
-                          );
-                        },
-                      ),
+                            title: Text(c.name),
+                            subtitle: Text(c.id),
+                            trailing: AdminCategoryChip(isActive: c.isActive),
+                          ),
+                        );
+                      },
                     ),
+                  ),
+          };
+          return ResponsiveScaffold(
+            appBar: AppBar(title: Text(l10n.categories)),
+            body: body,
+          );
+        },
+      ),
     );
   }
 }
