@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -8,6 +9,7 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_products_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 
 /// Catalog product management — the hub's "Products" destination.
@@ -23,46 +25,37 @@ import '../widgets/admin_error_feedback.dart';
 /// uses `/admin/products/:id`.
 ///
 /// The repository is constructor-injected (audit P1); the router resolves
-/// it at the composition root.
+/// it at the composition root. [cubit] can be injected by widget tests.
 class AdminProductsPage extends StatefulWidget {
-  const AdminProductsPage({super.key, required this.repository});
+  const AdminProductsPage({
+    super.key,
+    required this.repository,
+    this.cubit,
+  });
 
   final AdminRepository repository;
+  final AdminProductsCubit? cubit;
 
   @override
   State<AdminProductsPage> createState() => _AdminProductsPageState();
 }
 
 class _AdminProductsPageState extends State<AdminProductsPage> {
-  List<AdminProduct> _products = [];
-  bool _loading = true;
-  String? _error;
-  String? _errorCode;
+  late final AdminProductsCubit _cubit;
+  late final bool _ownsCubit;
 
   @override
   void initState() {
     super.initState();
-    _loadProducts();
+    _cubit = widget.cubit ?? AdminProductsCubit(repository: widget.repository);
+    _ownsCubit = widget.cubit == null;
+    _cubit.load();
   }
 
-  Future<void> _loadProducts() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final result = await widget.repository.getAllProducts();
-    if (!mounted) return;
-    result.when(
-      success: (products) => setState(() {
-        _products = products;
-        _loading = false;
-      }),
-      failure: (error) => setState(() {
-        _loading = false;
-        _error = error.message;
-        _errorCode = error.code;
-      }),
-    );
+  @override
+  void dispose() {
+    if (_ownsCubit) _cubit.close();
+    super.dispose();
   }
 
   /// Product edit is the only flow that returns a "changed" signal
@@ -71,92 +64,102 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
   Future<void> _editProduct(AdminProduct product) async {
     final changed = await context.push<bool>(Routes.adminProduct(product.id));
     if (!context.mounted) return;
-    if (changed == true) await _loadProducts();
+    if (changed == true) await _cubit.load();
   }
 
   Future<void> _newProduct() async {
     final changed = await context.push<bool>(Routes.adminProductNew);
     if (!context.mounted) return;
-    if (changed == true) await _loadProducts();
+    if (changed == true) await _cubit.load();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l10n.products)),
-      body: _loading
-          ? const FeedbackView(type: FeedbackViewType.loading)
-          : _error != null
-              ? AdminErrorFeedback(
-                  errorCode: _errorCode,
-                  errorMessage: _error,
-                  onRetry: _loadProducts,
-                )
-              : _products.isEmpty
-                  ? FeedbackView(
-                      type: FeedbackViewType.empty,
-                      title: l10n.adminNoProducts,
-                      body: l10n.adminNoProductsBody,
-                      actionLabel: l10n.adminNewProduct,
-                      onAction: _newProduct,
-                    )
-                  : RefreshIndicator(
-                      onRefresh: _loadProducts,
-                      child: ListView.builder(
-                        padding: const EdgeInsets.only(bottom: 88),
-                        itemCount: _products.length,
-                        itemBuilder: (ctx, i) {
-                          final p = _products[i];
-                          final category =
-                              p.categoryName.isNotEmpty ? p.categoryName : '—';
-                          // Inactive rows say so in words — the dimmed icon
-                          // alone reads as a rendering glitch.
-                          final subtitle = p.isActive
-                              ? '$category • ${p.slug}'
-                              : '$category • ${p.slug} • ${l10n.inactive}';
-                          return Card(
-                            child: ListTile(
-                              leading: Icon(
-                                p.isActive
-                                    ? Icons.shopping_bag_outlined
-                                    : Icons.shopping_bag,
-                                color: p.isActive
-                                    ? null
-                                    : Theme.of(context).colorScheme.outline,
-                              ),
-                              title: Text(p.name),
-                              subtitle: Text(subtitle),
-                              // Row opens variant management (the most
-                              // frequent per-product task); the trailing
-                              // icons cover gallery and the edit form.
-                              onTap: () =>
-                                  context.push(Routes.adminVariant(p.id)),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    tooltip: l10n.adminImagesTooltip,
-                                    icon: const Icon(Icons.image_outlined),
-                                    onPressed: () =>
-                                        context.push(Routes.adminImage(p.id)),
-                                  ),
-                                  IconButton(
-                                    tooltip: l10n.adminEditProduct,
-                                    icon: const Icon(Icons.edit_outlined),
-                                    onPressed: () => _editProduct(p),
-                                  ),
-                                ],
-                              ),
+    return BlocProvider<AdminProductsCubit>.value(
+      value: _cubit,
+      child: BlocBuilder<AdminProductsCubit, AdminProductsState>(
+        builder: (context, state) {
+          final body = switch (state.status) {
+            AdminProductsStatus.loading ||
+            AdminProductsStatus.initial =>
+              const FeedbackView(type: FeedbackViewType.loading),
+            AdminProductsStatus.error => AdminErrorFeedback(
+                errorCode: state.errorCode,
+                errorMessage: state.errorMessage,
+                onRetry: _cubit.load,
+              ),
+            AdminProductsStatus.ready => state.products.isEmpty
+                ? FeedbackView(
+                    type: FeedbackViewType.empty,
+                    title: l10n.adminNoProducts,
+                    body: l10n.adminNoProductsBody,
+                    actionLabel: l10n.adminNewProduct,
+                    onAction: _newProduct,
+                  )
+                : RefreshIndicator(
+                    onRefresh: _cubit.load,
+                    child: ListView.builder(
+                      padding: const EdgeInsets.only(bottom: 88),
+                      itemCount: state.products.length,
+                      itemBuilder: (ctx, i) {
+                        final p = state.products[i];
+                        final category =
+                            p.categoryName.isNotEmpty ? p.categoryName : '—';
+                        // Inactive rows say so in words — the dimmed icon
+                        // alone reads as a rendering glitch.
+                        final subtitle = p.isActive
+                            ? '$category • ${p.slug}'
+                            : '$category • ${p.slug} • ${l10n.inactive}';
+                        return Card(
+                          child: ListTile(
+                            leading: Icon(
+                              p.isActive
+                                  ? Icons.shopping_bag_outlined
+                                  : Icons.shopping_bag,
+                              color: p.isActive
+                                  ? null
+                                  : Theme.of(context).colorScheme.outline,
                             ),
-                          );
-                        },
-                      ),
+                            title: Text(p.name),
+                            subtitle: Text(subtitle),
+                            // Row opens variant management (the most
+                            // frequent per-product task); the trailing
+                            // icons cover gallery and the edit form.
+                            onTap: () =>
+                                context.push(Routes.adminVariant(p.id)),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: l10n.adminImagesTooltip,
+                                  icon: const Icon(Icons.image_outlined),
+                                  onPressed: () =>
+                                      context.push(Routes.adminImage(p.id)),
+                                ),
+                                IconButton(
+                                  tooltip: l10n.adminEditProduct,
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => _editProduct(p),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
                     ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _newProduct,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.adminNewProduct),
+                  ),
+          };
+          return ResponsiveScaffold(
+            appBar: AppBar(title: Text(l10n.products)),
+            body: body,
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: _newProduct,
+              icon: const Icon(Icons.add),
+              label: Text(l10n.adminNewProduct),
+            ),
+          );
+        },
       ),
     );
   }
