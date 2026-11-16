@@ -63,4 +63,16 @@ enum AppLocale {
           .where((locale) => locale.languageCode == code)
           .firstOrNull ??
       AppLocale.english;
+
+  /// Resolves the device locale when the user has no saved preference.
+  /// Arabic/English follow the device; anything else keeps the existing
+  /// English default (OWNER DECISION). Regional codes such as `ar_EG` are
+  /// reduced to their language part.
+  static AppLocale fromDeviceLanguage(String? deviceCode) {
+    final language = deviceCode?.split('_').first.toLowerCase();
+    return AppLocale.values
+            .where((locale) => locale.languageCode == language)
+            .firstOrNull ??
+        AppLocale.english;
+  }
 }

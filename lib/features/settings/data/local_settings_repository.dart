@@ -12,13 +12,18 @@ import '../domain/repositories/settings_repository.dart';
 /// remain valid with no migration.
 final class LocalSettingsRepository
     implements SettingsRepository, AnalyticsPreferenceRepository {
-  LocalSettingsRepository(this._preferences);
+  LocalSettingsRepository(this._preferences, {String? deviceLanguageCode})
+      : _deviceLanguageCode = deviceLanguageCode;
 
   static const _themeModeKey = 'theme_mode';
   static const _localeKey = 'locale';
   static const _analyticsKey = 'analytics_enabled';
 
   final SharedPreferences _preferences;
+
+  /// Device language supplied by the composition root; never read from a
+  /// Flutter binding here so the settings data layer stays framework-free.
+  final String? _deviceLanguageCode;
 
   @override
   Future<Result<AppSettings>> read() => Result.guard(() async {
@@ -28,7 +33,10 @@ final class LocalSettingsRepository
                 .where((mode) => mode.name == savedTheme)
                 .firstOrNull ??
             AppThemeMode.system;
-        final locale = AppLocale.fromLanguageCode(savedLanguage);
+        // A saved choice always wins; only a first run follows the device.
+        final locale = savedLanguage == null
+            ? AppLocale.fromDeviceLanguage(_deviceLanguageCode)
+            : AppLocale.fromLanguageCode(savedLanguage);
         // Missing key = never opted out = ON (OWNER DECISION).
         final analyticsEnabled = _preferences.getBool(_analyticsKey) ?? true;
         return AppSettings(

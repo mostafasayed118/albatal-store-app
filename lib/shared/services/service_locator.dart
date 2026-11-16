@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -97,8 +99,12 @@ Future<void> configureDependencies() async {
     // and the Supabase session — one shared instance so the auth wipe
     // and the repos observe the same on-device store.
     ..registerLazySingleton<SecureStore>(() => FlutterSecureStore())
-    ..registerLazySingleton<SettingsRepository>(
-        () => LocalSettingsRepository(getIt<SharedPreferences>()))
+    ..registerLazySingleton<SettingsRepository>(() => LocalSettingsRepository(
+          getIt<SharedPreferences>(),
+          // Composition root owns the platform read; the repository stays
+          // framework-free and tests can inject a deterministic code.
+          deviceLanguageCode: PlatformDispatcher.instance.locale.languageCode,
+        ))
     ..registerLazySingleton<OnboardingRepository>(
         () => LocalOnboardingRepository(getIt<SharedPreferences>()))
     ..registerLazySingleton<LocalAddressRepository>(() =>
