@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/entities/money.dart';
 import '../../../../core/entities/product.dart';
+import '../../domain/entities/catalog_facets.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../../domain/entities/catalog_page.dart';
 import '../../domain/entities/flash_sale.dart';
@@ -47,6 +48,7 @@ final class CatalogState extends Equatable {
     this.nextCursor,
     this.suggestions = const [],
     this.flashProduct,
+    this.facets,
   });
 
   final CatalogStatus status;
@@ -99,6 +101,11 @@ final class CatalogState extends Equatable {
   /// fallback.
   final Product? flashProduct;
 
+  /// Server-computed facet values for the current filters (085). Null means
+  /// "use the loaded pages" — pre-085, an offline failure, or a repository
+  /// without the capability.
+  final CatalogFacets? facets;
+
   /// Discount label for the first active flash sale (the one the
   /// storefront renders), or the legacy `'-15%'` placeholder when no
   /// sale is active. Derived here — not in `HomePage.build` — so the
@@ -127,6 +134,12 @@ final class CatalogState extends Equatable {
   /// tint, which is a single grey fallback on network-loaded rows and
   /// collapsed every product to one bucket.
   List<String> get availableColors {
+    // 085: server facets exclude the colour filter, so the chips keep every
+    // colour the current query can yield instead of only the loaded pages.
+    final serverFacets = facets;
+    if (serverFacets != null && !serverFacets.isEmpty) {
+      return serverFacets.colors;
+    }
     var cached = _m.availableColors;
     if (cached == null) {
       final colors = <String>{};
@@ -145,6 +158,10 @@ final class CatalogState extends Equatable {
   }
 
   Money get catalogPriceMin {
+    final serverFacets = facets;
+    if (serverFacets != null && !serverFacets.isEmpty) {
+      return serverFacets.minPrice;
+    }
     var cached = _m.priceMin;
     if (cached == null) {
       cached = allProducts.isEmpty
@@ -156,6 +173,10 @@ final class CatalogState extends Equatable {
   }
 
   Money get catalogPriceMax {
+    final serverFacets = facets;
+    if (serverFacets != null && !serverFacets.isEmpty) {
+      return serverFacets.maxPrice;
+    }
     var cached = _m.priceMax;
     if (cached == null) {
       cached = allProducts.isEmpty
@@ -192,6 +213,10 @@ final class CatalogState extends Equatable {
   }
 
   Map<String, int> get categoryProductCount {
+    // 085: server counts exclude the category filter, so every family keeps
+    // its full count while one family is selected.
+    final serverFacets = facets;
+    if (serverFacets != null) return serverFacets.categoryCounts;
     var cached = _m.categoryCount;
     if (cached == null) {
       final map = <String, int>{};
@@ -267,6 +292,8 @@ final class CatalogState extends Equatable {
     List<String>? suggestions,
     Product? flashProduct,
     bool clearFlashProduct = false,
+    CatalogFacets? facets,
+    bool clearFacets = false,
   }) {
     final resolvedProducts = allProducts ?? this.allProducts;
     final resolvedFilters = filters ?? this.filters;
@@ -287,6 +314,7 @@ final class CatalogState extends Equatable {
       suggestions: suggestions ?? this.suggestions,
       flashProduct:
           clearFlashProduct ? null : (flashProduct ?? this.flashProduct),
+      facets: clearFacets ? null : (facets ?? this.facets),
     );
     // Data-only emits (e.g. a refreshed sales list over the same catalog)
     // leave the underlying products/filters untouched — carry the
@@ -315,6 +343,7 @@ final class CatalogState extends Equatable {
         nextCursor,
         suggestions,
         flashProduct,
+        facets,
       ];
 }
 

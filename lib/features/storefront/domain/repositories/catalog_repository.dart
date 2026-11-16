@@ -1,5 +1,6 @@
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
+import '../entities/catalog_facets.dart';
 import '../entities/catalog_filters.dart';
 import '../entities/catalog_page.dart';
 import '../entities/flash_sale.dart';
@@ -97,6 +98,15 @@ abstract interface class CatalogPagingRepository {
   Future<Result<List<String>>> fetchSearchSuggestions(
     String query, {
     int limit,
+  });
+}
+
+/// Capability for repositories that can compute server-side facet values
+/// (085). Kept separate from [CatalogPagingRepository] so existing fakes
+/// keep compiling; a repository without it degrades to page-derived facets.
+abstract interface class CatalogFacetsRepository {
+  Future<Result<CatalogFacets>> fetchCatalogFacets({
+    CatalogFilters filters,
   });
 }
 

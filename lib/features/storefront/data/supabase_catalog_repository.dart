@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/entities/money.dart';
 import '../../../core/entities/product.dart';
 import '../../../core/error/app_error.dart';
 import '../../../core/error/failure_codes.dart';
@@ -11,6 +12,7 @@ import '../../../core/error/result.dart';
 import '../../../core/utils/safe_parse.dart';
 import '../../../shared/extensions/iterable_x.dart';
 import '../../../shared/services/storage_service.dart';
+import '../domain/entities/catalog_facets.dart';
 import '../domain/entities/catalog_filters.dart';
 import '../domain/entities/catalog_page.dart';
 import '../domain/entities/flash_sale.dart';
@@ -28,7 +30,10 @@ import 'product_mapper.dart';
 /// Maintains both an in-memory cache (for synchronous [findProductById])
 /// and a persistent SharedPreferences cache (for offline fallback when
 final class SupabaseCatalogRepository
-    implements CatalogRepository, CatalogPagingRepository {
+    implements
+        CatalogRepository,
+        CatalogPagingRepository,
+        CatalogFacetsRepository {
   SupabaseCatalogRepository({
     required SupabaseClient client,
     SharedPreferences? preferences,
@@ -64,6 +69,9 @@ final class SupabaseCatalogRepository
   /// cursor and limit, so a page can never be served for a different query.
   final Map<String, ({CatalogPage page, DateTime at})> _pageCache = {};
 
+  /// Facet cache keyed by the full filter signature (085).
+  final Map<String, ({CatalogFacets facets, DateTime at})> _facetsCache = {};
+
   String _pageKey(CatalogFilters filters, CatalogCursor? cursor, int limit) => [
         filters.category,
         filters.query.trim().toLowerCase(),
@@ -93,13 +101,11 @@ final class SupabaseCatalogRepository
         CatalogSort.newest => 'newest',
       };
 
-  /// RPC parameter mapping, extracted so cursor/sort math is unit-testable
-  /// without a live Postgrest chain.
+  /// Filter-only RPC parameter mapping (shared by pages and facets so the
+  /// two calls can never send different filter semantics).
   @visibleForTesting
-  static Map<String, dynamic> catalogPageParams({
+  static Map<String, dynamic> catalogFacetsParams({
     required CatalogFilters filters,
-    CatalogCursor? cursor,
-    int limit = 24,
   }) =>
       {
         'p_query': filters.query.trim(),
@@ -114,6 +120,18 @@ final class SupabaseCatalogRepository
         'p_weight': filters.weight.name,
         'p_width': filters.width.name,
         'p_fabric_keyword': filters.fabricKeyword.trim(),
+      };
+
+  /// RPC parameter mapping, extracted so cursor/sort math is unit-testable
+  /// without a live Postgrest chain.
+  @visibleForTesting
+  static Map<String, dynamic> catalogPageParams({
+    required CatalogFilters filters,
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) =>
+      {
+        ...catalogFacetsParams(filters: filters),
         'p_sort': _sortValue(filters.sort),
         'p_cursor_name': cursor?.name,
         'p_cursor_price': cursor?.priceMinorUnits,
@@ -155,6 +173,7 @@ final class SupabaseCatalogRepository
       ..clear()
       ..addEntries(products.map((p) => MapEntry(p.id, p)));
     _pageCache.clear();
+    _facetsCache.clear();
   }
 
   /// Loads the active product catalog.
@@ -386,6 +405,56 @@ final class SupabaseCatalogRepository
             .where((name) => name.isNotEmpty)
             .toList();
       }, 'Failed to load search suggestions', code: kFailureLoad);
+
+  /// Server-side facet values for [filters] (085).
+  ///
+  /// Missing RPC (pre-085) and transport failures both return [Failure];
+  /// the cubit then clears facets and the UI derives bounds from the loaded
+  /// pages, so the storefront never breaks before the migration is applied.
+  @override
+  Future<Result<CatalogFacets>> fetchCatalogFacets({
+    CatalogFilters filters = const CatalogFilters(),
+  }) async {
+    final key = catalogFacetsParams(filters: filters).values.join('|');
+    final cached = _facetsCache[key];
+    if (cached != null && DateTime.now().difference(cached.at) < _cacheTTL) {
+      return Success(cached.facets);
+    }
+    try {
+      final value = await _client.rpc(
+        'catalog_facets',
+        params: catalogFacetsParams(filters: filters),
+      );
+      final map = safeMap(value);
+      final rawColors = map['colors'];
+      final colors = rawColors is List
+          ? rawColors
+              .whereType<String>()
+              .where((color) => color.isNotEmpty)
+              .toList()
+          : <String>[];
+      final rawCounts = map['categories'];
+      final counts = <String, int>{};
+      if (rawCounts is Map) {
+        rawCounts.forEach((name, count) {
+          if (name is String && count is num) counts[name] = count.toInt();
+        });
+      }
+      final facets = CatalogFacets(
+        minPrice: Money(safeInt(map, 'price_min')),
+        maxPrice: Money(safeInt(map, 'price_max')),
+        colors: colors,
+        categoryCounts: counts,
+        total: safeInt(map, 'total'),
+      );
+      _facetsCache[key] = (facets: facets, at: DateTime.now());
+      if (_facetsCache.length > 20) _facetsCache.clear();
+      return Success(facets);
+    } on Exception catch (e) {
+      return Failure(AppError('Failed to load catalog facets',
+          cause: e, code: kFailureLoad));
+    }
+  }
 
   @override
   Future<Result<List<String>>> fetchCategories() => Result.guard(() async {

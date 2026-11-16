@@ -4,6 +4,7 @@ import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_facets.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
@@ -25,7 +26,11 @@ CatalogPage _page(List<Product> products,
         {bool hasMore = false, CatalogCursor? cursor}) =>
     CatalogPage(products: products, hasMore: hasMore, nextCursor: cursor);
 
-class _PagedCatalog implements CatalogRepository, CatalogPagingRepository {
+class _PagedCatalog
+    implements
+        CatalogRepository,
+        CatalogPagingRepository,
+        CatalogFacetsRepository {
   _PagedCatalog(
     this.pages, {
     this.suggestions = const [],
@@ -40,6 +45,25 @@ class _PagedCatalog implements CatalogRepository, CatalogPagingRepository {
 
   /// Mutable so a test can succeed one query then fail the next.
   bool failSuggestions = false;
+
+  CatalogFacets facets = const CatalogFacets(
+    minPrice: Money.zero,
+    maxPrice: Money.egp(1000),
+    colors: ['Emerald'],
+    categoryCounts: {'Silk': 1},
+    total: 1,
+  );
+  Result<CatalogFacets>? facetsResult;
+  int facetsCalls = 0;
+
+  @override
+  Future<Result<CatalogFacets>> fetchCatalogFacets({
+    CatalogFilters filters = const CatalogFilters(),
+  }) async {
+    facetsCalls++;
+    return facetsResult ?? Success(facets);
+  }
+
   final calls = <({CatalogFilters filters, CatalogCursor? cursor})>[];
   int _index = 0;
 
@@ -132,6 +156,25 @@ class _ControlledCatalog extends _PagedCatalog {
   }) {
     final completer = Completer<Result<CatalogPage>>();
     completers.add(completer);
+    return completer.future;
+  }
+}
+
+class _ControlledFacetsCatalog extends _PagedCatalog {
+  _ControlledFacetsCatalog()
+      : super([
+          Success(_page([_product('p1')])),
+        ]);
+
+  final facetsCompleters = <Completer<Result<CatalogFacets>>>[];
+
+  @override
+  Future<Result<CatalogFacets>> fetchCatalogFacets({
+    CatalogFilters filters = const CatalogFilters(),
+  }) {
+    facetsCalls++;
+    final completer = Completer<Result<CatalogFacets>>();
+    facetsCompleters.add(completer);
     return completer.future;
   }
 }
@@ -300,6 +343,78 @@ void main() {
 
     expect(cubit.state.suggestions, isEmpty);
     expect(cubit.state.status, isNot(CatalogStatus.error));
+    await cubit.close();
+  });
+
+  test('load emits the server facets for the current filters', () async {
+    const facets = CatalogFacets(
+      minPrice: Money.egp(100),
+      maxPrice: Money.egp(900),
+      colors: ['Emerald', 'Gold'],
+      categoryCounts: {'Silk': 4, 'Cotton': 3},
+      total: 7,
+    );
+    final repo = _PagedCatalog([
+      Success(_page([_product('p1')])),
+    ])
+      ..facets = facets;
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.facets, facets);
+    expect(repo.facetsCalls, 1);
+    await cubit.close();
+  });
+
+  test('a stale facets response cannot overwrite a newer one', () async {
+    final repo = _ControlledFacetsCatalog();
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    cubit.applyFilters(const CatalogFilters(category: 'Silk'));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.facetsCompleters, hasLength(2));
+
+    const newer = CatalogFacets(
+      minPrice: Money.egp(200),
+      maxPrice: Money.egp(800),
+      colors: ['Gold'],
+      categoryCounts: {'Silk': 2},
+      total: 2,
+    );
+    const older = CatalogFacets(
+      minPrice: Money.egp(1),
+      maxPrice: Money.egp(2),
+      colors: ['Stale'],
+      categoryCounts: {'Stale': 1},
+      total: 1,
+    );
+
+    repo.facetsCompleters[1].complete(const Success(newer));
+    await Future<void>.delayed(Duration.zero);
+    repo.facetsCompleters[0].complete(const Success(older));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.facets, newer);
+    await cubit.close();
+  });
+
+  test('a failed facets call clears them without erroring the page', () async {
+    final repo = _PagedCatalog([
+      Success(_page([_product('p1')])),
+    ])
+      ..facetsResult =
+          const Failure(AppError('rpc missing', code: 'load_failed'));
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(cubit.state.facets, isNull);
+    expect(cubit.state.status, CatalogStatus.ready);
     await cubit.close();
   });
 }

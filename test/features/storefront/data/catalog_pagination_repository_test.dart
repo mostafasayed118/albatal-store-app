@@ -5,6 +5,7 @@ import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/data/catalog_persistent_cache.dart';
 import 'package:al_batal_elite/features/storefront/data/supabase_catalog_repository.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_facets.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_filters.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,6 +144,76 @@ void main() {
   setUpAll(() {
     registerFallbackValue(<String, dynamic>{});
     registerFallbackValue('');
+  });
+
+  group('fetchCatalogFacets', () {
+    test('maps the jsonb payload and sends only the filter params', () async {
+      final client = _MockClient();
+      Map<String, dynamic>? sent;
+      when(() => client.rpc('catalog_facets', params: any(named: 'params')))
+          .thenAnswer((invocation) {
+        sent = invocation.namedArguments[#params] as Map<String, dynamic>;
+        return _FakeRpc({
+          'total': 7,
+          'price_min': 10000,
+          'price_max': 90000,
+          'colors': ['Emerald', 'Gold'],
+          'categories': {'Silk': 4, 'Cotton': 3},
+        });
+      });
+      final repo = SupabaseCatalogRepository(client: client);
+
+      final result = await repo.fetchCatalogFacets(
+        filters: const CatalogFilters(category: 'Silk', colorFilter: 'Gold'),
+      );
+      final facets = (result as Success<CatalogFacets>).value;
+
+      expect(facets.total, 7);
+      expect(facets.minPrice, const Money(10000));
+      expect(facets.maxPrice, const Money(90000));
+      expect(facets.colors, ['Emerald', 'Gold']);
+      expect(facets.categoryCounts, {'Silk': 4, 'Cotton': 3});
+      expect(sent?['p_category'], 'Silk');
+      expect(sent?['p_color'], 'Gold');
+      expect(sent?.containsKey('p_sort'), isFalse);
+      expect(sent?.containsKey('p_cursor_id'), isFalse);
+    });
+
+    test('caches by the full filter signature', () async {
+      final client = _MockClient();
+      var calls = 0;
+      when(() => client.rpc('catalog_facets', params: any(named: 'params')))
+          .thenAnswer((_) {
+        calls++;
+        return _FakeRpc({
+          'total': 1,
+          'price_min': 100,
+          'price_max': 200,
+          'colors': <String>[],
+          'categories': <String, int>{},
+        });
+      });
+      final repo = SupabaseCatalogRepository(client: client);
+
+      await repo.fetchCatalogFacets();
+      await repo.fetchCatalogFacets();
+      expect(calls, 1, reason: 'the second identical query is cached');
+
+      await repo.fetchCatalogFacets(
+        filters: const CatalogFilters(category: 'Cotton'),
+      );
+      expect(calls, 2, reason: 'a different filter signature is a new query');
+    });
+
+    test('a missing RPC returns a Failure, never throws', () async {
+      final client = _MockClient();
+      when(() => client.rpc('catalog_facets', params: any(named: 'params')))
+          .thenThrow(Exception('function not found'));
+      final repo = SupabaseCatalogRepository(client: client);
+
+      final result = await repo.fetchCatalogFacets();
+      expect(result, isA<Failure<CatalogFacets>>());
+    });
   });
 
   group('catalogPageParams', () {

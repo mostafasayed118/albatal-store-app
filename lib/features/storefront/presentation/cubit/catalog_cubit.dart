@@ -35,11 +35,18 @@ final class CatalogCubit extends Cubit<CatalogState> {
     DateTime Function()? now,
     this.gate,
     CatalogPagingRepository? paging,
+    CatalogFacetsRepository? facets,
   })  : _now = now ?? DateTime.now,
         _paging = paging ??
             (_repository is CatalogPagingRepository
                 ? _repository as CatalogPagingRepository
                 : null),
+        _facets = facets ??
+            (_repository is CatalogFacetsRepository
+                ? _repository as CatalogFacetsRepository
+                : (paging is CatalogFacetsRepository
+                    ? paging as CatalogFacetsRepository
+                    : null)),
         super(CatalogState()) {
     // Countdown ticking lives in FlashSaleTicker (server-driven); the
     // legacy 1Hz saleSeconds timer was removed (audit P4) — nothing
@@ -52,6 +59,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// Keyset capability. Null for legacy fakes; the cubit then uses the
   /// [CatalogPaging] extension (first page via `fetchProducts`).
   final CatalogPagingRepository? _paging;
+
+  /// Facet capability (085). Null for legacy fakes; the UI then derives
+  /// bounds/colors/counts from the loaded pages.
+  final CatalogFacetsRepository? _facets;
 
   /// App-scoped connectivity truth (Task #8 offline catalog). Optional so
   /// legacy test seams (`CatalogCubit(repo)`) keep compiling with the
@@ -75,6 +86,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// Search-suggestion generation: a slow response for an older query can
   /// never overwrite the newest suggestion list.
   int _suggestionGeneration = 0;
+
+  /// Facet generation: a slow facet response for an older filter set can
+  /// never overwrite the newest values (same contract as suggestions).
+  int _facetsGeneration = 0;
 
   /// Countdown ticks (audit P3): 1Hz remaining values on a dedicated
   /// broadcast stream instead of `CatalogState` — ticks never change
@@ -182,6 +197,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
           // ignore: discarded_futures
           loadFlashSales();
         }
+        // 085: refresh server facets for this filter set. Fire-and-forget:
+        // a missing RPC falls back to page-derived values, never an error.
+        // ignore: discarded_futures
+        _loadFacets();
       },
       failure: (_) => emit(state.copyWith(
         status: CatalogStatus.error,
@@ -239,9 +258,25 @@ final class CatalogCubit extends Cubit<CatalogState> {
   void applyFilters(CatalogFilters filters) {
     if (filters == state.filters) return;
     _queryDebounce?.cancel();
-    emit(state.copyWith(filters: filters));
+    // Drop the previous filter set's facets immediately; stale bounds must
+    // not drive the slider while the new facet request is in flight.
+    emit(state.copyWith(filters: filters, clearFacets: true));
     // ignore: discarded_futures
     loadFirstPage();
+  }
+
+  Future<void> _loadFacets() async {
+    final repository = _facets;
+    if (repository == null) return;
+    final generation = ++_facetsGeneration;
+    final filters = state.filters;
+    final result = await repository.fetchCatalogFacets(filters: filters);
+    if (isClosed || generation != _facetsGeneration) return;
+    result.when(
+      success: (facets) => emit(state.copyWith(facets: facets)),
+      // Pre-085 or offline: clear so the UI derives from the loaded pages.
+      failure: (_) => emit(state.copyWith(clearFacets: true)),
+    );
   }
 
   Future<void> _loadSuggestions(String query) async {
