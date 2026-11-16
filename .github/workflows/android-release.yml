@@ -171,11 +171,13 @@ jobs:
       # -----------------------------------------------------------------
       # 5. Build release AAB + APK (config baked via dart-defines)
       # -----------------------------------------------------------------
+      # A-25: obfuscate + split debug info. Symbols stay under build/ (gitignored).
+      # Icon tree-shaking re-enabled (the previous --no-tree-shake-icons is removed).
       - name: Build App Bundle
-        run: flutter build appbundle --release --no-tree-shake-icons --dart-define-from-file=config/env.production.local.json
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define-from-file=config/env.production.local.json
 
       - name: Build APK
-        run: flutter build apk --release --no-tree-shake-icons --dart-define-from-file=config/env.production.local.json
+        run: flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols --dart-define-from-file=config/env.production.local.json
 
       # -----------------------------------------------------------------
       # 6. Locate build artifacts
