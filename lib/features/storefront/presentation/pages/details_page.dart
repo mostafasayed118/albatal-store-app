@@ -57,6 +57,7 @@ class DetailsPage extends StatefulWidget {
     this.imageCompressor,
     this.wholesalePrices,
     this.analytics,
+    this.onViewed,
     ConnectivityGate? gate,
   })  : _catalogRepository = catalogRepository,
         _gate = gate;
@@ -85,6 +86,10 @@ class DetailsPage extends StatefulWidget {
   /// Funnel analytics, resolved at the composition root. Null in pre-DI
   /// widget tests; the cubit then simply skips the emission.
   final AnalyticsService? analytics;
+
+  /// App-scoped recently-viewed recorder (P2-3). The route builder passes
+  /// the live cubit so the home strip updates in-session; null in tests.
+  final void Function(Product product)? onViewed;
 
   /// #13: WhatsApp-first share service (wa.me universal link), resolved
   /// at the composition root — the page never service-locates.
@@ -130,6 +135,7 @@ class _DetailsPageState extends State<DetailsPage> {
       recentlyViewed: widget.recentlyViewed,
       wholesalePrices: widget.wholesalePrices,
       analytics: widget.analytics,
+      onViewed: widget.onViewed,
     )..loadProduct(
         widget.id,
         viewerTier: DetailsPage._viewerTierOf(context),

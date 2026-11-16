@@ -20,7 +20,8 @@ import '../domain/repositories/wishlist_sync_remote.dart';
 ///   then pushes best-effort when signed in. A remote failure surfaces
 ///   as [kFailureSave] so the UI warns sync is pending; the local copy
 ///   is intact and the next read heals the server.
-final class SupabaseWishlistRepository implements WishlistRepository {
+final class SupabaseWishlistRepository
+    implements WishlistRepository, WishlistRemovalRepository {
   SupabaseWishlistRepository({
     required WishlistRepository local,
     required WishlistSyncRemote remote,
@@ -68,6 +69,32 @@ final class SupabaseWishlistRepository implements WishlistRepository {
       return local;
     } on Exception catch (e, st) {
       Log.w('wishlist push failed; will retry on next read.',
+          category: LogCategory.network, error: e);
+      return Failure(AppError(
+        'Wishlist saved on this device; sync pending.',
+        cause: e,
+        stackTrace: st,
+        code: kFailureSave,
+      ));
+    }
+  }
+
+  @override
+  Future<Result<void>> writeWishlistWithRemovals(
+    Set<String> ids,
+    Set<String> removed,
+  ) async {
+    final local = await _local.writeWishlist(ids);
+    if (local is Failure) return local;
+    if (!_signedIn) return local;
+    try {
+      // Delete first: syncWishlist union-merges, so a removed id would
+      // otherwise be re-added from the server set.
+      await _remote.removeWishlist(removed);
+      await _remote.syncWishlist(ids);
+      return local;
+    } on Exception catch (e, st) {
+      Log.w('wishlist removal push failed; will retry on next read.',
           category: LogCategory.network, error: e);
       return Failure(AppError(
         'Wishlist saved on this device; sync pending.',

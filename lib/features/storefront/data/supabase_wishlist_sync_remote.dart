@@ -24,6 +24,17 @@ final class SupabaseWishlistSyncRemote implements WishlistSyncRemote {
     });
     return parseWishlistIds(response);
   }
+
+  @override
+  Future<void> removeWishlist(Set<String> ids) async {
+    if (ids.isEmpty) return;
+    // Owner DELETE RLS (migration 075's wishlists policies) already permits
+    // a signed-in customer to delete their own rows; no migration needed.
+    await _client
+        .from('wishlists')
+        .delete()
+        .inFilter('product_id', ids.toList());
+  }
 }
 
 /// Decodes the `sync_wishlist` UUID[] payload into product-id strings.

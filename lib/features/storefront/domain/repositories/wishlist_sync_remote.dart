@@ -8,4 +8,9 @@ abstract interface class WishlistSyncRemote {
   /// ids. Throws on transport/auth failure — the repository decides the
   /// fallback (local list), never this port.
   Future<Set<String>> syncWishlist(Set<String> localIds);
+
+  /// Deletes [ids] from the server set before a union merge so a removal
+  /// cannot be resurrected by [syncWishlist]. Throws on transport/auth
+  /// failure; the repository decides the fallback.
+  Future<void> removeWishlist(Set<String> ids);
 }

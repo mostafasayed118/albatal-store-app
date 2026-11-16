@@ -99,6 +99,26 @@ void main() {
     expect(cubit.state.status, DetailsStatus.ready);
   });
 
+  test('an onViewed callback owns the update and fires once per load',
+      () async {
+    final viewed = <Product>[];
+    final store = _MemoryStore();
+    final cubit = ProductDetailsCubit(
+      _OneProductCatalog(),
+      recentlyViewed: store,
+      onViewed: viewed.add,
+    );
+    addTearDown(cubit.close);
+
+    await cubit.loadProduct(_silk.id);
+    cubit.color('Ivory');
+    cubit.length('2m');
+
+    expect(viewed.single.id, _silk.id);
+    expect(store.entries, isEmpty,
+        reason: 'the callback path updates the cubit, not the raw store');
+  });
+
   test('a product response after close is ignored', () async {
     final repository = _PendingProductCatalog();
     final cubit = ProductDetailsCubit(repository);

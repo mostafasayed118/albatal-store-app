@@ -52,7 +52,10 @@ class _WishlistPageState extends State<WishlistPage> {
   Future<void> _tryResolve() async {
     if (!mounted) return;
     final wishlist = context.read<WishlistCubit>().state;
-    if (wishlist.products.isEmpty && wishlist.ids.isNotEmpty) {
+    // P2-2: resolve whenever there are ids, not only while the product
+    // list is empty. A newly saved item must appear without leaving the
+    // page, and resolveProducts is now no-churn when nothing changed.
+    if (wishlist.ids.isNotEmpty) {
       final catalog = context.read<CatalogCubit>();
       await context.read<WishlistCubit>().resolveProducts(
             catalog.state.allProducts,

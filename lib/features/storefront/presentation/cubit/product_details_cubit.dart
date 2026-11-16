@@ -80,6 +80,7 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
   ProductDetailsCubit(this._catalogRepository,
       {this.recentlyViewed,
       this.wholesalePrices,
+      this.onViewed,
       ConnectivityGate? gate,
       AnalyticsService? analytics})
       : _gate = gate,
@@ -91,6 +92,11 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
   /// #3: app-scoped recently-viewed store. Null in widget tests that
   /// pump the page without the store registered (fail-soft probe).
   final RecentlyViewedStore? recentlyViewed;
+
+  /// App-scoped in-session recorder (P2-3). When provided it owns the
+  /// update — the store-only path never refreshed the home strip, because
+  /// the strip listens to [RecentlyViewedCubit], not to the store.
+  final void Function(Product product)? onViewed;
 
   /// B2B (078): wholesale price-list reader. Null in widget tests /
   /// pre-DI harnesses — the page then never surfaces negotiated prices.
@@ -228,10 +234,16 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
 
   DetailsState _readyState(Product product, List<Product> related,
       {bool offline = false}) {
-    // #3: record the view before the ready emit so the home strip is
-    // already fresh when the shopper returns. Sync prefs write, so no
-    // isClosed hazard.
-    recentlyViewed?.record(product);
+    // #3/P2-3: record the view before the ready emit so the home strip is
+    // already fresh when the shopper returns. The callback path updates the
+    // app-scoped cubit (which persists through the same store); the direct
+    // store path is the pre-DI fallback.
+    final viewed = onViewed;
+    if (viewed != null) {
+      viewed(product);
+    } else {
+      recentlyViewed?.record(product);
+    }
     _analytics?.log(AnalyticsService.productView, {
       'product_id': product.id,
       'name': product.name,

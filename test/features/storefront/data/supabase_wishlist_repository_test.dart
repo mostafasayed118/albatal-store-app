@@ -39,11 +39,19 @@ class _FakeRemote implements WishlistSyncRemote {
   var fail = false;
   var calls = 0;
   Set<String>? lastPushed;
+  final List<String> events = [];
+
+  @override
+  Future<void> removeWishlist(Set<String> ids) async {
+    events.addAll(ids.map((id) => 'remove:$id'));
+    server.removeAll(ids);
+  }
 
   @override
   Future<Set<String>> syncWishlist(Set<String> localIds) async {
     calls++;
     lastPushed = {...localIds};
+    events.add('sync:${localIds.join(',')}');
     // Exception (not Error): mirrors a PostgrestException transport
     // failure — the repository catches `on Exception` by convention.
     if (fail) throw Exception('network down');
@@ -161,6 +169,23 @@ void main() {
       expect(result, isA<Success<void>>());
       expect(local.ids, {'p1', 'p2'});
       expect(remote.lastPushed, {'p1', 'p2'});
+    });
+
+    test('removals reach the server before the union sync', () async {
+      final local = _FakeLocal({'p1', 'p2'});
+      final remote = _FakeRemote({'p1', 'p2'});
+      final repo = SupabaseWishlistRepository(
+        local: local,
+        remote: remote,
+        session: _FakeSession('a@b.c'),
+      );
+
+      final result = await repo.writeWishlistWithRemovals({'p2'}, {'p1'});
+
+      expect(result, isA<Success<void>>());
+      expect(remote.events, ['remove:p1', 'sync:p2']);
+      expect(remote.server, {'p2'});
+      expect(local.ids, {'p2'});
     });
 
     test('write keeps local copy but reports sync-pending code', () async {

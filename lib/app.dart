@@ -85,6 +85,7 @@ final class _AlBatalAppState extends State<AlBatalApp> {
   StreamSubscription<Uri>? _deepLinkSub;
   AnalyticsScreenTracker? _screenTracker;
   VoidCallback? _trackScreen;
+  bool _ownsRecentlyViewedRegistration = false;
 
   @override
   void initState() {
@@ -243,6 +244,12 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     _recentlyViewedCubit = RecentlyViewedCubit(
       store: getIt<RecentlyViewedStore>(),
     )..load();
+    // P2-3: the route builder hands this cubit to the details page so the
+    // home strip updates in-session. The app owns the registration.
+    if (!getIt.isRegistered<RecentlyViewedCubit>()) {
+      getIt.registerSingleton<RecentlyViewedCubit>(_recentlyViewedCubit);
+      _ownsRecentlyViewedRegistration = true;
+    }
     // Inbound deep links (feature-batch §5): parse → navigate. The
     // service swallows plugin errors on platforms without link support
     // so VM tests and web builds degrade to silence.
@@ -313,6 +320,10 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     _authRefreshNotifier.dispose();
     _reorderCubit.close();
     _recentSearchesCubit.close();
+    if (_ownsRecentlyViewedRegistration &&
+        getIt.isRegistered<RecentlyViewedCubit>()) {
+      getIt.unregister<RecentlyViewedCubit>();
+    }
     _recentlyViewedCubit.close();
     _settingsCubit.close();
     _catalogCubit.close();

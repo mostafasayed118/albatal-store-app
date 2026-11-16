@@ -149,6 +149,9 @@ final class _RemoteWishlist implements WishlistSyncRemote {
   Set<String> server;
 
   @override
+  Future<void> removeWishlist(Set<String> ids) async => server.removeAll(ids);
+
+  @override
   Future<Set<String>> syncWishlist(Set<String> localIds) async =>
       server = {...server, ...localIds};
 }

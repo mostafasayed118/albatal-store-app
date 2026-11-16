@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
@@ -135,6 +136,10 @@ final class WishlistCubit extends Cubit<WishlistState> {
         }
       }
     }
+    // No-churn (P2-2): the page re-resolves on every catalog emission and
+    // every id change. Emitting an equal list would rebuild the grid for
+    // nothing (and make the page's listener re-enter).
+    if (listEquals(matched, state.products)) return;
     final previousById = {for (final p in state.products) p.id: p};
     for (final p in matched) {
       final prev = previousById[p.id];
@@ -165,25 +170,29 @@ final class WishlistCubit extends Cubit<WishlistState> {
   }
 
   void toggle(String id) {
-    final next = {...state.ids}..toggle(id);
-    final removed = state.ids.contains(id);
+    final previous = state.ids;
+    final next = {...previous}..toggle(id);
+    final removed = previous.difference(next);
     // Removing from the wishlist also drops its back-in-stock alert —
     // the toggle only exists on wishlist items.
-    final alerts = removed ? ({...state.alertIds}..remove(id)) : state.alertIds;
-    if (removed) _alertStore?.setWatched(id, false);
+    if (removed.isNotEmpty) _alertStore?.setWatched(id, false);
+    final alerts = removed.isNotEmpty
+        ? ({...state.alertIds}..removeAll(removed))
+        : state.alertIds;
     emit(WishlistState(
       ids: next,
       status: WishlistStatus.ready,
-      products: removed
-          ? state.products.where((p) => p.id != id).toList()
+      products: removed.isNotEmpty
+          ? state.products.where((p) => !removed.contains(p.id)).toList()
           : state.products,
       alertIds: alerts,
     ));
-    _persist(next);
+    _persist(next, removed: removed);
   }
 
   /// Remove every saved item and clear persistence (account deletion).
   void clearAll() {
+    final previous = state.ids;
     final store = _alertStore;
     if (store != null) {
       for (final id in state.alertIds) {
@@ -191,7 +200,7 @@ final class WishlistCubit extends Cubit<WishlistState> {
       }
     }
     emit(const WishlistState(status: WishlistStatus.ready));
-    _persist(const {});
+    _persist(const {}, removed: previous);
   }
 
   @override
@@ -203,8 +212,20 @@ final class WishlistCubit extends Cubit<WishlistState> {
   /// Await persistence and surface any failure as a follow-up error state.
   /// The in-memory state is preserved (user's intent kept for the session)
   /// but the UI is warned the wishlist won't survive a restart.
-  Future<void> _persist(Set<String> ids) async {
-    final result = await _repository.writeWishlist(ids);
+  Future<void> _persist(Set<String> ids,
+      {Set<String> removed = const {}}) async {
+    final repository = _repository;
+    final removalRepository = repository is WishlistRemovalRepository
+        ? repository as WishlistRemovalRepository
+        : null;
+    Result<void> result;
+    if (removed.isEmpty) {
+      result = await repository.writeWishlist(ids);
+    } else if (removalRepository != null) {
+      result = await removalRepository.writeWishlistWithRemovals(ids, removed);
+    } else {
+      result = await repository.writeWishlist(ids);
+    }
     if (isClosed) return;
     switch (result) {
       case Success():

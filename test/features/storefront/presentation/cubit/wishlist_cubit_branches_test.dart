@@ -24,6 +24,35 @@ final class _Repo implements WishlistRepository {
   }
 }
 
+final class _RemovalRepo
+    implements WishlistRepository, WishlistRemovalRepository {
+  _RemovalRepo(this.ids);
+
+  Set<String> ids;
+  Set<String>? lastWritten;
+  Set<String>? lastRemoved;
+
+  @override
+  Future<Result<Set<String>>> readWishlist() async => Success({...ids});
+
+  @override
+  Future<Result<void>> writeWishlist(Set<String> ids) async {
+    lastWritten = {...ids};
+    return const Success(null);
+  }
+
+  @override
+  Future<Result<void>> writeWishlistWithRemovals(
+    Set<String> ids,
+    Set<String> removed,
+  ) async {
+    lastWritten = {...ids};
+    lastRemoved = {...removed};
+    this.ids = {...ids};
+    return const Success(null);
+  }
+}
+
 final class _AlertStore implements BackInStockAlertStore {
   Set<String> watched = {};
 
@@ -79,6 +108,34 @@ void main() {
     expect(cubit.state.ids, contains('a'));
     expect(cubit.state.errorMessage, contains('Wishlist may not be saved'));
     expect(cubit.state.errorCode, 'save');
+  });
+
+  test('a removal passes the removed set to a removal-capable repository',
+      () async {
+    final repo = _RemovalRepo({'a', 'b'});
+    final cubit = WishlistCubit(repo);
+    addTearDown(cubit.close);
+    await cubit.restore();
+
+    cubit.toggle('a');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.lastRemoved, {'a'});
+    expect(repo.lastWritten, {'b'});
+    expect(cubit.state.ids, {'b'});
+  });
+
+  test('clearAll removes every previously saved id', () async {
+    final repo = _RemovalRepo({'a', 'b'});
+    final cubit = WishlistCubit(repo);
+    addTearDown(cubit.close);
+    await cubit.restore();
+
+    cubit.clearAll();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(repo.lastRemoved, {'a', 'b'});
+    expect(repo.lastWritten, isEmpty);
   });
 
   test('toggle adds then removes an id and persists both times', () async {
