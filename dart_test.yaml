@@ -1,0 +1,7 @@
+# Golden PNGs are generated on Linux CI (.github/workflows/goldens.yml), never
+# on Windows. Declare the tag and skip it by default so a plain `flutter test`
+# never fails on platform-sensitive pixel differences. Run goldens explicitly
+# with: flutter test --tags golden --run-skipped
+tags:
+  golden:
+    skip: "Golden baselines are Linux-generated; use --tags golden --run-skipped"

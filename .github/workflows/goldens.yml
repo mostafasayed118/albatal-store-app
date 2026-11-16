@@ -1,0 +1,78 @@
+# Golden baselines are platform-sensitive. They are generated on Linux CI
+# and uploaded as an artifact for the owner to commit — never on Windows.
+name: Goldens
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goldens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify Golden Screens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Detect committed baselines
+        id: baselines
+        shell: bash
+        run: |
+          if find test/goldens -maxdepth 1 -name '*.png' -print -quit | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No golden baselines committed yet. Verification is "
+            echo "::notice::skipped until the owner runs the update workflow and "
+            echo "::notice::commits the Linux-rendered artifact."
+          fi
+
+      - name: Verify goldens
+        if: steps.baselines.outputs.present == 'true'
+        run: flutter test --tags golden --run-skipped --no-pub
+
+  update:
+    name: Regenerate Golden Screens (Linux truth)
+    # Manual only: the generated PNGs are uploaded for the owner to commit.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Regenerate goldens on Linux
+        run: flutter test --tags golden --run-skipped --update-goldens --no-pub
+
+      - name: Upload regenerated baselines
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-baselines-linux
+          path: test/goldens/*.png
+          if-no-files-found: error
+          retention-days: 30
