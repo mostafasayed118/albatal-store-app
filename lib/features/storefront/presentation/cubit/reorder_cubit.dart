@@ -64,7 +64,7 @@ class ReorderCubit extends Cubit<ReorderState> {
         skipped.add(item.product.name);
         continue;
       }
-      final available = product.stockFor(item.color, item.length);
+      final available = product.availableCuts(item.color, item.length);
       if (available <= 0) {
         skipped.add(product.name);
         continue;

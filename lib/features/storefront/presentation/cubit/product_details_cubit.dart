@@ -38,8 +38,11 @@ final class DetailsState extends Equatable {
   /// under `isOffline` was resolved from the persistent catalog cache.
   final bool isOffline;
 
-  /// Stock for the currently selected variant.
-  int get stock => product?.stockFor(color, length) ?? 0;
+  /// Stock for the currently selected variant, in whole cuts.
+  ///
+  /// A metered cut resolves through the `1m` baseline variant (migration
+  /// 077); fixed-size products keep the direct `color-length` lookup.
+  int get stock => product?.availableCuts(color, length) ?? 0;
   bool get inStock => stock > 0;
 
   DetailsState copyWith({

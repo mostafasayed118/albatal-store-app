@@ -142,6 +142,39 @@ final class Product extends Equatable {
   /// Stock for a specific variant key like "Emerald-2m".
   int stockFor(String color, String length) => stock['$color-$length'] ?? 0;
 
+  /// The variant size that carries metered stock.
+  ///
+  /// Migration 077 requires sell-by-length products to keep their whole-meter
+  /// stock on the `1m` variant (the server re-derives every cut from it).
+  /// A legacy catalog without a `1m` row falls back to the first size that
+  /// ends in `m`, then to the literal `1m`, so the lookup never throws.
+  String get meteredBaselineSize {
+    for (final size in sizes) {
+      if (size.toLowerCase() == '1m') return size;
+    }
+    for (final size in sizes) {
+      if (size.toLowerCase().endsWith('m')) return size;
+    }
+    return '1m';
+  }
+
+  /// Whole cuts available for [color] at [length].
+  ///
+  /// Fixed-size products use the direct `color-length` key. Sell-by-length
+  /// products store meters on the baseline variant, so the selected cut is
+  /// converted to meters and divided into that baseline (rounded down — a
+  /// partial cut cannot be sold).
+  int availableCuts(String color, String length) {
+    if (!sellByLength) return stockFor(color, length);
+    final normalized = length.toLowerCase().endsWith('m')
+        ? length.substring(0, length.length - 1)
+        : length;
+    final meters = double.tryParse(normalized) ?? minCutMeters ?? 1.0;
+    if (meters <= 0) return 0;
+    final availableMeters = stockFor(color, meteredBaselineSize);
+    return (availableMeters / meters).floor();
+  }
+
   bool get inStock => stock.values.any((v) => v > 0);
 
   /// True when at least one flagged remnant variant still has stock.

@@ -107,6 +107,59 @@ void main() {
     expect(addedQty.single, 2);
   });
 
+  test('re-adds a metered line from the 1m baseline stock', () async {
+    const metered = Product(
+      id: 'p1',
+      name: 'Metered Silk',
+      category: 'Silk',
+      price: Money(12000),
+      imageColor: 0xFF064E3B,
+      sellByLength: true,
+      minCutMeters: 0.5,
+      sizes: ['1m'],
+      stock: {'Gold-1m': 10},
+    );
+    final cubit = buildCubit({'p1': metered});
+    await cubit.reorder(_order([
+      const CartItem(
+        product: metered,
+        color: 'Gold',
+        length: '2.5',
+        quantity: 2,
+      ),
+    ]));
+
+    expect(cubit.state.addedCount, 1);
+    expect(cubit.state.skippedNames, isEmpty);
+    expect(addedQty.single, 2);
+  });
+
+  test('skips a metered cut larger than the remaining meters', () async {
+    const metered = Product(
+      id: 'p1',
+      name: 'Metered Silk',
+      category: 'Silk',
+      price: Money(12000),
+      imageColor: 0xFF064E3B,
+      sellByLength: true,
+      minCutMeters: 0.5,
+      sizes: ['1m'],
+      stock: {'Gold-1m': 10},
+    );
+    final cubit = buildCubit({'p1': metered});
+    await cubit.reorder(_order([
+      const CartItem(
+        product: metered,
+        color: 'Gold',
+        length: '11',
+        quantity: 1,
+      ),
+    ]));
+
+    expect(cubit.state.addedCount, 0);
+    expect(cubit.state.skippedNames, ['Metered Silk']);
+  });
+
   test('empty orders are a no-op', () async {
     final cubit = buildCubit({});
     await cubit.reorder(_order([]));
