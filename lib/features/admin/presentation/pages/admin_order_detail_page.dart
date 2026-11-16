@@ -12,6 +12,7 @@ import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/services/logger.dart';
+import '../../../../shared/utils/app_date_formats.dart';
 import '../../domain/entities/admin_order.dart';
 import '../../domain/invoice/invoice_pdf_builder.dart';
 import '../cubit/admin_cubit.dart';
@@ -80,6 +81,18 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
     }
   }
 
+  Future<Uint8List?> _invoiceFontBytes() async {
+    try {
+      final font =
+          await rootBundle.load('assets/fonts/NotoSansArabic-Variable.ttf');
+      return font.buffer.asUint8List(font.offsetInBytes, font.lengthInBytes);
+    } catch (error) {
+      Log.w('Arabic invoice font unavailable; using the built-in font.',
+          error: error);
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -106,10 +119,23 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
               return IconButton(
                 tooltip: l10n.invoiceSave,
                 onPressed: () async {
+                  // Read the locale before the first await (build-context
+                  // async gap); the builder is locale-driven from here on.
+                  final languageCode =
+                      Localizations.localeOf(context).languageCode;
                   final logoBytes = await _invoiceLogoBytes();
+                  // A-15: the active locale drives labels, date, money and
+                  // direction. Arabic needs the embedded OFL font; the
+                  // builder fails closed rather than shipping empty glyphs.
+                  final arabic = InvoicePdfBuilder.isRtl(languageCode);
+                  final fontBytes = arabic ? await _invoiceFontBytes() : null;
                   final bytes = await const InvoicePdfBuilder().build(
                     order,
                     logoPng: logoBytes,
+                    arabicFont: fontBytes,
+                    languageCode: languageCode,
+                    dateLabel: AppDateFormats.dayMonthYear(languageCode)
+                        .format(order.placedAt.toLocal()),
                   );
                   await Printing.sharePdf(
                       bytes: bytes, filename: 'invoice-${order.id}.pdf');

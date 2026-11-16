@@ -71,6 +71,7 @@ flutter:
     - assets/brand/logo_mark_on_light.png
     - assets/images/
     - assets/images/onboarding/
+    - assets/fonts/NotoSansArabic-Variable.ttf
   fonts:
     - family: Montserrat
       fonts:
