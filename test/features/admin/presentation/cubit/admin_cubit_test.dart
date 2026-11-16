@@ -43,6 +43,42 @@ void main() {
     repo = _MockAdminRepository();
   });
 
+  group('AdminCubit.loadOrderDetails clears stale state (P1-5)', () {
+    test('a failed detail load clears the previously selected order', () async {
+      when(() => repo.getOrderDetails('b'))
+          .thenAnswer((_) async => const Failure(AppError('gone')));
+      final cubit = _SeededAdminCubit(repo)
+        ..seed(AdminState(
+          status: AdminStatus.ready,
+          selectedOrder: _order('a', AdminOrderStatus.paid),
+        ));
+
+      await cubit.loadOrderDetails('b');
+
+      expect(cubit.state.status, AdminStatus.error);
+      expect(cubit.state.selectedOrder, isNull);
+      await cubit.close();
+    });
+
+    test('a not-found detail load clears the previously selected order',
+        () async {
+      when(() => repo.getOrderDetails('b'))
+          .thenAnswer((_) async => const Success(null));
+      final cubit = _SeededAdminCubit(repo)
+        ..seed(AdminState(
+          status: AdminStatus.ready,
+          selectedOrder: _order('a', AdminOrderStatus.paid),
+        ));
+
+      await cubit.loadOrderDetails('b');
+
+      expect(cubit.state.status, AdminStatus.error);
+      expect(cubit.state.errorCode, kAdminOrderNotFound);
+      expect(cubit.state.selectedOrder, isNull);
+      await cubit.close();
+    });
+  });
+
   group('AdminCubit.loadOrders', () {
     blocTest<AdminCubit, AdminState>(
       'emits loading then ready with typed orders on Success',

@@ -98,7 +98,9 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
             buildWhen: (a, b) => a.selectedOrder != b.selectedOrder,
             builder: (context, state) {
               final order = state.selectedOrder;
-              if (order == null || order.items.isEmpty) {
+              if (order == null ||
+                  order.id != widget.orderId ||
+                  order.items.isEmpty) {
                 return const SizedBox.shrink();
               }
               return IconButton(
@@ -153,7 +155,10 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
               return const FeedbackView(type: FeedbackViewType.loading);
             }
             final order = state.selectedOrder;
-            if (order == null) {
+            // P1-5: the page is addressed by widget.orderId; a selected
+            // order for any other id is stale (previous detail, or a
+            // superseded in-flight read) and must never render.
+            if (order == null || order.id != widget.orderId) {
               // Unknown id (stale deep link) must not dead-end: same
               // language as every other error state, with a way back.
               return FeedbackView(

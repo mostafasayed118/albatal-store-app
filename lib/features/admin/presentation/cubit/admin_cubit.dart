@@ -157,7 +157,12 @@ class AdminCubit extends Cubit<AdminState> {
   /// Load order details.
   Future<void> loadOrderDetails(String orderId) async {
     final requestId = ++_detailsRequestId;
-    emit(state.copyWith(status: AdminStatus.loading));
+    // P1-5: never keep showing (or editing) the previously opened order
+    // while a different id is loading or after its load fails.
+    emit(state.copyWith(
+      status: AdminStatus.loading,
+      clearSelectedOrder: true,
+    ));
     final result = await _adminRepository.getOrderDetails(orderId);
     if (isClosed || requestId != _detailsRequestId) return;
     switch (result) {
@@ -167,6 +172,7 @@ class AdminCubit extends Cubit<AdminState> {
             status: AdminStatus.error,
             errorMessage: 'Order not found',
             errorCode: kAdminOrderNotFound,
+            clearSelectedOrder: true,
           ));
         } else {
           emit(state.copyWith(
@@ -179,6 +185,7 @@ class AdminCubit extends Cubit<AdminState> {
           status: AdminStatus.error,
           errorMessage: error.message,
           errorCode: error.code,
+          clearSelectedOrder: true,
         ));
     }
   }
