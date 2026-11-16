@@ -10,11 +10,13 @@ import '../domain/repositories/settings_repository.dart';
 /// Stored values are unchanged from before the domain purification
 /// (`system`/`light`/`dark`, `en`/`ar`), so existing user preferences
 /// remain valid with no migration.
-final class LocalSettingsRepository implements SettingsRepository {
+final class LocalSettingsRepository
+    implements SettingsRepository, AnalyticsPreferenceRepository {
   LocalSettingsRepository(this._preferences);
 
   static const _themeModeKey = 'theme_mode';
   static const _localeKey = 'locale';
+  static const _analyticsKey = 'analytics_enabled';
 
   final SharedPreferences _preferences;
 
@@ -27,7 +29,13 @@ final class LocalSettingsRepository implements SettingsRepository {
                 .firstOrNull ??
             AppThemeMode.system;
         final locale = AppLocale.fromLanguageCode(savedLanguage);
-        return AppSettings(themeMode: themeMode, locale: locale);
+        // Missing key = never opted out = ON (OWNER DECISION).
+        final analyticsEnabled = _preferences.getBool(_analyticsKey) ?? true;
+        return AppSettings(
+          themeMode: themeMode,
+          locale: locale,
+          analyticsEnabled: analyticsEnabled,
+        );
       }, 'Unable to read app preferences.', code: kFailureLoad);
 
   @override
@@ -39,6 +47,10 @@ final class LocalSettingsRepository implements SettingsRepository {
   Future<Result<void>> saveLocale(AppLocale locale) => _write(
         () => _preferences.setString(_localeKey, locale.languageCode),
       );
+
+  @override
+  Future<Result<void>> saveAnalyticsEnabled(bool enabled) =>
+      _write(() => _preferences.setBool(_analyticsKey, enabled));
 
   Future<Result<void>> _write(Future<bool> Function() operation) async {
     final result = await Result.guard(

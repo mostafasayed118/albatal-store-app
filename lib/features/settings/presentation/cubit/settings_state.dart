@@ -12,6 +12,7 @@ final class SettingsState extends Equatable {
     this.errorCode,
     this.orderNotifications,
     this.appLockEnabled,
+    this.analyticsEnabled = true,
   });
 
   final SettingsStatus status;
@@ -33,6 +34,10 @@ final class SettingsState extends Equatable {
   /// hidden (same convention as [orderNotifications]).
   final bool? appLockEnabled;
 
+  /// Anonymous usage analytics opt-in. Default ON; persisted by the
+  /// settings repository and mirrored into AnalyticsService.
+  final bool analyticsEnabled;
+
   SettingsState copyWith({
     SettingsStatus? status,
     ThemeMode? themeMode,
@@ -44,6 +49,7 @@ final class SettingsState extends Equatable {
     bool clearOrderNotifications = false,
     bool? appLockEnabled,
     bool clearAppLock = false,
+    bool? analyticsEnabled,
   }) =>
       SettingsState(
         status: status ?? this.status,
@@ -56,6 +62,7 @@ final class SettingsState extends Equatable {
             : orderNotifications ?? this.orderNotifications,
         appLockEnabled:
             clearAppLock ? null : appLockEnabled ?? this.appLockEnabled,
+        analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
       );
 
   @override
@@ -67,5 +74,6 @@ final class SettingsState extends Equatable {
         errorCode,
         orderNotifications,
         appLockEnabled,
+        analyticsEnabled,
       ];
 }

@@ -2924,6 +2924,18 @@ abstract class AppLocalizations {
   /// **'Confirmations and status updates'**
   String get orderNotificationsSubtitle;
 
+  /// No description provided for @analyticsSharingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share anonymous usage analytics'**
+  String get analyticsSharingTitle;
+
+  /// No description provided for @analyticsSharingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Helps improve the app. No personal or order data is included.'**
+  String get analyticsSharingSubtitle;
+
   /// No description provided for @instapaySessionMissing.
   ///
   /// In en, this message translates to:

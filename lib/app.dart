@@ -129,6 +129,10 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       appLockStore: getIt.isRegistered<AppLockPrefsStore>()
           ? getIt<AppLockPrefsStore>()
           : null,
+      // Phase 3: the persisted analytics opt-out gates the funnel service.
+      analytics: getIt.isRegistered<AnalyticsService>()
+          ? getIt<AnalyticsService>()
+          : null,
     )..load();
     // Task #8: pass the connectivity gate so offline loads are
     // tagged (cached restore / offline notice) instead of

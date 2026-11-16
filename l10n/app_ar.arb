@@ -552,6 +552,8 @@
   "adminAccessRequired": "يلزم الوصول كمسؤول",
   "orderNotifications": "إشعارات الطلبات",
   "orderNotificationsSubtitle": "التأكيدات وتحديثات الحالة",
+  "analyticsSharingTitle": "مشاركة تحليلات الاستخدام المجهولة",
+  "analyticsSharingSubtitle": "تساعدنا في تحسين التطبيق. لا تتضمن أي بيانات شخصية أو خاصة بالطلبات.",
   "instapaySessionMissing": "لم يتم العثور على جلسة الدفع",
   "galleryViewerLabel": "عارض صور المنتج",
   "galleryClose": "إغلاق",

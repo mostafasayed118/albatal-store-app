@@ -1556,6 +1556,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get orderNotificationsSubtitle => 'التأكيدات وتحديثات الحالة';
 
   @override
+  String get analyticsSharingTitle => 'مشاركة تحليلات الاستخدام المجهولة';
+
+  @override
+  String get analyticsSharingSubtitle =>
+      'تساعدنا في تحسين التطبيق. لا تتضمن أي بيانات شخصية أو خاصة بالطلبات.';
+
+  @override
   String get instapaySessionMissing => 'لم يتم العثور على جلسة الدفع';
 
   @override

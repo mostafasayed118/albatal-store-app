@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/biometric_service.dart';
 import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/notification_service.dart';
@@ -32,10 +33,12 @@ final class SettingsCubit extends Cubit<SettingsState> {
     NotificationService? notifications,
     BiometricService? biometrics,
     AppLockPrefsStore? appLockStore,
+    AnalyticsService? analytics,
   })  : _notificationPrefs = notificationPrefs,
         _notifications = notifications,
         _biometrics = biometrics,
         _appLockStore = appLockStore,
+        _analytics = analytics,
         super(const SettingsState());
 
   final SettingsRepository _repository;
@@ -44,21 +47,30 @@ final class SettingsCubit extends Cubit<SettingsState> {
   final BiometricService? _biometrics;
   final AppLockPrefsStore? _appLockStore;
 
+  /// Applied on load and whenever the analytics toggle changes.
+  final AnalyticsService? _analytics;
+
   Future<void> load() async {
     emit(state.copyWith(status: SettingsStatus.loading, clearError: true));
     final result = await _repository.read();
     if (isClosed) return;
     result.when(
-      success: (settings) => emit(state.copyWith(
-        status: SettingsStatus.ready,
-        themeMode: _toMaterialThemeMode(settings.themeMode),
-        locale: Locale(settings.locale.languageCode),
-        orderNotifications:
-            _notificationPrefs?.orderNotificationsEnabled ?? false,
-        clearOrderNotifications: _notificationPrefs == null,
-        appLockEnabled: _appLockStore?.enabled ?? false,
-        clearAppLock: _appLockStore == null,
-      )),
+      success: (settings) {
+        // Apply the persisted opt-out before the first emit so no event can
+        // be flushed under a stale "enabled" assumption.
+        _analytics?.setEnabled(settings.analyticsEnabled);
+        emit(state.copyWith(
+          status: SettingsStatus.ready,
+          themeMode: _toMaterialThemeMode(settings.themeMode),
+          locale: Locale(settings.locale.languageCode),
+          analyticsEnabled: settings.analyticsEnabled,
+          orderNotifications:
+              _notificationPrefs?.orderNotificationsEnabled ?? false,
+          clearOrderNotifications: _notificationPrefs == null,
+          appLockEnabled: _appLockStore?.enabled ?? false,
+          clearAppLock: _appLockStore == null,
+        ));
+      },
       failure: (error) => emit(state.copyWith(
         status: SettingsStatus.failure,
         errorMessage: error.message,
@@ -142,6 +154,36 @@ final class SettingsCubit extends Cubit<SettingsState> {
           locale.languageCode,
         )),
       );
+
+  /// Persists the anonymous-analytics opt-out and applies it immediately.
+  ///
+  /// The service is switched before the write so an opt-out takes effect
+  /// even if the disk write is slow; a failed write reverts both the switch
+  /// and the service so the UI never claims a preference that was lost.
+  Future<void> toggleAnalytics(bool enabled) async {
+    final previous = state.analyticsEnabled;
+    if (previous == enabled) return;
+    _analytics?.setEnabled(enabled);
+
+    final repository = _repository;
+    final preferenceRepository = repository is AnalyticsPreferenceRepository
+        ? repository as AnalyticsPreferenceRepository
+        : null;
+    if (preferenceRepository == null) {
+      emit(state.copyWith(analyticsEnabled: enabled));
+      return;
+    }
+
+    await _save(
+      optimistic: state.copyWith(analyticsEnabled: enabled),
+      persist: () => preferenceRepository.saveAnalyticsEnabled(enabled),
+    );
+    if (isClosed) return;
+    if (state.status == SettingsStatus.failure) {
+      _analytics?.setEnabled(previous);
+      emit(state.copyWith(analyticsEnabled: previous));
+    }
+  }
 
   Future<void> _save({
     required SettingsState optimistic,

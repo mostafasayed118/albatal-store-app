@@ -644,6 +644,8 @@
   "adminAccessRequired": "Admin access required",
   "orderNotifications": "Order notifications",
   "orderNotificationsSubtitle": "Confirmations and status updates",
+  "analyticsSharingTitle": "Share anonymous usage analytics",
+  "analyticsSharingSubtitle": "Helps improve the app. No personal or order data is included.",
   "instapaySessionMissing": "Payment session not found",
   "galleryViewerLabel": "Product image viewer",
   "galleryClose": "Close",

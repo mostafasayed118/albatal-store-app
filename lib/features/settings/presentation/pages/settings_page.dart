@@ -11,6 +11,7 @@ import '../../../../shared/routing/app_routes.dart';
 import '../../domain/account_deletion_port.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
+import '../widgets/settings/analytics_toggle_tile.dart';
 import '../widgets/settings/app_lock_toggle_tile.dart';
 import '../widgets/settings/delete_account_tile.dart';
 import '../widgets/settings/notification_toggle_tile.dart';
@@ -44,6 +45,7 @@ final class SettingsPage extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   const NotificationToggleTile(),
+                  const AnalyticsToggleTile(),
                   const AppLockToggleTile(),
 
                   Text(context.l10n.appearance,

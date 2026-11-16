@@ -36,7 +36,26 @@ class AnalyticsService {
         _enabled = enabled;
 
   final AnalyticsSink _sink;
-  final bool _enabled;
+  bool _enabled;
+
+  /// Whether events are currently collected. Persisted by the settings
+  /// layer; default ON (OWNER DECISION for the target market).
+  bool get enabled => _enabled;
+
+  /// Applies the user's analytics preference.
+  ///
+  /// Turning it off stops collection immediately and DISCARDS the unsent
+  /// buffer (no post-consent upload). A flush already in flight cannot be
+  /// recalled, but no new batch is built after this call.
+  void setEnabled(bool enabled) {
+    if (_enabled == enabled) return;
+    _enabled = enabled;
+    if (!enabled) {
+      _flushTimer?.cancel();
+      _flushTimer = null;
+      _buffer.clear();
+    }
+  }
 
   /// Logged funnel events: product_view, add_to_cart, checkout_start,
   /// purchase, screen_view. Event names are stable snake_case constants.

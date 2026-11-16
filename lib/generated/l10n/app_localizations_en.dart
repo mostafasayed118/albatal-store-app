@@ -1552,6 +1552,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orderNotificationsSubtitle => 'Confirmations and status updates';
 
   @override
+  String get analyticsSharingTitle => 'Share anonymous usage analytics';
+
+  @override
+  String get analyticsSharingSubtitle =>
+      'Helps improve the app. No personal or order data is included.';
+
+  @override
   String get instapaySessionMissing => 'Payment session not found';
 
   @override

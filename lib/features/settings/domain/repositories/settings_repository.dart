@@ -20,11 +20,28 @@ abstract interface class SettingsRepository {
   Future<Result<void>> saveLocale(AppLocale locale);
 }
 
+/// Capability for the persisted analytics opt-out.
+///
+/// Kept separate from [SettingsRepository] so the many existing test fakes
+/// keep compiling; a repository without it still reads the default and the
+/// in-session toggle works, but the choice is not persisted.
+abstract interface class AnalyticsPreferenceRepository {
+  Future<Result<void>> saveAnalyticsEnabled(bool enabled);
+}
+
 final class AppSettings {
-  const AppSettings({required this.themeMode, required this.locale});
+  const AppSettings({
+    required this.themeMode,
+    required this.locale,
+    this.analyticsEnabled = true,
+  });
 
   final AppThemeMode themeMode;
   final AppLocale locale;
+
+  /// Whether anonymous usage analytics may be collected. Default ON;
+  /// persisted so the choice survives restarts.
+  final bool analyticsEnabled;
 }
 
 /// Locale value object holding a validated language code.

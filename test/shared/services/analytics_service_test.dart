@@ -105,6 +105,48 @@ void main() {
     });
   });
 
+  group('AnalyticsService opt-out', () {
+    test('setEnabled(false) drops every subsequent event', () async {
+      final sink = _RecordingSink();
+      final service = AnalyticsService(sink: sink);
+
+      service.setEnabled(false);
+      service.log(AnalyticsService.productView, {'id': 'p1'});
+      await service.flush();
+
+      expect(sink.batches, isEmpty);
+      service.dispose();
+    });
+
+    test('turning off clears the buffer and never sends it later', () async {
+      final sink = _RecordingSink();
+      final service = AnalyticsService(sink: sink);
+
+      service.log(AnalyticsService.productView, {'id': 'p1'});
+      service.log(AnalyticsService.addToCart, {'id': 'p1', 'qty': 1});
+      service.setEnabled(false);
+      service.setEnabled(true);
+      await service.flush();
+
+      expect(sink.batches, isEmpty);
+      service.dispose();
+    });
+
+    test('re-enabling resumes buffering', () async {
+      final sink = _RecordingSink();
+      final service = AnalyticsService(sink: sink);
+
+      service.setEnabled(false);
+      service.log(AnalyticsService.productView, {'id': 'off'});
+      service.setEnabled(true);
+      service.log(AnalyticsService.productView, {'id': 'on'});
+      await service.flush();
+
+      expect(sink.batches.single.single.props['id'], 'on');
+      service.dispose();
+    });
+  });
+
   group('SupabaseAnalyticsSink', () {
     late MockSupabaseClient client;
     late MockSupabaseQueryBuilder builder;

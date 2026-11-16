@@ -44,6 +44,24 @@ void main() {
 
     expect(settings.themeMode, AppThemeMode.system);
     expect(settings.locale, AppLocale.english);
+    // OWNER DECISION: analytics sharing defaults ON.
+    expect(settings.analyticsEnabled, isTrue);
+  });
+
+  test('analytics opt-out survives a repository restart', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final first = LocalSettingsRepository(prefs);
+
+    final saved = await first.saveAnalyticsEnabled(false);
+
+    expect(saved, isA<Success<void>>());
+    expect(prefs.getBool('analytics_enabled'), isFalse);
+
+    // A fresh repository over the same prefs is the cold-start read.
+    final restarted = LocalSettingsRepository(prefs);
+    final settings = (await restarted.read() as Success<AppSettings>).value;
+    expect(settings.analyticsEnabled, isFalse);
   });
 
   test('saveThemeMode persists the enum name', () async {
