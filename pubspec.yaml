@@ -1,7 +1,7 @@
 name: al_batal_elite
 description: Premium fabric commerce foundation for Al Batal Elite.
 publish_to: none
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.3.0 <4.0.0"

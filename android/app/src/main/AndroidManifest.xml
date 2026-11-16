@@ -13,7 +13,7 @@
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <application
-        android:label="albatal_store"
+        android:label="Al Batal Elite"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false"

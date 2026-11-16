@@ -37,6 +37,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Recorded a path/count-only secret scan baseline in
   `docs/internal/PHASE1_REPORT.md`.
 
+## [1.0.0] - 2026-11-16
+
+First production-candidate release.
+
+### Added
+
+- Analytics funnel events (`product_view`, `add_to_cart`, `screen_view`) with a
+  persisted opt-out; server-side catalog pagination, search and facets;
+  customer order cancellation with carrier/tracking and notifications.
+- Correctness fixes from the reconciled remediation plan: cart cold-start
+  hydration, sign-out PII reset, metered-stock CTA, stale admin detail,
+  wishlist removal/resolution, recently-viewed strip, deep-link splash race,
+  and the checkout payment-resume CTA.
+
+### Changed
+
+- Android launcher label, iOS display name and the in-app title are all
+  "Al Batal Elite"; the app version is `1.0.0+1`.
+
+### Notes
+
+- Migrations 083/084/085 are local SQL files only and remain unapplied to any
+  remote; the owner applies them before those backend features are live.
+
 ## [0.1.0] - 2026-11-15
 
 ### Added
