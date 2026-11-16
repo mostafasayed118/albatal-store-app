@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:image_picker/image_picker.dart';
 
@@ -11,9 +12,9 @@ import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/services/image_compressor.dart';
-import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/storage_service.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_images_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_image_grid.dart';
 import 'admin_image_upload_flow.dart';
@@ -31,7 +32,9 @@ Future<XFile?> defaultProductImagePick(ImageSource source) =>
 /// Image manager for a single product — grid, upload, reorder, delete.
 ///
 /// Dependencies are constructor-injected (audit P1): the router resolves
-/// them at the composition root; pages never touch the locator.
+/// them at the composition root; pages never touch the locator. [cubit]
+/// can be injected by widget tests. Data/flow lives in [AdminImagesCubit];
+/// this widget keeps only dialogs, haptics and localized feedback.
 class AdminImageManagerPage extends StatefulWidget {
   const AdminImageManagerPage({
     super.key,
@@ -40,6 +43,7 @@ class AdminImageManagerPage extends StatefulWidget {
     required this.storage,
     this.pickImage = defaultProductImagePick,
     this.imageCompressor,
+    this.cubit,
   });
   final String productId;
   final AdminRepository repository;
@@ -52,159 +56,49 @@ class AdminImageManagerPage extends StatefulWidget {
   /// (tests) degrades to a no-op compressor.
   final ImageCompressor? imageCompressor;
 
+  /// Injected by widget tests to drive states without a platform channel.
+  final AdminImagesCubit? cubit;
+
   @override
   State<AdminImageManagerPage> createState() => _AdminImageManagerPageState();
 }
 
 class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
-  List<String> _paths = [];
-  bool _loading = true;
-  String? _error;
-  String? _errorCode;
-  bool _uploading = false;
-  Future<void> _mutationQueue = Future<void>.value();
+  late final AdminImagesCubit _cubit;
+  late final bool _ownsCubit;
 
   @override
   void initState() {
     super.initState();
-    _loadImages();
-  }
-
-  Future<void> _loadImages() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    final result =
-        await widget.repository.getProductImagePaths(widget.productId);
-    if (!mounted) return;
-    result.when(
-      success: (paths) => setState(() {
-        _paths = paths;
-        _loading = false;
-      }),
-      failure: (error) {
-        Log.e('Admin image list load failed', error: error);
-        setState(() {
-          _loading = false;
-          _error = error.message;
-          _errorCode = error.code;
-        });
-      },
-    );
-  }
-
-  Future<void> _runSerializedMutation(Future<void> Function() action) {
-    final completer = Completer<void>();
-    _mutationQueue = _mutationQueue.then((_) async {
-      if (!mounted) {
-        completer.complete();
-        return;
-      }
-      try {
-        await action();
-        completer.complete();
-      } catch (error, stackTrace) {
-        if (!mounted) {
-          completer.complete();
-          return;
-        }
-        Log.e('Admin image mutation failed',
-            error: error, stackTrace: stackTrace);
-        showFloatingError(context, context.l10n.adminImageUploadFailed);
-        completer.complete();
-      }
-    });
-    return completer.future;
-  }
-
-  Future<void> _persistPaths(List<String> paths, {String? confirmation}) async {
-    final result =
-        await widget.repository.adminSetProductImages(widget.productId, paths);
-    if (!mounted) return;
-    result.when(
-      success: (_) {
-        setState(() => _paths = List.of(paths));
-        // Confirm only what the repository saved — and say what happened
-        // (an "Images updated" after a delete reads wrong).
-        showConfirmation(
-            context, confirmation ?? context.l10n.adminImagesUpdated);
-      },
-      failure: (error) {
-        Log.e('Admin image save failed', error: error);
-        showFloatingError(
-          context,
-          failureText(context.l10n,
-              code: error.code,
-              message: error.message,
-              fallback: context.l10n.errorTitle),
+    _cubit = widget.cubit ??
+        AdminImagesCubit(
+          productId: widget.productId,
+          repository: widget.repository,
+          storage: widget.storage,
+          pickImage: widget.pickImage,
+          compressor: widget.imageCompressor,
         );
-      },
-    );
+    _ownsCubit = widget.cubit == null;
+    _cubit.load();
   }
 
-  Future<void> _uploadImage() async {
-    if (_uploading) return;
-    setState(() => _uploading = true);
-    await _runSerializedMutation(() async {
-      final outcome = await runAdminImageUpload(
-        productId: widget.productId,
-        pickImage: widget.pickImage,
-        compressor: widget.imageCompressor,
-        storage: widget.storage,
-        repository: widget.repository,
-      );
-      if (!mounted) return;
-      switch (outcome) {
-        case AdminUploadCancelled():
-          break;
-        case AdminUploadSuccess(:final paths):
-          setState(() => _paths = paths);
-          showConfirmation(context, context.l10n.adminImageUploaded);
-        case AdminUploadError(:final l10nKey, :final error):
-          if (error != null) {
-            showFloatingError(
-              context,
-              failureText(context.l10n,
-                  code: error.code,
-                  message: error.message,
-                  fallback: context.l10n.errorTitle),
-            );
-          } else if (l10nKey == 'adminImageFileEmpty') {
-            showFloatingError(context, context.l10n.adminImageFileEmpty);
-          } else if (l10nKey == 'adminImageUnsupportedFormat') {
-            showFloatingError(
-                context, context.l10n.adminImageUnsupportedFormat);
-          } else if (l10nKey == 'adminImageTooLarge') {
-            showFloatingError(context, context.l10n.adminImageTooLarge);
-          } else {
-            showFloatingError(context, context.l10n.adminImageUploadFailed);
-          }
-      }
-    });
-    if (!mounted) return;
-    setState(() => _uploading = false);
+  @override
+  void dispose() {
+    if (_ownsCubit) _cubit.close();
+    super.dispose();
   }
 
   void _move(int from, int to) {
-    if (from < 0 || from >= _paths.length) return;
-    if (to < 0 || to >= _paths.length) return;
-    final path = _paths[from];
+    if (from < 0 || from >= _cubit.state.paths.length) return;
+    if (to < 0 || to >= _cubit.state.paths.length) return;
     hapticTap();
-    unawaited(_runSerializedMutation(() async {
-      final current = _paths.indexOf(path);
-      if (current < 0 || to < 0 || to >= _paths.length) return;
-      final next = List<String>.of(_paths)..removeAt(current);
-      next.insert(to, path);
-      await _persistPaths(next);
-    }));
+    _cubit.move(from, to);
   }
 
   /// A single tap on the small overlay icon must not delete an image:
   /// confirm first, then confirm the outcome.
   Future<void> _delete(int index) async {
-    if (index < 0 || index >= _paths.length) return;
-    final path = _paths[index];
+    if (index < 0 || index >= _cubit.state.paths.length) return;
     hapticWarning();
     // Let the tapped tile's frame finish rendering before pushing the
     // dialog (same slow-device guard used by the other admin dialogs).
@@ -232,53 +126,87 @@ class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _runSerializedMutation(() async {
-      final current = _paths.indexOf(path);
-      if (current < 0) return;
-      final next = List<String>.of(_paths)..removeAt(current);
-      await _persistPaths(next, confirmation: context.l10n.imageRemoved);
-    });
+    _cubit.deleteAt(index);
+  }
+
+  void _onAction(BuildContext context, AdminImagesAction action) {
+    final l10n = context.l10n;
+    switch (action.kind) {
+      case AdminImagesActionKind.uploaded:
+        showConfirmation(context, l10n.adminImageUploaded);
+      case AdminImagesActionKind.updated:
+        showConfirmation(context, l10n.adminImagesUpdated);
+      case AdminImagesActionKind.removed:
+        showConfirmation(context, l10n.imageRemoved);
+      case AdminImagesActionKind.failed:
+        final error = action.error;
+        if (error != null) {
+          showFloatingError(
+            context,
+            failureText(context.l10n,
+                code: error.code,
+                message: error.message,
+                fallback: context.l10n.errorTitle),
+          );
+        } else {
+          final key = action.l10nKey;
+          final message = switch (key) {
+            'adminImageFileEmpty' => l10n.adminImageFileEmpty,
+            'adminImageUnsupportedFormat' => l10n.adminImageUnsupportedFormat,
+            'adminImageTooLarge' => l10n.adminImageTooLarge,
+            _ => l10n.adminImageUploadFailed,
+          };
+          showFloatingError(context, message);
+        }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l10n.productImages)),
-      body: _loading
-          ? const FeedbackView(type: FeedbackViewType.loading)
-          : _error != null
-              ? AdminErrorFeedback(
-                  errorCode: _errorCode,
-                  errorMessage: _error,
+    return BlocProvider<AdminImagesCubit>.value(
+      value: _cubit,
+      child: BlocListener<AdminImagesCubit, AdminImagesState>(
+        listenWhen: (prev, curr) =>
+            curr.action != null && prev.action?.id != curr.action?.id,
+        listener: (context, state) => _onAction(context, state.action!),
+        child: BlocBuilder<AdminImagesCubit, AdminImagesState>(
+          builder: (context, state) {
+            final body = switch (state.status) {
+              AdminImagesStatus.loading ||
+              AdminImagesStatus.initial =>
+                const FeedbackView(type: FeedbackViewType.loading),
+              AdminImagesStatus.error => AdminErrorFeedback(
+                  errorCode: state.errorCode,
+                  errorMessage: state.errorMessage,
                   title: l10n.adminImagesLoadFailed,
                   actionLabel: l10n.retry,
-                  onRetry: _loadImages,
-                )
-              : Column(
+                  onRetry: _cubit.load,
+                ),
+              AdminImagesStatus.ready => Column(
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: _uploading
+                      child: state.uploading
                           ? const Center(child: CircularProgressIndicator())
                           : AppButton(
                               label: l10n.adminUploadImage,
                               icon: Icons.upload,
-                              onPressed: _uploadImage,
+                              onPressed: _cubit.upload,
                             ),
                     ),
                     Expanded(
-                      child: _paths.isEmpty
+                      child: state.paths.isEmpty
                           ? FeedbackView(
                               type: FeedbackViewType.empty,
                               title: l10n.adminNoImages,
                               body:
                                   'Upload the first image so the product has a gallery on the store.',
                               actionLabel: l10n.adminUploadImage,
-                              onAction: _uploadImage,
+                              onAction: _cubit.upload,
                             )
                           : AdminImageGrid(
-                              paths: _paths,
+                              paths: state.paths,
                               storage: widget.storage,
                               onMove: _move,
                               onDelete: _delete,
@@ -286,6 +214,14 @@ class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
                     ),
                   ],
                 ),
+            };
+            return ResponsiveScaffold(
+              appBar: AppBar(title: Text(l10n.productImages)),
+              body: body,
+            );
+          },
+        ),
+      ),
     );
   }
 }
