@@ -129,6 +129,10 @@ void main() {
     expect(find.byType(WebViewWidget), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byType(CheckoutBody), findsOneWidget);
+    // Stitch frame 18 — browser-style secure-checkout chrome.
+    expect(find.text('paymob.com/checkout/secure'), findsOneWidget);
+    expect(find.byIcon(Icons.lock), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
   });
 
   group('with a WebView platform', () {

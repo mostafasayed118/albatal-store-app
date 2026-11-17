@@ -8,10 +8,10 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/entities/money.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/components/step_indicator.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
-import '../../../../shared/theme/app_theme.dart';
 import '../../../storefront/storefront.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/paymob_url_guard.dart';
@@ -261,36 +261,15 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
               const SizedBox(height: 32),
               BlocBuilder<PaymentCubit, PaymentState>(
                 builder: (context, state) {
-                  return FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: scheme.secondary,
-                      foregroundColor: scheme.onSecondary,
-                      shape: const RoundedRectangleBorder(
-                          borderRadius: AppTheme.controlRadius),
-                      textStyle: Theme.of(context).textTheme.labelLarge,
-                    ),
+                  return StitchPrimaryCta(
+                    label: l.payNow,
+                    loading: state.status == PaymentStatus.processing,
                     onPressed: state.canProceed &&
                             state.status != PaymentStatus.processing
                         ? () => context.read<PaymentCubit>().processPayment(
                               customerEmail: customerEmail,
                             )
                         : null,
-                    child: state.status == PaymentStatus.processing
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: scheme.onSecondary),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(l.payNow),
-                              const SizedBox(width: 8),
-                              Icon(context.directionalForwardIcon, size: 18),
-                            ],
-                          ),
                   );
                 },
               ),

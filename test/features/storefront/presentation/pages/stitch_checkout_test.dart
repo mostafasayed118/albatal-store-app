@@ -21,6 +21,7 @@ import 'package:al_batal_elite/features/storefront/presentation/widgets/cart_sum
 import 'package:al_batal_elite/features/storefront/presentation/widgets/checkout/shipping_address_card.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/safe_bottom_bar.dart';
+import 'package:al_batal_elite/shared/theme/app_colors.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -336,7 +337,7 @@ void main() {
       expect(leftX, lessThan(100));
     });
 
-    testWidgets('PaymentMethodPage CTA uses secondary #904D00 if present',
+    testWidgets('PaymentMethodPage CTA uses the Stitch gold gradient',
         (tester) async {
       final cubit = PaymentCubit(_StubPayService())
         ..initPayment(amount: const Money.egp(100), orderId: 'ord-123');
@@ -359,12 +360,15 @@ void main() {
       ));
       await tester.pump();
 
-      final buttons = find.byType(FilledButton);
-      expect(buttons, findsOneWidget);
-      final btn = tester.widget<FilledButton>(buttons.first);
-      final bg = btn.style?.backgroundColor?.resolve(const {});
-      expect(bg, const Color(0xFF904D00),
-          reason: 'PaymentMethodPage CTA should use secondary #904D00');
+      final cta = find.byKey(const ValueKey('stitchPrimaryCta'));
+      expect(cta, findsOneWidget);
+      final box = tester.widget<DecoratedBox>(cta);
+      final gradient = (box.decoration as BoxDecoration).gradient;
+      expect(gradient, isA<LinearGradient>());
+      expect((gradient as LinearGradient).colors, contains(AppColors.gold));
+      final btn = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(
+          btn.style?.backgroundColor?.resolve(const {}), AppColors.transparent);
       await cubit.close();
       await cart.close();
     });
