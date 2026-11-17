@@ -60,23 +60,25 @@ For a real backend run, create a gitignored local config from
 | Line coverage | **98.6583%** (LH 14,559 / LF 14,757; gate 98.6%) | `docs/internal/PHASE8_REPORT.md` |
 | ARB parity | **en 632 / ar 632** | Phase 8 verification in `PHASE8_REPORT.md` |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
-| Golden cases / baselines | **36 written / 0 baselines** | `docs/TESTING.md` |
+| Golden cases / baselines | **36 cases / 36 Linux baselines** | `docs/TESTING.md`; commit `ee9f1be` |
 | Admin `setState` data logic | **25 → 2 call sites** | `docs/internal/PHASE6_REPORT.md` |
 | History scan | 133 refs, 822 commits, 0 secret-class hits | `docs/internal/HISTORY_SCAN_REPORT.md` |
 
 ## What is verified vs not yet verified
 
-**Verified locally:** unit/widget tests and line coverage; `flutter analyze` and
+**Verified:** unit/widget tests and line coverage; `flutter analyze` and
 `dart format`; ARB parity; five integration flows on Windows desktop; debug APK;
-unsigned-path release packaging sizes and hashes; redacted git-history scan.
+release packaging sizes and hashes; redacted git-history scan; on GitHub —
+Goldens Verify **36 tests passed** against 36 Linux baselines (commit `ee9f1be`)
+and the first **iOS build** (`flutter build ios --no-codesign --debug`) succeeded.
 
-**NOT yet verified:**
+**NOT yet verified / failing:**
 - Migrations **083 / 084 / 085** are written but **NOT applied** to any Supabase
   project — backend features behind them are not live.
 - **Staging smoke remains UNKNOWN** (owner-only).
-- **Goldens remain 0 baselines** (36 cases written; baselines generated on Linux
-  CI, never on Windows).
-- The **iOS CI job has never run on GitHub**; iOS compilation is UNKNOWN.
+- CI is **not fully green**: `Deployment Readiness` failed (a fix is prepared in
+  `fix/ci-deployment-readiness`; re-run pending) and `Android Release Build` was
+  **cancelled** mid-build (re-run pending). All other CI jobs passed.
 - `integration.yml` has never run on GitHub; emulator flows there are UNKNOWN.
 - No real-device performance profile was captured.
 - The Arabic invoice was inspected from a locally generated fake-order PDF,

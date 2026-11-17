@@ -73,10 +73,12 @@ Nine screens × two locales (en LTR, ar RTL) × two themes (light, dark) at
 390×844. Screens: home, catalog, product details, cart, checkout summary,
 order list (shipped + cancellable), order success, settings, admin dashboard.
 
-No baseline PNG is committed from Windows. Run the `Goldens` **update**
-workflow (`workflow_dispatch`) on GitHub, download the
-`golden-baselines-linux` artifact, and commit the PNGs under `test/goldens/`.
-Until then the `verify` job skips with a notice (gated on baseline existence).
+Goldens are generated on Linux CI only. The 36 Linux baselines are committed
+under `test/goldens/` (commit `ee9f1be`, downloaded from the
+`golden-baselines-linux` artifact). No Windows-rendered golden is committed.
+The `verify` job runs `flutter test --tags golden --run-skipped` and **passed
+36 tests on GitHub**. Display screenshots under `docs/media/` are a separate
+`screenshot`-tagged suite and are never run by the Golden CI job.
 No custom comparator is used — `matchesGoldenFile` compares pixels exactly.
 
 ## Coverage
@@ -92,8 +94,9 @@ lowered.
   Supabase command is ever run by the agent. SQL proof scripts are owner-run.
 - **Real-device behavior** (push, biometrics, camera, actual locale of the
   OS) — local flows run on Windows desktop or an emulator, not a phone.
-- **iOS** — the project was developed on Windows; the unsigned iOS build job
-  in CI is the first proof that iOS compiles.
+- **iOS** — the project was developed on Windows. The first unsigned iOS build
+  on GitHub succeeded (`flutter build ios --no-codesign --debug`), but iOS
+  runtime/device behaviour is still not verified.
 - **Web** — not a supported release target (WebView/Paymob/secure-storage
   dependencies).
 
