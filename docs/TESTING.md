@@ -69,16 +69,19 @@ Supabase, staging, or production.
 
 ## Golden inventory
 
-Nine screens × two locales (en LTR, ar RTL) × two themes (light, dark) at
-390×844. Screens: home, catalog, product details, cart, checkout summary,
-order list (shipped + cancellable), order success, settings, admin dashboard.
+One screen (Home) × two locales (en LTR, ar RTL) × two themes (light, dark) at
+390×844. Per the owner's 2026-11-18 option-B ruling, the other eight screens'
+goldens were deleted and those screens are verified on the Android emulator;
+pixel-regression protection for them is gone by decision.
 
-Goldens are generated on Linux CI only. The 36 Linux baselines are committed
-under `test/goldens/` (commit `ee9f1be`, downloaded from the
-`golden-baselines-linux` artifact). No Windows-rendered golden is committed.
-The `verify` job runs `flutter test --tags golden --run-skipped` and **passed
-36 tests on GitHub**. Display screenshots under `docs/media/` are a separate
-`screenshot`-tagged suite and are never run by the Golden CI job.
+Goldens are generated on Linux CI only. The 4 remaining Linux baselines are
+committed under `test/goldens/` (Home only; source: Phase 2 report measured
+from `test/goldens/screen_goldens_test.dart`). No Windows-rendered golden is
+committed. The `verify` job runs `flutter test --tags golden --run-skipped`
+and previously passed 36 tests on GitHub (commit `ee9f1be`); the new expected
+count is 4 tests, which has NOT been run on CI. Display screenshots under
+`docs/media/` are a separate `screenshot`-tagged suite and are never run by
+the Golden CI job.
 No custom comparator is used — `matchesGoldenFile` compares pixels exactly.
 
 ## Coverage

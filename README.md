@@ -60,7 +60,7 @@ For a real backend run, create a gitignored local config from
 | Line coverage | **98.6583%** (LH 14,559 / LF 14,757; gate 98.6%) | `docs/internal/PHASE8_REPORT.md` |
 | ARB parity | **en 632 / ar 632** | Phase 8 verification in `PHASE8_REPORT.md` |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
-| Golden cases / baselines | **36 cases / 36 Linux baselines** | `docs/TESTING.md`; commit `ee9f1be` |
+| Golden cases / baselines | **4 cases / 4 Linux baselines** (Home only; 8 screens' goldens deleted per owner option B) | Phase 2 report (measured from `test/goldens/screen_goldens_test.dart`) |
 | Admin `setState` data logic | **25 → 2 call sites** | `docs/internal/PHASE6_REPORT.md` |
 | History scan | 133 refs, 822 commits, 0 secret-class hits | `docs/internal/HISTORY_SCAN_REPORT.md` |
 
@@ -69,7 +69,7 @@ For a real backend run, create a gitignored local config from
 **Verified:** unit/widget tests and line coverage; `flutter analyze` and
 `dart format`; ARB parity; five integration flows on Windows desktop; debug APK;
 release packaging sizes and hashes; redacted git-history scan; on GitHub —
-Goldens Verify **36 tests passed** against 36 Linux baselines (commit `ee9f1be`)
+Goldens Verify ran **36 tests** against 36 Linux baselines at commit `ee9f1be`; after the owner's option-B deletion the expected count is **4 tests / 4 baselines** (Phase 2 report)
 and the first **iOS build** (`flutter build ios --no-codesign --debug`) succeeded.
 
 **NOT yet verified / failing:**
