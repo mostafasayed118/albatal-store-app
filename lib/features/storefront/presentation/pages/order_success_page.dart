@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../shared/components/app_button.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/components/scrollable_center.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/notification_service.dart';
@@ -57,7 +58,7 @@ final class _OrderSuccessPageState extends State<OrderSuccessPage> {
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 24),
-              AppButton(
+              StitchPrimaryCta(
                 label: l.trackMyOrder,
                 onPressed: () => context.go(Routes.orders),
               ),
@@ -89,7 +90,7 @@ final class _OrderSuccessPageState extends State<OrderSuccessPage> {
                       .titleMedium
                       ?.copyWith(color: scheme.primary)),
               const SizedBox(height: 32),
-              AppButton(
+              StitchPrimaryCta(
                 label: l.trackMyOrder,
                 onPressed: () => context.go(Routes.orders),
               ),

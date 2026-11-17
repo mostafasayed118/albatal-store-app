@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../shared/components/app_button.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../cubit/cart_cubit.dart';
@@ -71,10 +71,8 @@ class CartPage extends StatelessWidget {
                   const SizedBox(height: 16),
                   CartSummary(s),
                   const SizedBox(height: 16),
-                  AppButton(
+                  StitchPrimaryCta(
                     label: l.proceedToCheckout,
-                    // Points forward in the reading direction (flips under RTL).
-                    icon: context.directionalForwardIcon,
                     onPressed: () => context.push(Routes.checkout),
                   ),
                 ],
