@@ -726,5 +726,15 @@
   "garmentTrousers": "بنطلون",
   "garmentShirt": "قميص",
   "garmentAbaya": "عباية",
-  "garmentThobe": "ثوب"
+  "garmentThobe": "ثوب",
+  "orLabel": "أو",
+  "continueWithGoogle": "المتابعة عبر Google",
+  "accountRecovery": "استعادة الحساب",
+  "backToSignIn": "العودة إلى تسجيل الدخول",
+  "passwordStrength": "قوة كلمة المرور:",
+  "passwordStrong": "قوية",
+  "createAccountSubtitle": "انضم إلى الوجهة الرائدة للأقمشة الفاخرة",
+  "security": "الأمان",
+  "resetPasswordSubtitle": "تعيين كلمة مرور جديدة آمنة لحسابك",
+  "emailAddress": "البريد الإلكتروني"
 }

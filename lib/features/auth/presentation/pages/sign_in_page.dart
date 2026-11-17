@@ -8,6 +8,7 @@ import '../../../../core/utils/email_validator.dart';
 import '../../../../shared/components/brand_logo.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_shell.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/oauth_service.dart';
@@ -61,7 +62,6 @@ class _SignInPageState extends State<SignInPage> {
     final scheme = Theme.of(context).colorScheme;
     final redirectTarget = _redirectTarget(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l.signIn)),
       body: ResponsiveShell(
         maxWidth: 560,
         child: BlocListener<AuthCubit, AuthState>(
@@ -97,7 +97,10 @@ class _SignInPageState extends State<SignInPage> {
                   const SizedBox(height: 32),
                   TextFormField(
                     controller: _emailCtrl,
-                    decoration: InputDecoration(labelText: l.email),
+                    decoration: InputDecoration(
+                      labelText: l.emailAddress,
+                      prefixIcon: const Icon(Icons.mail_outline),
+                    ),
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
@@ -111,6 +114,7 @@ class _SignInPageState extends State<SignInPage> {
                     controller: _passwordCtrl,
                     decoration: InputDecoration(
                       labelText: l.password,
+                      prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
                         tooltip: l.passwordVisibility,
                         onPressed: () => setState(() => _obscure = !_obscure),
@@ -139,40 +143,43 @@ class _SignInPageState extends State<SignInPage> {
                   const SizedBox(height: 24),
                   BlocBuilder<AuthCubit, AuthState>(
                     builder: (context, state) {
-                      return FilledButton(
-                        onPressed: state.isLoading ? null : _submit,
-                        child: state.isLoading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2))
-                            : Text(l.signIn),
+                      return StitchPrimaryCta(
+                        label: l.signIn,
+                        loading: state.isLoading,
+                        onPressed: _submit,
                       );
                     },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                            horizontal: 16),
+                        child: Text(l.orLabel,
+                            style: Theme.of(context).textTheme.labelSmall),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   // §15: social sign-in. Providers must be enabled in the
                   // Supabase dashboard; failures map to a friendly message
                   // instead of dead buttons.
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => _signInWith(OAuthProvider.google),
-                        icon: const Icon(Icons.g_mobiledata, size: 28),
-                        label: Text(l.signInWithGoogle),
-                      ),
-                      if (Theme.of(context).platform == TargetPlatform.iOS)
-                        OutlinedButton.icon(
-                          onPressed: () => _signInWith(OAuthProvider.apple),
-                          icon: const Icon(Icons.apple),
-                          label: Text(l.signInWithApple),
-                        ),
-                    ],
+                  OutlinedButton.icon(
+                    onPressed: () => _signInWith(OAuthProvider.google),
+                    icon: const Icon(Icons.g_mobiledata),
+                    label: Text(l.continueWithGoogle),
                   ),
+                  if (Theme.of(context).platform == TargetPlatform.iOS) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => _signInWith(OAuthProvider.apple),
+                      icon: const Icon(Icons.apple),
+                      label: Text(l.signInWithApple),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Wrap(
                     alignment: WrapAlignment.center,

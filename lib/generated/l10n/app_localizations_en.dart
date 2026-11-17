@@ -2112,4 +2112,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get garmentThobe => 'Thobe';
+
+  @override
+  String get orLabel => 'OR';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get accountRecovery => 'Account Recovery';
+
+  @override
+  String get backToSignIn => 'Back to Sign In';
+
+  @override
+  String get passwordStrength => 'Strength:';
+
+  @override
+  String get passwordStrong => 'Strong';
+
+  @override
+  String get createAccountSubtitle =>
+      'Join the premier destination for high-end textiles';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Set a secure new password for your account';
+
+  @override
+  String get emailAddress => 'Email Address';
 }

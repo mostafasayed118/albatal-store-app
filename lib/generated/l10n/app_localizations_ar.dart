@@ -2101,4 +2101,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get garmentThobe => 'ثوب';
+
+  @override
+  String get orLabel => 'أو';
+
+  @override
+  String get continueWithGoogle => 'المتابعة عبر Google';
+
+  @override
+  String get accountRecovery => 'استعادة الحساب';
+
+  @override
+  String get backToSignIn => 'العودة إلى تسجيل الدخول';
+
+  @override
+  String get passwordStrength => 'قوة كلمة المرور:';
+
+  @override
+  String get passwordStrong => 'قوية';
+
+  @override
+  String get createAccountSubtitle => 'انضم إلى الوجهة الرائدة للأقمشة الفاخرة';
+
+  @override
+  String get security => 'الأمان';
+
+  @override
+  String get resetPasswordSubtitle => 'تعيين كلمة مرور جديدة آمنة لحسابك';
+
+  @override
+  String get emailAddress => 'البريد الإلكتروني';
 }

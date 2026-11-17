@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../shared/components/feedback.dart';
+import '../../../../shared/components/responsive_scaffold.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../auth_failure_listener.dart';
@@ -37,8 +39,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.resetPassword)),
+    return ResponsiveScaffold(
+      maxWidth: 560,
       body: BlocListener<AuthCubit, AuthState>(
         listener: (context, state) {
           if (_submitted && state.isAuthenticated) {
@@ -58,14 +60,27 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 32),
-                Text(l.newPassword,
-                    style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 16),
+                Center(
+                  child: Chip(
+                    avatar: const Icon(Icons.verified_user_outlined),
+                    label: Text(l.security),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Center(child: Icon(Icons.key, size: 48)),
+                const SizedBox(height: 16),
+                Text(l.resetPassword,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(l.resetPasswordSubtitle, textAlign: TextAlign.center),
                 const SizedBox(height: 32),
                 TextFormField(
                   controller: _passwordCtrl,
                   decoration: InputDecoration(
-                    labelText: l.password,
+                    labelText: l.newPassword,
+                    prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       tooltip: l.password,
                       onPressed: () => setState(() => _obscure = !_obscure),
@@ -80,10 +95,23 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   validator: (v) =>
                       passwordValidator(v, tooShortMessage: l.passwordTooShort),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(l.passwordStrength,
+                        style: Theme.of(context).textTheme.labelSmall),
+                    const SizedBox(width: 8),
+                    Text(l.passwordStrong,
+                        style: Theme.of(context).textTheme.labelSmall),
+                  ],
+                ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _confirmCtrl,
-                  decoration: InputDecoration(labelText: l.confirmPassword),
+                  decoration: InputDecoration(
+                    labelText: l.confirmPassword,
+                    prefixIcon: const Icon(Icons.lock_reset_outlined),
+                  ),
                   obscureText: _obscure,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
@@ -93,14 +121,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 const SizedBox(height: 24),
                 BlocBuilder<AuthCubit, AuthState>(
                   builder: (context, state) {
-                    return FilledButton(
-                      onPressed: state.isLoading ? null : _submit,
-                      child: state.isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(l.updatePassword),
+                    return StitchPrimaryCta(
+                      label: l.resetPassword,
+                      loading: state.isLoading,
+                      onPressed: _submit,
                     );
                   },
                 ),

@@ -901,5 +901,15 @@
   "garmentTrousers": "Trousers",
   "garmentShirt": "Shirt",
   "garmentAbaya": "Abaya",
-  "garmentThobe": "Thobe"
+  "garmentThobe": "Thobe",
+  "orLabel": "OR",
+  "continueWithGoogle": "Continue with Google",
+  "accountRecovery": "Account Recovery",
+  "backToSignIn": "Back to Sign In",
+  "passwordStrength": "Strength:",
+  "passwordStrong": "Strong",
+  "createAccountSubtitle": "Join the premier destination for high-end textiles",
+  "security": "Security",
+  "resetPasswordSubtitle": "Set a secure new password for your account",
+  "emailAddress": "Email Address"
 }
