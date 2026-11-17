@@ -503,9 +503,11 @@ Future<void> pumpRealApp(
   List<Address>? addresses,
   bool isAdmin = false,
   MemoryStorefrontPersistence? persistence,
+  Widget Function(Widget child)? wrap,
+  Size? viewSize,
 }) async {
   await getIt.reset();
-  tester.view.physicalSize = const Size(390, 844);
+  tester.view.physicalSize = viewSize ?? const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({
@@ -548,7 +550,8 @@ Future<void> pumpRealApp(
     ..registerSingleton<OnboardingRepository>(CompletedOnboarding())
     ..registerSingleton<AdminRepository>(TestOnlyAdminRepository());
 
-  await tester.pumpWidget(const AlBatalApp());
+  await tester
+      .pumpWidget(wrap == null ? const AlBatalApp() : wrap(const AlBatalApp()));
   await tester.pumpAndSettle(const Duration(milliseconds: 50));
   // Splash hands off to /home on a timer; advance the fake clock until the
   // shell is mounted so flows never assert against the splash screen.
