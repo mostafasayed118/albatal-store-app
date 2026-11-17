@@ -1,0 +1,52 @@
+# iOS compile-only verification, scoped by real on.<event>.paths filters.
+# Split out of ci.yml (Phase 9 Task 1) so a PR that touches only docs/tests
+# does not consume macOS runner minutes (billed ~10x on private repos).
+name: iOS Build
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'ios/**'
+      - 'lib/**'
+      - 'l10n/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'ios/**'
+      - 'lib/**'
+      - 'l10n/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    name: iOS Build Verification
+    runs-on: macos-latest
+    # Compile-only, unsigned build. No secrets. First GitHub run is the first
+    # proof that this Windows-developed project compiles for iOS.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.x"
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build iOS (debug, unsigned)
+        run: flutter build ios --no-codesign --debug

@@ -376,25 +376,3 @@ jobs:
           name: release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
-
-  ios-build:
-    name: iOS Build Verification
-    runs-on: macos-latest
-    # Runs on every pull request (a superset of PRs touching ios/**,
-    # pubspec.*, or lib/**) and on the default branch. No secrets: this is
-    # a compile-only, unsigned build. First run is the first proof that
-    # the Windows-developed project compiles for iOS.
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.47.x"
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Build iOS (debug, unsigned)
-        run: flutter build ios --no-codesign --debug

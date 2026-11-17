@@ -21,13 +21,14 @@ group `ci-${{ github.ref }}`, cancel-in-progress.
 | `Secret Scan` | Every run | `GITHUB_TOKEN` | ~2 min | gitleaks full-history + high-risk pattern sweep |
 | `Deployment Readiness` | after analyze/test/deno/secret-scan | none | ~1 min | deprecated functions gone, active functions + config + deploy manifests present, migration sequence consistency, `run_all_migrations.sql` freshness, ARB en/ar parity (`scripts/check_ci_consistency.py`) |
 | `Android Release Build` | after analyze/test/secret-scan | `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | ~10 min | signed release APK, package identity + non-debug signing checks, artifact upload; Gradle cache |
-| `iOS Build Verification` | Every PR + `master` pushes | none | ~8 min | `flutter build ios --no-codesign --debug` on `macos-latest` — compile only |
 
 **Coverage floor** is 95% (headroom under the measured ~98.6%). It is a
 ratchet: do not lower it.
 
-**iOS note:** this repository was developed on Windows. The first run of
-`iOS Build Verification` is the first proof that the iOS target compiles;
+**iOS note:** the `iOS Build Verification` job was moved to its own workflow
+in Phase 9 Task 1 so it can use a real `on.<event>.paths:` filter; see the
+`iOS Build` section below. This repository was developed on Windows, so the
+first GitHub run remains the first proof that the iOS target compiles —
 until then iOS compile status is `UNKNOWN`.
 
 **Migration/ARB check** (`scripts/check_ci_consistency.py`, read-only, no
@@ -60,6 +61,19 @@ Deliberately **not** on every push.
 Triggers: `push` tags `v*`, `workflow_dispatch` with a `tag` input. Uses the
 same signing secrets as the CI release job. Documented here for completeness;
 unchanged in this phase.
+
+## `iOS Build` — `.github/workflows/ios-build.yml`
+
+Triggers (Phase 9 Task 1): `push` and `pull_request` to `master`, both with
+`paths:` = `ios/**`, `lib/**`, `l10n/**`, `pubspec.yaml`, `pubspec.lock`,
+`.github/workflows/ios-build.yml`. Nothing else triggers it, which avoids
+macOS runner minutes (~10x billing) on docs/test-only PRs.
+
+| Job | Trigger | Secrets | Expected runtime | What it does |
+|---|---|---|---|---|
+| `iOS Build Verification` | path-filtered push/PR to `master` | none | ~8 min | `flutter build ios --no-codesign --debug` on `macos-latest` — compile only |
+
+Live trigger behaviour is `UNKNOWN: verified on first GitHub run only`.
 
 ## `Daily Loop Triage` — `.github/workflows/daily-triage.yml`
 
