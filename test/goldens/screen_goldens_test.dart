@@ -32,28 +32,12 @@ typedef _Seed = void Function(MemoryStorefrontPersistence persistence);
           seed: seed,
         );
 
-void _seedCart(MemoryStorefrontPersistence persistence) {
-  persistence.cartLines = [
-    {
-      'productId': 'p-1',
-      'color': 'Emerald',
-      'length': '2m',
-      'quantity': 2,
-    },
-  ];
-}
-
 void main() {
+  // Owner ruling (2026-11-18, option B): pixel goldens for the eight
+  // Phase-2 screens were deleted; those screens are verified on the Android
+  // emulator instead. Only Home retains a Linux-generated baseline.
   final screens = [
     _screen('home', Routes.home),
-    _screen('catalog', Routes.catalog),
-    _screen('product_details', '/product/p-1'),
-    _screen('cart', Routes.cart, seed: _seedCart),
-    _screen('checkout', Routes.checkout, auth: true, seed: _seedCart),
-    _screen('orders', Routes.orders, auth: true),
-    _screen('order_success', Routes.orderSuccess, auth: true, extra: 'ORD-NEW'),
-    _screen('settings', Routes.settings),
-    _screen('admin_dashboard', Routes.admin, admin: true),
   ];
 
   for (final locale in [const Locale('en'), const Locale('ar')]) {
