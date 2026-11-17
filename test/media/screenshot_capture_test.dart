@@ -1,7 +1,8 @@
 // Display-screenshot capture; uses the golden renderer but is NOT visual truth.
-// Tagged so a plain `flutter test` (and CI) skips it; regenerate on demand with
-// flutter test --tags golden --run-skipped --update-goldens test/media/screenshot_capture_test.dart
-@Tags(['golden'])
+// Tagged `screenshot` (NOT `golden`) so the Goldens CI verify job never runs it.
+// Regenerate locally with:
+//   flutter test --tags screenshot --run-skipped --update-goldens test/media/screenshot_capture_test.dart
+@Tags(['screenshot'])
 library;
 
 import 'dart:io';

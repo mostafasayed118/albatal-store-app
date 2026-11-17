@@ -5,3 +5,7 @@
 tags:
   golden:
     skip: "Golden baselines are Linux-generated; use --tags golden --run-skipped"
+  # Portfolio display screenshots are captured on Windows, not golden truth.
+  # Distinct tag keeps them out of the Goldens CI verify job and plain tests.
+  screenshot:
+    skip: "Display screenshots only; regenerate with --tags screenshot --run-skipped --update-goldens"
