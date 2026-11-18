@@ -277,8 +277,16 @@ jobs:
 
   android-release:
     name: Android Release Build
-    runs-on: ubuntu-latest
+    # ubuntu-latest moved to Ubuntu 26 after 2026-10-19; both failed release
+    # runs used it and ended with "hosted runner lost communication".
+    runs-on: ubuntu-24.04
     needs: [analyze, test, secret-scan]
+    # Both attempts hung for ~60 min before the runner dropped; fail fast.
+    timeout-minutes: 45
+    env:
+      # Hosted ubuntu-24.04 runners have 16 GB RAM; cap the Gradle JVM so R8
+      # and resource shrinking cannot starve the runner process.
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v4
 
@@ -346,7 +354,7 @@ jobs:
           EOF
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --stacktrace
 
       - name: Verify package identity
         run: |
