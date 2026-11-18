@@ -354,7 +354,7 @@ jobs:
           EOF
 
       - name: Build release APK
-        run: flutter build apk --release --stacktrace
+        run: flutter build apk --release --verbose
 
       - name: Verify package identity
         run: |
