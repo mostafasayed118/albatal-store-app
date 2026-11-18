@@ -36,17 +36,6 @@ network): fails on duplicate migration numbers, missing/stale
 `run_all_migrations.sql`, and unequal en/ar ARB key counts. The historical
 gap at migration `023` is intentional and is not flagged.
 
-## `Goldens` — `.github/workflows/goldens.yml`
-
-Triggers: `push`/`pull_request` to `master` plus `workflow_dispatch`.
-
-| Job | Trigger | Secrets | Expected runtime | What it does |
-|---|---|---|---|---|
-| `Verify Golden Screens` | PRs + master pushes | none | ~3 min | `flutter test --tags golden --run-skipped --no-pub` — **skipped with a notice** until PNG baselines are committed; gated on `test/goldens/*.png` existence |
-| `Regenerate Golden Screens (Linux truth)` | `workflow_dispatch` only | none | ~3 min | `flutter test --tags golden --run-skipped --update-goldens` on Ubuntu; uploads `golden-baselines-linux` artifact for owner commit |
-
-Windows-rendered goldens are **never** committed as the baseline.
-
 ## `Integration Flows` — `.github/workflows/integration.yml`
 
 Triggers: weekly `schedule` (Mondays 03:00 UTC) and `workflow_dispatch`.
@@ -87,7 +76,6 @@ and filename:
 
 - `CI` → `ci.yml`
 - `Android Release` → `android-release.yml`
-- `Goldens` → `goldens.yml`
 
 `Integration Flows` is scheduled/manual (no per-push status) so no badge is
 added for it. Do not add badges for workflows that do not exist.

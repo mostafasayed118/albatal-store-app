@@ -1,5 +1,5 @@
-// Display-screenshot capture; uses the golden renderer but is NOT visual truth.
-// Tagged `screenshot` (NOT `golden`) so the Goldens CI verify job never runs it.
+// Display-screenshot capture; uses the SDK's golden-file renderer but is NOT
+// pixel-test truth. Tagged `screenshot` so plain `flutter test` skips it.
 // Regenerate locally with:
 //   flutter test --tags screenshot --run-skipped --update-goldens test/media/screenshot_capture_test.dart
 @Tags(['screenshot'])
@@ -44,9 +44,9 @@ Future<void> _loadCaptureFonts() async {
 /// The Windows desktop integration driver has no `takeScreenshot` implementation
 /// and `RenderRepaintBoundary.toImage()` never completes headlessly, so renders
 /// are captured with the SDK's golden-file renderer into docs/media/. These
-/// files are portfolio screenshots, NOT golden baselines: they live outside
-/// test/goldens/, are not referenced by any test assertion, and are never used
-/// as visual truth by CI. No mocked or generated imagery is involved.
+/// files are portfolio screenshots, NOT pixel-test baselines: they are not
+/// referenced by any test assertion and are never used as visual truth by CI.
+/// No mocked or generated imagery is involved.
 void main() {
   Future<void> capture(
     WidgetTester tester, {

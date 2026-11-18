@@ -6,7 +6,6 @@ backend. Built feature-first with Clean Architecture and Cubit/BLoC.
 
 [![CI](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml)
 [![Android Release](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml)
-[![Goldens](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/goldens.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/goldens.yml)
 ![Tests](https://img.shields.io/badge/tests-2%2C352%20passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-98.66%25-brightgreen)
 
@@ -40,7 +39,7 @@ GetIt is resolved only in the composition root. Failures travel as a sealed
 ```bash
 flutter pub get
 flutter gen-l10n
-flutter test                       # unit + widget (goldens skipped)
+flutter test                       # unit + widget
 flutter test --coverage            # writes coverage/lcov.info
 flutter test integration_test -d <device>   # five socket-free flows
 ```
@@ -60,7 +59,6 @@ For a real backend run, create a gitignored local config from
 | Line coverage | **98.6583%** (LH 14,559 / LF 14,757; gate 98.6%) | `docs/internal/PHASE8_REPORT.md` |
 | ARB parity | **en 632 / ar 632** | Phase 8 verification in `PHASE8_REPORT.md` |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
-| Golden cases / baselines | **36 cases / 36 Linux baselines** | `docs/TESTING.md`; commit `ee9f1be` |
 | Admin `setState` data logic | **25 → 2 call sites** | `docs/internal/PHASE6_REPORT.md` |
 | History scan | 133 refs, 822 commits, 0 secret-class hits | `docs/internal/HISTORY_SCAN_REPORT.md` |
 
@@ -69,8 +67,9 @@ For a real backend run, create a gitignored local config from
 **Verified:** unit/widget tests and line coverage; `flutter analyze` and
 `dart format`; ARB parity; five integration flows on Windows desktop; debug APK;
 release packaging sizes and hashes; redacted git-history scan; on GitHub —
-Goldens Verify **36 tests passed** against 36 Linux baselines (commit `ee9f1be`)
-and the first **iOS build** (`flutter build ios --no-codesign --debug`) succeeded.
+the first **iOS build** (`flutter build ios --no-codesign --debug`) succeeded.
+Golden/pixel tests were removed by owner decision (runner-image drift made
+them unreliable); emulator screenshots are the visual verification.
 
 **NOT yet verified / failing:**
 - Migrations **083 / 084 / 085** are written but **NOT applied** to any Supabase
@@ -118,8 +117,8 @@ Real renders of the running app are filed under `docs/screenshots/` and
 
 The `docs/media/` renders come from the real app widget tree captured by
 `test/media/screenshot_capture_test.dart` with bundled fonts loaded. They are
-portfolio screenshots, **not** golden baselines (which remain Linux-only and
-0 committed). Capture method and limits are recorded in `PHASE9_REPORT.md`.
+portfolio screenshots, **not** pixel-test baselines. Capture method and limits
+are recorded in `PHASE9_REPORT.md`.
 
 ## Documentation
 
