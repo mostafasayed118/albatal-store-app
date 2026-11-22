@@ -13,6 +13,7 @@ import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_c
 import 'package:al_batal_elite/features/storefront/presentation/pages/cart_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/catalog_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/details_page.dart';
+import 'package:al_batal_elite/features/storefront/presentation/widgets/filter_sheet.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_category_chips.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_hero_carousel.dart';
@@ -160,6 +161,34 @@ void main() {
       expect(find.byType(WishlistHeart), findsOneWidget);
       expect(find.byKey(const ValueKey('catalogFilterPill')), findsOneWidget);
       expect(find.byKey(const ValueKey('catalogSortPill')), findsOneWidget);
+
+      // The pill's page-level callback opens the Stitch filter sheet.
+      await tester.tap(find.byKey(const ValueKey('catalogFilterPill')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FilterSheet), findsOneWidget);
+    });
+
+    testWidgets('hero dots jump directly when animations are disabled',
+        (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: StitchHeroCarousel(
+            slides: const [
+              StitchHeroSlide(eyebrow: 'Silk', title: 'A'),
+              StitchHeroSlide(eyebrow: 'Silk', title: 'B'),
+            ],
+          ),
+        ),
+      ));
+      await tester.pump();
+
+      await tester.tap(find.bySemanticsLabel('Go to slide 2'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('cart renders ORDER SUMMARY and the Stitch checkout CTA',

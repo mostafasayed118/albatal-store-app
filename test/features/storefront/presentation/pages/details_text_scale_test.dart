@@ -120,8 +120,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Name/price block: AppBar title + body title → two occurrences.
-    expect(find.text('Royal Emerald Silk'), findsAtLeastNWidgets(2));
-    expect(find.text('1,290 EGP'), findsAtLeastNWidgets(1));
+    expect(find.text('Royal Emerald Silk'), findsNWidgets(2));
+    expect(find.text('1,290 EGP'), findsOneWidget);
     // CTA line total renders at scale AND in full — with the real fonts
     // loaded, "not ellipsized" is a claim this pin can actually make.
     _expectFitsInFull(tester, 'Add to Cart - 1,290 EGP');
