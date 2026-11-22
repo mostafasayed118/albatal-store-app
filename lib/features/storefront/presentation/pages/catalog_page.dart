@@ -187,7 +187,13 @@ class _CatalogPageState extends State<CatalogPage> {
                         ),
                       ),
                     ),
-                  SliverToBoxAdapter(child: CatalogSortBar(state: state)),
+                  SliverToBoxAdapter(
+                    child: CatalogSortBar(
+                      state: state,
+                      activeFilterCount: _activeFilterCount(state),
+                      onFilterTap: () => _showFilterSheet(context, state),
+                    ),
+                  ),
                   if (state.visible.isEmpty)
                     SliverPadding(
                       padding: const EdgeInsetsDirectional.all(16),

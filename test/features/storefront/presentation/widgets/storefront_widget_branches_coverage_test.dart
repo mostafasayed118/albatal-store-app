@@ -342,7 +342,7 @@ void main() {
         child: _l10n((context) => CatalogSortBar(state: catalog.state)),
       ));
 
-      await tester.tap(find.byType(Chip));
+      await tester.tap(find.byKey(const ValueKey('catalogSortPill')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Newest').last);
       await tester.pumpAndSettle();
