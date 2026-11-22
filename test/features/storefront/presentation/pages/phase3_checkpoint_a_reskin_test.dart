@@ -174,10 +174,10 @@ void main() {
         theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
+        home: const MediaQuery(
+          data: MediaQueryData(disableAnimations: true),
           child: StitchHeroCarousel(
-            slides: const [
+            slides: [
               StitchHeroSlide(eyebrow: 'Silk', title: 'A'),
               StitchHeroSlide(eyebrow: 'Silk', title: 'B'),
             ],
