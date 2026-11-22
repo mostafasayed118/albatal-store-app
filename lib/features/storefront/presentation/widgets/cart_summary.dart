@@ -16,7 +16,17 @@ class CartSummary extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsetsDirectional.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Text(
+              l.orderSummary.toUpperCase(),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: AppColors.secondary,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+            ),
+            const SizedBox(height: 12),
             _row(context, l.subtotal, moneyText(l, state.subtotal)),
             // Premium perk (migration 047): the server zeroes shipping for
             // premium members; show the perk, not a zero amount.
