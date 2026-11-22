@@ -10,6 +10,8 @@ import '../../../../core/entities/profile.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_shell.dart';
+import '../../../../shared/components/stitch/stitch_hero_carousel.dart';
+import '../../../../shared/components/stitch/wishlist_heart.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
@@ -26,10 +28,10 @@ import '../../domain/repositories/recently_viewed_store.dart';
 import '../../domain/repositories/reviews_repository.dart';
 import '../../domain/repositories/wholesale_price_source.dart';
 import '../cubit/product_details_cubit.dart';
+import '../cubit/wishlist_cubit.dart';
 import '../widgets/add_to_cart_button.dart';
 import '../widgets/back_in_stock_toggle.dart';
 import '../widgets/delivery_info.dart';
-import '../widgets/image_gallery.dart';
 import '../widgets/name_and_price.dart';
 import '../widgets/offline_catalog_view.dart';
 import '../widgets/product_details_section.dart';
@@ -253,7 +255,51 @@ class _DetailsPageState extends State<DetailsPage> {
                   // card radius so page-view edges never escape the card.
                   final gallery = ClipRRect(
                     borderRadius: AppTheme.cardRadius,
-                    child: ImageGallery(product: p),
+                    child: Stack(
+                      children: [
+                        StitchHeroCarousel(
+                          height: 220,
+                          slides: [
+                            for (final asset in <String>[
+                              if (p.imageAsset != null) p.imageAsset!,
+                              ...p.images,
+                              if (p.imageAsset == null && p.images.isEmpty) '',
+                            ])
+                              StitchHeroSlide(
+                                imageAsset: asset.isEmpty ? null : asset,
+                                swatchColor: Color(p.imageColor),
+                                eyebrow: p.category,
+                                title: p.name,
+                                subtitle: moneyText(l, p.price),
+                              ),
+                          ],
+                        ),
+                        PositionedDirectional(
+                          top: 12,
+                          end: 12,
+                          child: BlocBuilder<WishlistCubit, WishlistState>(
+                            builder: (context, wishlist) => Semantics(
+                              button: true,
+                              child: GestureDetector(
+                                onTap: () =>
+                                    context.read<WishlistCubit>().toggle(p.id),
+                                child: Container(
+                                  padding: const EdgeInsetsDirectional.all(8),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        scheme.surface.withValues(alpha: .85),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: WishlistHeart(
+                                    isWishlisted: wishlist.ids.contains(p.id),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   );
                   final info = <Widget>[
                     NameAndPrice(product: p),

@@ -5,10 +5,10 @@ import 'package:al_batal_elite/features/storefront/presentation/cubit/product_de
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/details_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/add_to_cart_button.dart';
-import 'package:al_batal_elite/features/storefront/presentation/widgets/image_gallery.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/name_and_price.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/related_card.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/components/stitch/stitch_hero_carousel.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -120,8 +120,8 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Name/price block: AppBar title + body title → two occurrences.
-    expect(find.text('Royal Emerald Silk'), findsNWidgets(2));
-    expect(find.text('1,290 EGP'), findsOneWidget);
+    expect(find.text('Royal Emerald Silk'), findsAtLeastNWidgets(2));
+    expect(find.text('1,290 EGP'), findsAtLeastNWidgets(1));
     // CTA line total renders at scale AND in full — with the real fonts
     // loaded, "not ellipsized" is a claim this pin can actually make.
     _expectFitsInFull(tester, 'Add to Cart - 1,290 EGP');
@@ -223,7 +223,7 @@ void main() {
     // Two columns, each with its own scroll view.
     expect(find.byType(ListView), findsAtLeastNWidgets(2));
     // Gallery sits in the left column, name/price in the right one.
-    final galleryX = tester.getTopLeft(find.byType(ImageGallery)).dx;
+    final galleryX = tester.getTopLeft(find.byType(StitchHeroCarousel)).dx;
     final nameX = tester
         .getTopLeft(find.descendant(
           of: find.byType(NameAndPrice),

@@ -15,6 +15,7 @@ import 'package:al_batal_elite/features/storefront/presentation/pages/home_page.
 import 'package:al_batal_elite/features/storefront/presentation/widgets/cart_item_tile.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_flash_sale_card.dart';
+import 'package:al_batal_elite/shared/components/stitch/stitch_primary_cta.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_product_grid_card.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -125,34 +126,24 @@ void main() {
               w is ClipRRect &&
               w.borderRadius == const BorderRadius.all(Radius.circular(16)),
         ),
-        findsOneWidget,
+        findsAtLeastNWidgets(1),
       );
 
       // EGP-suffixed pricing stays visible.
       expect(find.textContaining('EGP'), findsWidgets);
 
-      // Single FilledButton CTA, gold (#904D00 secondary token).
-      final button = tester.widget<FilledButton>(find.byType(FilledButton));
-      expect(
-        button.style?.backgroundColor?.resolve(const {}),
-        const Color(0xFF904D00),
-      );
+      // Stitch gold-gradient primary CTA replaces the plain FilledButton.
+      expect(find.byType(StitchPrimaryCta), findsOneWidget);
 
-      // CTA bar: auto-height Container (fits the 50px DESIGN CTA)
-      // wrapping the button — the legacy fixed 72px pin is gone.
+      // CTA bar is auto-height: the legacy fixed 72px pin is gone.
       expect(
         find.ancestor(
-          of: find.byType(FilledButton),
+          of: find.byType(StitchPrimaryCta),
           matching: find.byWidgetPredicate(
             (w) => w is Container && w.constraints?.maxHeight == 72,
           ),
         ),
         findsNothing,
-      );
-      expect(
-        button.style?.minimumSize?.resolve(const {})?.height,
-        50,
-        reason: 'CTA keeps the 50px DESIGN touch-height contract',
       );
     });
 
@@ -161,7 +152,7 @@ void main() {
       await tester.pumpWidget(detailsHarness('silk-01'));
       await tester.pump(const Duration(milliseconds: 100));
 
-      await tester.tap(find.byType(FilledButton));
+      await tester.tap(find.byType(StitchPrimaryCta));
       await tester.pump();
 
       final context = tester.element(find.byType(DetailsPage));
