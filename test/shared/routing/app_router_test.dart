@@ -29,10 +29,12 @@ import 'package:al_batal_elite/features/auth/domain/repositories/auth_repository
 import 'package:al_batal_elite/features/auth/domain/repositories/profile_repository.dart';
 import 'package:al_batal_elite/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/product_review.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/reviews_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/order_card.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/status_progress.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
@@ -118,6 +120,20 @@ void main() {
     harness.router.go('/admin');
     await _settle(tester);
     expect(harness.currentPath, '/home');
+  });
+
+  testWidgets('the read-only reviews route resolves', (tester) async {
+    final harness = await _pumpRouter(tester, initialLocation: '/home');
+    harness.router.go('/reviews');
+    await _settle(tester);
+
+    expect(harness.currentPath, '/reviews');
+    expect(find.byType(ReviewsPage), findsOneWidget);
+
+    // The inline list hands over an already-loaded review list as `extra`.
+    harness.router.go('/reviews', extra: <ProductReview>[]);
+    await _settle(tester);
+    expect(find.byType(ReviewsPage), findsOneWidget);
   });
 
   testWidgets('every admin route resolves under an admin session',

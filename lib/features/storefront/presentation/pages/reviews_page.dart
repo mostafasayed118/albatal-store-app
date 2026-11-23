@@ -56,7 +56,9 @@ final class ReviewsPage extends StatelessWidget {
         leading: IconButton(
           icon: const BackButtonIcon(),
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) context.pop();
+          },
         ),
       ),
       body: ListView(
