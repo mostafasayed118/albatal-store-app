@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../../shared/extensions/build_context_x.dart';
+import '../../../../../shared/routing/app_routes.dart';
 import '../../../domain/entities/product_review.dart';
 import 'review_tile.dart';
 
-/// Inline review list: first 10 recycled via builder + Show-all sheet.
+/// Inline review list: first 10 tiles + a show-all link to the read-only
+/// standalone reviews route.
 ///
 /// Caps the inline column the details page renders — the old spread built
-/// every tile (and star row) up front. The sheet reuses the same tile so
-/// long review histories scroll virtualized instead of overflowing the
-/// details column.
+/// every tile (and star row) up front. The standalone route reuses the same
+/// tile so long review histories scroll virtualized instead of overflowing
+/// the details column.
 ///
 /// Extracted from `reviews_section.dart` verbatim (was private
 /// `_ReviewsInlineList`).
@@ -40,29 +43,11 @@ final class ReviewsInlineList extends StatelessWidget {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
-              onPressed: () => _showAllSheet(context),
+              onPressed: () => context.push(Routes.reviews, extra: reviews),
               child: Text(context.l10n.showAllReviews(remaining)),
             ),
           ),
       ],
-    );
-  }
-
-  void _showAllSheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        builder: (_, controller) => ListView.builder(
-          controller: controller,
-          itemCount: reviews.length,
-          itemBuilder: (_, i) => Padding(
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
-            child: ReviewTile(review: reviews[i]),
-          ),
-        ),
-      ),
     );
   }
 }

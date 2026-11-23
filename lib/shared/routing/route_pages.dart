@@ -41,6 +41,7 @@ import '../../features/payments/presentation/pages/payment_method_page.dart';
 import '../../features/payments/presentation/pages/paymob_checkout_page.dart';
 import '../../features/settings/presentation/pages/maintenance_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/storefront/domain/entities/product_review.dart';
 import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/catalog_repository.dart';
 import '../../features/storefront/domain/repositories/checkout_repository.dart';
@@ -58,6 +59,7 @@ import '../../features/storefront/presentation/pages/details_page.dart';
 import '../../features/storefront/presentation/pages/home_page.dart';
 import '../../features/storefront/presentation/pages/order_success_page.dart';
 import '../../features/storefront/presentation/pages/orders_page.dart';
+import '../../features/storefront/presentation/pages/reviews_page.dart';
 import '../../features/storefront/presentation/pages/wishlist_page.dart';
 import '../../features/support/domain/repositories/support_repository.dart';
 import '../../features/support/presentation/pages/support_pages.dart';
@@ -160,6 +162,15 @@ abstract final class RoutePages {
       );
 
   static Widget orders() => const OrdersPage();
+
+  /// Read-only reviews route. The inline list hands over the already loaded
+  /// review history through `extra`; a direct visit with no `extra` renders
+  /// the empty list rather than issuing a second fetch.
+  static Widget reviews(GoRouterState s) => ReviewsPage(
+        reviews: s.extra is List<ProductReview>
+            ? s.extra as List<ProductReview>
+            : const <ProductReview>[],
+      );
 
   static Widget addresses() => const AddressesPage();
 
