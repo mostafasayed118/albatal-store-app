@@ -21,6 +21,7 @@ import 'package:al_batal_elite/features/storefront/presentation/widgets/cart_sum
 import 'package:al_batal_elite/features/storefront/presentation/widgets/checkout/shipping_address_card.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/safe_bottom_bar.dart';
+import 'package:al_batal_elite/shared/components/stitch/stitch_primary_cta.dart';
 import 'package:al_batal_elite/shared/theme/app_colors.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -295,16 +296,11 @@ void main() {
       final scheme = Theme.of(scaffoldCtx).colorScheme;
       expect(bar.color, scheme.surface);
 
-      // FilledButton inside should be secondary #904D00 and controlRadius 8.
-      final button =
-          tester.widget<FilledButton>(find.byType(FilledButton).last);
-      expect(button.style?.backgroundColor?.resolve(const {}),
-          const Color(0xFF904D00));
-      final shape =
-          button.style?.shape?.resolve(const {}) as RoundedRectangleBorder?;
-      expect(shape?.borderRadius, const BorderRadius.all(Radius.circular(8)));
-      // DESIGN CTA contract: 50px minimum touch height.
-      expect(button.style?.minimumSize?.resolve(const {})?.height, 50);
+      // Checkpoint B: the checkout CTA is the Stitch gold-gradient pill.
+      expect(find.byType(StitchPrimaryCta), findsOneWidget);
+      final cta =
+          tester.widget<StitchPrimaryCta>(find.byType(StitchPrimaryCta));
+      expect(cta.label, isNotEmpty);
 
       // Guard: onPressed disabled when no address? In this harness we have address, so should be enabled initially (before creating).
       // Now test guard after clearing address.

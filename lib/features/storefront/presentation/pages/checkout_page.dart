@@ -5,11 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/components/safe_bottom_bar.dart';
 import '../../../../shared/components/step_indicator.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/analytics_service.dart';
-import '../../../../shared/theme/app_theme.dart';
 import '../../../addresses/addresses.dart';
 import '../../domain/repositories/auth_session_port.dart';
 import '../../domain/repositories/checkout_repository.dart';
@@ -103,15 +103,6 @@ class CheckoutPage extends StatelessWidget {
         // here rather than at the server, so the customer sees the reason
         // and can fix it in place.
         final needsPhone = s.selectedAddress?.hasPhone == false;
-        // Shared CTA contract: 50px minimum inside the auto-height bar.
-        final ctaStyle = FilledButton.styleFrom(
-          backgroundColor: scheme.secondary,
-          foregroundColor: scheme.onSecondary,
-          minimumSize: const Size.fromHeight(50),
-          shape: const RoundedRectangleBorder(
-              borderRadius: AppTheme.controlRadius),
-          textStyle: Theme.of(context).textTheme.labelLarge,
-        );
         final resumingPayment =
             s.status == CheckoutStatus.placing && s.hasPendingOrder;
         return Scaffold(
@@ -216,28 +207,14 @@ class CheckoutPage extends StatelessWidget {
             child: resumingPayment
                 // T12B: never create a second pending order when the first
                 // one is still payable. Resume the existing order instead.
-                ? FilledButton(
+                ? StitchPrimaryCta(
                     key: const ValueKey('checkout-complete-payment'),
-                    style: ctaStyle,
+                    label: l10n.completePayment,
                     onPressed: () => _openPayment(context, s),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            l10n.completePayment,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            softWrap: false,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Icon(context.directionalForwardIcon, size: 18),
-                      ],
-                    ),
                   )
-                : FilledButton(
-                    style: ctaStyle,
+                : StitchPrimaryCta(
+                    label: l10n.proceedToPayment,
+                    loading: isCreating,
                     onPressed: s.hasAddress && !needsPhone && !isCreating
                         ? () {
                             final cart = context.read<CartCubit>().state;
@@ -246,35 +223,6 @@ class CheckoutPage extends StatelessWidget {
                                 .createPendingOrder(cartItems: cart.items);
                           }
                         : null,
-                    child: isCreating
-                        ? SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: scheme.onSecondary),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              // Flexible + ellipsis: at large text scales
-                              // (1.4×) the label shrinks instead of
-                              // overflowing the CTA row; unchanged at the
-                              // default scale.
-                              Flexible(
-                                child: Text(
-                                  l10n.proceedToPayment,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  softWrap: false,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              // Extension flips under RTL; the previous raw
-                              // IconData(0xe5cc) literal pointed backwards
-                              // in Arabic layouts.
-                              Icon(context.directionalForwardIcon, size: 18),
-                            ],
-                          ),
                   ),
           ),
         );
