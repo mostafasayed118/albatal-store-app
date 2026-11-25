@@ -58,7 +58,7 @@ For a real backend run, create a gitignored local config from
 |---|---|---|
 | Unit + widget tests | **2,352 passed** | `docs/internal/PHASE8_REPORT.md` |
 | Line coverage | **98.6583%** (LH 14,559 / LF 14,757; gate 98.6%) | `docs/internal/PHASE8_REPORT.md` |
-| ARB parity | **en 632 / ar 632** | Phase 8 verification in `PHASE8_REPORT.md` |
+| ARB parity | **en 642 / ar 642** (message keys, `@` metadata excluded) | measured from `l10n/app_en.arb` and `l10n/app_ar.arb` this run |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
 | Golden cases / baselines | **4 cases / 4 Linux baselines** (Home only; 8 screens' goldens deleted per owner option B) | Phase 2 report (measured from `test/goldens/screen_goldens_test.dart`) |
 | Admin `setState` data logic | **25 → 2 call sites** | `docs/internal/PHASE6_REPORT.md` |

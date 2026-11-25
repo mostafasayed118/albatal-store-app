@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/entities/product.dart';
 import 'core/entities/profile.dart';
 import 'features/addresses/domain/repositories/address_repository.dart';
 import 'features/addresses/presentation/cubit/addresses_cubit.dart';
@@ -100,6 +101,25 @@ final class _AlBatalAppState extends State<AlBatalApp> {
         if (cached != null) return cached;
         final result = await catalog.fetchProductById(id);
         return result.when(success: (product) => product, failure: (_) => null);
+      },
+      // Pagination-safe hydration: one query for every id that is not in
+      // the synchronous index, instead of one query per cart line.
+      productBatchLookup: (ids) async {
+        final unique = <String>{...ids}.toList();
+        if (unique.isEmpty) return const <Product>[];
+        final catalog = getIt<CatalogRepository>();
+        // Type-test the capability: calling the name on CatalogRepository
+        // binds the extension and never reaches the paginated repository.
+        final paging = catalog is CatalogPagingRepository
+            ? catalog as CatalogPagingRepository
+            : null;
+        final result = paging != null
+            ? await paging.fetchProductsByIds(unique)
+            : await catalog.fetchProductsByIds(unique);
+        return result.when(
+          success: (products) => products,
+          failure: (_) => const <Product>[],
+        );
       },
       // B2B (078): negotiated prices ride on live fetches; the cart
       // re-attaches them for wholesale sessions (restore + tier mirror).
@@ -338,6 +358,9 @@ final class _AlBatalAppState extends State<AlBatalApp> {
     _catalogCubit.close();
     _ordersCubit.close();
     _addressesCubit.close();
+    // Both are created in initState and owned by this widget.
+    _cartCubit.close();
+    _wishlistCubit.close();
     _authCubit.close();
     super.dispose();
   }

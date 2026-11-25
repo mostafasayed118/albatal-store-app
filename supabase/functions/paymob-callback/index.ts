@@ -39,7 +39,10 @@ import {
   verifyHmac,
 } from "./hmac.ts";
 import { corsHeadersFor, jsonHeadersFor } from "../_shared/cors.ts";
-import { clientIp, enforceRateLimit } from "../_shared/rate_limit.ts";
+import {
+  enforceRateLimit,
+  serverIdentity,
+} from "../_shared/rate_limit.ts";
 import { requireSecret } from "../_shared/secrets.ts";
 
 Deno.serve(async (req) => {
@@ -69,18 +72,26 @@ Deno.serve(async (req) => {
     );
 
     // Rate limit (audit 2026-09-13, verifier must-fix #2): 60 webhook
-    // hits per caller IP per hour, enforced BEFORE the body parse +
-    // HMAC-SHA512 work so an invalid-signature flood cannot burn
-    // function quota. Fail-open by contract so a rate-limiter outage
-    // never blocks payments.
+    // hits per hour, enforced BEFORE the body parse + HMAC-SHA512 work
+    // so an invalid-signature flood cannot burn function quota.
+    //
+    // Identity is server-owned, never a forwarded header: the gateway's
+    // header handling is NOT ESTABLISHED, so `x-forwarded-for` is
+    // attacker-chosen. No verified user id or verified HMAC exists yet,
+    // so this is a single endpoint bucket, not a per-caller bucket.
+    // HMAC verification is deliberately left after the throttle: it is
+    // the expensive step, and the throttle identity is now trustworthy.
+    // Webhook-only fail-open keeps limiter outages from dropping
+    // legitimate payment callbacks; HMAC remains the authoritative guard.
     const rateLimited = await enforceRateLimit(
       req,
       (fn, args) => supabase.rpc(fn, args),
       {
-        id: clientIp(req),
-        kind: "cb:ip",
+        id: serverIdentity("paymob-callback"),
+        kind: "cb:endpoint",
         limit: 60,
         windowSeconds: 3600,
+        failOpenOnRpcError: true,
       },
     );
     if (rateLimited) return rateLimited;

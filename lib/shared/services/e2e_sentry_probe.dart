@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
@@ -41,8 +43,7 @@ void fireE2ESentryProbe() {
 
   Log.i('[E2E-PROBE] firing controlled sentry event',
       category: LogCategory.app);
-  // ignore: discarded_futures
-  Sentry.captureException(
+  unawaited(Sentry.captureException(
     Exception('[E2E-PROBE] controlled sentry event'),
     stackTrace: StackTrace.current,
     withScope: (scope) {
@@ -52,5 +53,5 @@ void fireE2ESentryProbe() {
     Log.i('[E2E-PROBE] event submitted id=$id', category: LogCategory.app);
   }).catchError((Object error) {
     Log.e('[E2E-PROBE] submission failed', error: error);
-  });
+  }));
 }

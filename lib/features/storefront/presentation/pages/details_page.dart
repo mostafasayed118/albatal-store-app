@@ -22,7 +22,7 @@ import '../../../../shared/services/product_share_service.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/services/whatsapp_share_service.dart';
 import '../../../../shared/theme/app_theme.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/auth.dart';
 import '../../domain/repositories/catalog_repository.dart';
 import '../../domain/repositories/recently_viewed_store.dart';
 import '../../domain/repositories/reviews_repository.dart';

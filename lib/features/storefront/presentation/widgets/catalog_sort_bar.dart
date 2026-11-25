@@ -39,7 +39,7 @@ class CatalogSortBar extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   key: const ValueKey('catalogFilterPill'),
-                  onPressed: onFilterTap ?? () {},
+                  onPressed: onFilterTap,
                   icon: const Icon(Icons.tune, size: 18),
                   label: Text(
                     '${l.filter} ($activeFilterCount)',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/components/app_card.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../domain/entities/product_review.dart';
@@ -61,65 +62,70 @@ final class ReviewsPage extends StatelessWidget {
           },
         ),
       ),
-      body: ListView(
+      body: ListView.builder(
         padding: const EdgeInsetsDirectional.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsetsDirectional.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        average.toStringAsFixed(1),
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List.generate(
-                          5,
-                          (i) => Icon(
-                            i < filledStars ? Icons.star : Icons.star_border,
-                            size: 16,
-                            color: scheme.secondary,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '$count',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
+        // 0 = rating summary, 1 = gap, 2.. = one tile per review.
+        itemCount: reviews.length + 2,
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return AppCard(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        for (var i = 0; i < 5; i++)
-                          _RatingBar(
-                            stars: 5 - i,
-                            count: distribution[i],
-                            fraction:
-                                maxCount == 0 ? 0 : distribution[i] / maxCount,
+                        Text(
+                          average.toStringAsFixed(1),
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: List.generate(
+                            5,
+                            (i) => Icon(
+                              i < filledStars ? Icons.star : Icons.star_border,
+                              size: 16,
+                              color: scheme.secondary,
+                            ),
                           ),
+                        ),
+                        Text(
+                          '$count',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < 5; i++)
+                            _RatingBar(
+                              stars: 5 - i,
+                              count: distribution[i],
+                              fraction: maxCount == 0
+                                  ? 0
+                                  : distribution[i] / maxCount,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (final review in reviews)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(bottom: 12),
-              child: ReviewTile(review: review),
-            ),
-        ],
+            );
+          }
+          if (index == 1) return const SizedBox(height: 16);
+          final review = reviews[index - 2];
+          return Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: 12),
+            child: ReviewTile(review: review),
+          );
+        },
       ),
     );
   }

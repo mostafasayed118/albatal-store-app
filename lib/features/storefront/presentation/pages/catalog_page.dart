@@ -251,7 +251,7 @@ class _CatalogPageState extends State<CatalogPage> {
                       child: _CatalogPageFooter(
                         isLoading: state.isLoadingMore,
                         hasError: state.loadMoreError,
-                        onRetry: catalog.loadMore,
+                        onRetry: catalog.retryLoadMore,
                       ),
                     ),
                 ],

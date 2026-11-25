@@ -55,6 +55,7 @@ class _PagedCatalog
   );
   Result<CatalogFacets>? facetsResult;
   int facetsCalls = 0;
+  int categoryCalls = 0;
 
   @override
   Future<Result<CatalogFacets>> fetchCatalogFacets({
@@ -89,8 +90,10 @@ class _PagedCatalog
   }
 
   @override
-  Future<Result<List<String>>> fetchCategories() async =>
-      const Success(['All', 'Silk']);
+  Future<Result<List<String>>> fetchCategories() async {
+    categoryCalls++;
+    return const Success(['All', 'Silk']);
+  }
 
   @override
   Future<Result<Product>> fetchProductById(String id) async => failProductById
@@ -289,7 +292,10 @@ void main() {
     expect(cubit.state.loadMoreError, isTrue);
     expect(cubit.state.hasMore, isTrue);
 
-    await cubit.loadMore();
+    // Old behaviour: a second loadMore() retried the failed page.
+    // New behaviour: scroll-driven loadMore() is gated on loadMoreError;
+    // the explicit footer retry is retryLoadMore().
+    await cubit.retryLoadMore();
     expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
     expect(cubit.state.loadMoreError, isFalse);
     await cubit.close();
@@ -463,5 +469,83 @@ void main() {
       (result as Success<List<Product>>).value.map((p) => p.id),
       ['p1'],
     );
+  });
+
+  test('repeated loadMore after a failure issues no further page requests',
+      () async {
+    final p1 = _product('p1');
+    final repo = _PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      const Failure(AppError('offline', code: 'load_failed')),
+      Success(_page([_product('p2')])),
+    ]);
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    await cubit.loadMore();
+    expect(cubit.state.loadMoreError, isTrue);
+    final callsAfterFailure = repo.calls.length;
+
+    // Simulates repeated scroll notifications in the prefetch zone.
+    await cubit.loadMore();
+    await cubit.loadMore();
+    await cubit.loadMore();
+    expect(repo.calls.length, callsAfterFailure);
+
+    // The footer's explicit retry is the only path that reissues the fetch.
+    await cubit.retryLoadMore();
+    expect(repo.calls.length, callsAfterFailure + 1);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    expect(cubit.state.loadMoreError, isFalse);
+    await cubit.close();
+  });
+
+  test('categories are fetched once; a failed read is not cached', () async {
+    final repo = _PagedCatalog([
+      Success(_page([_product('p1')])),
+      Success(_page([_product('p2')])),
+    ]);
+    final cubit = CatalogCubit(repo);
+
+    await cubit.load();
+    expect(repo.categoryCalls, 1);
+
+    cubit.applyFilters(const CatalogFilters(category: 'Silk'));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(repo.categoryCalls, 1);
+    expect(cubit.state.categories, const ['All', 'Silk']);
+
+    await cubit.refreshCategories();
+    expect(repo.categoryCalls, 2);
+    await cubit.close();
+  });
+
+  test('appending a page keeps visible sorted and the id memo correct',
+      () async {
+    final p1 = _product('p1');
+    final p2 = _product('p2');
+    final repo = _PagedCatalog([
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(_page([p2])),
+    ]);
+    final cubit = CatalogCubit(repo);
+
+    // Apply the sort first so the first page is still p1.
+    cubit.applyFilters(const CatalogFilters(sort: CatalogSort.name));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(cubit.state.visible.map((p) => p.id), ['p1']);
+    // Prime the id memo on the pre-append state so the append path must
+    // extend it rather than build it fresh.
+    expect(cubit.state.findProductById('p1')?.id, 'p1');
+
+    await cubit.loadMore();
+
+    // A stale memo would still show only p1 after the append.
+    expect(cubit.state.visible.map((p) => p.id), ['p1', 'p2']);
+    expect(cubit.state.findProductById('p2')?.id, 'p2');
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    await cubit.close();
   });
 }

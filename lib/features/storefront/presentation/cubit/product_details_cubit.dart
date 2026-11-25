@@ -167,29 +167,66 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
       // Retain the legacy full-catalog fallback, but only accept the requested id.
       final result = await _catalogRepository.fetchProducts();
       if (isClosed || generation != _generation) return;
-      result.when(
-        success: (allProducts) {
+      await result.when<Future<void>>(
+        success: (allProducts) async {
           final matches = allProducts.where((x) => x.id == id);
-          final product = matches.isEmpty ? null : matches.first;
+          Product? product = matches.isEmpty ? null : matches.first;
           if (product == null) {
-            emit(DetailsState(
-                status: DetailsStatus.notFound, isOffline: offline));
+            // The legacy snapshot may predate pagination and hold only the
+            // first page. Resolve the deep-linked id directly before giving
+            // up: one bounded batch of one, never a full catalog re-fetch.
+            // Type-test the capability interface: calling the name on the
+            // plain CatalogRepository type binds the extension statically
+            // and would never reach the concrete paginated repository.
+            final paging = _catalogRepository is CatalogPagingRepository
+                ? _catalogRepository as CatalogPagingRepository
+                : null;
+            final byId = paging != null
+                ? await paging.fetchProductsByIds([id])
+                : await _catalogRepository.fetchProductsByIds([id]);
+            if (isClosed || generation != _generation) return;
+            product = byId.when(
+              success: (items) => items.isEmpty ? null : items.first,
+              failure: (_) => null,
+            );
+            if (product == null) {
+              emit(DetailsState(
+                  status: DetailsStatus.notFound, isOffline: offline));
+              return;
+            }
+            final Product target = product;
+            var related = <Product>[];
+            try {
+              final relatedResult = await _catalogRepository.fetchRelated(
+                target.category,
+                excludeId: target.id,
+              );
+              if (isClosed || generation != _generation) return;
+              related = relatedResult.when(
+                success: (items) => items,
+                failure: (_) => <Product>[],
+              );
+            } catch (e) {
+              if (isClosed || generation != _generation) return;
+              Log.w('Product details related fetch failed.', error: e);
+              related = <Product>[];
+            }
+            if (isClosed || generation != _generation) return;
+            emit(_readyState(target, related, offline: offline));
+            unawaited(_attachWholesalePrice(target, viewerTier, generation));
             return;
           }
+          final Product target = product;
           final related = allProducts
-              .where(
-                  (x) => x.category == product.category && x.id != product.id)
+              .where((x) => x.category == target.category && x.id != target.id)
               .toList();
-          emit(_readyState(product, related, offline: offline));
-          unawaited(_attachWholesalePrice(product, viewerTier, generation));
+          emit(_readyState(target, related, offline: offline));
+          unawaited(_attachWholesalePrice(target, viewerTier, generation));
         },
         // No raw-message payload: the page renders the localized
         // FeedbackView(error) from the status alone (audit 2026-09-21 -
         // the field was write-only English diagnosis).
-        // No raw-message payload: the page renders the localized
-        // FeedbackView(error) from the status alone (audit 2026-09-21 -
-        // the old field was write-only English diagnosis).
-        failure: (_) => emit(DetailsState(
+        failure: (_) async => emit(DetailsState(
           status: DetailsStatus.error,
           isOffline: offline,
         )),

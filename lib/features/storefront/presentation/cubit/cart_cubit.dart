@@ -63,6 +63,7 @@ final class CartState extends Equatable {
 final class CartCubit extends Cubit<CartState> {
   CartCubit(this._repository,
       {ProductLookup? productLookup,
+      this.productBatchLookup,
       this.wholesalePrices,
       AnalyticsService? analytics})
       : _productLookup = productLookup,
@@ -116,6 +117,11 @@ final class CartCubit extends Cubit<CartState> {
   /// isn't available yet (e.g. tests); restore then loads items as-is.
   final ProductLookup? _productLookup;
 
+  /// Optional one-shot resolver for every persisted cart id. Supplied by the
+  /// composition root so lines outside the cached catalog page do not each
+  /// trigger their own request.
+  final ProductBatchLookup? productBatchLookup;
+
   /// Reload persisted items.
   ///
   /// By default this is a startup fill: if the user already acted
@@ -127,7 +133,16 @@ final class CartCubit extends Cubit<CartState> {
   Future<void> restore({bool force = false}) async {
     final hadItems = state.items.isNotEmpty;
     emit(state.copyWith(status: CartStatus.loading));
-    final result = await _repository.readCart(_productLookup ?? (_) => null);
+    final lookup = _productLookup ?? (_) => null;
+    // Type-test the capability: an extension would bind statically and
+    // never reach the concrete batch implementation.
+    final batch = _repository is CartBatchHydration
+        ? _repository as CartBatchHydration
+        : null;
+    final result = batch != null
+        ? await batch.readCartBatched(lookup,
+            productsForIds: productBatchLookup)
+        : await _repository.readCart(lookup);
     switch (result) {
       case Success(:final value):
         if (force || !hadItems) {
