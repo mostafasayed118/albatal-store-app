@@ -250,7 +250,7 @@ class FakeOrdersRepository implements OrdersRepository {
   FakeOrdersRepository({List<Order>? orders})
       : _orders = orders ?? seededOrders;
 
-  /// Deterministic shipped + cancellable orders used by flows and goldens.
+  /// Deterministic shipped + cancellable orders used by integration flows.
   static List<Order> get seededOrders => [
         Order(
           id: 'ORD-PENDING',

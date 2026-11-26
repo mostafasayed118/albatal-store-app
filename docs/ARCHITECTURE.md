@@ -98,7 +98,7 @@ so no flow opens a socket.
 
 ## Test seams
 
-- Unit/widget: `flutter test` (goldens skipped by `dart_test.yaml`).
+- Unit/widget: `flutter test` (pixel goldens removed by owner decision).
 - Flows: `flutter test integration_test -d <device>` with the fake root above.
 - Architecture guardrail: `test/architecture/presentation_pages_no_data_test.dart`.
 - SQL proof: owner-run scripts under `supabase/tests/` (never run by the agent).

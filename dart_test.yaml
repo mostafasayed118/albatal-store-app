@@ -1,11 +1,7 @@
-# Golden PNGs are generated on Linux CI (.github/workflows/goldens.yml), never
-# on Windows. Declare the tag and skip it by default so a plain `flutter test`
-# never fails on platform-sensitive pixel differences. Run goldens explicitly
-# with: flutter test --tags golden --run-skipped
+# Golden tests and the Goldens workflow were removed by owner decision
+# (2026-11-19); only the screenshot tag remains, for portfolio captures.
 tags:
-  golden:
-    skip: "Golden baselines are Linux-generated; use --tags golden --run-skipped"
   # Portfolio display screenshots are captured on Windows, not golden truth.
-  # Distinct tag keeps them out of the Goldens CI verify job and plain tests.
+  # A distinct tag keeps them out of plain tests.
   screenshot:
     skip: "Display screenshots only; regenerate with --tags screenshot --run-skipped --update-goldens"

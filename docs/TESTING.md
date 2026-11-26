@@ -3,8 +3,9 @@
 This document is the source of truth for **how tests are run and what the
 numbers mean**. Every claim here is reproducible with the commands shown.
 The quality gates themselves live in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml);
-the golden pipeline in [`.github/workflows/goldens.yml`](../.github/workflows/goldens.yml);
 the scheduled flows in [`.github/workflows/integration.yml`](../.github/workflows/integration.yml).
+Golden/pixel tests were removed by owner decision (2026-11-19); visual checks
+are Android-emulator screenshots in `docs/internal/phase2_screenshots/`.
 
 ## Test pyramid
 
@@ -12,29 +13,17 @@ the scheduled flows in [`.github/workflows/integration.yml`](../.github/workflow
 |---|---|---|---|
 | Unit | `test/features/**`, `test/core/**` | Cubit branches, mappers, pricing/RPC contracts, security scrubbing | `flutter test` |
 | Widget | `test/features/**`, `test/shared/**` | Screen composition, a11y, RTL, text-scaler 2.0, responsive | `flutter test` |
-| Golden | `test/goldens/screen_goldens_test.dart` | Pixel-level screen snapshots, light/dark × en/ar | `flutter test --tags golden` |
 | Flow (E2E) | `integration_test/*_flow.dart` | Five happy paths through the **real app + real cubits + real router** | `flutter test integration_test -d <device>` |
 | SQL proof | `supabase/migrations/*.sql`, `scripts/diag_*.sql` | Schema/RLS behavior — **owner-run only** (never executed by the agent) | Supabase SQL editor (owner) |
-
-A plain `flutter test` intentionally **skips goldens**: `dart_test.yaml`
-registers the `golden` tag with `skip`, so the whole file is skipped (exit 0).
-Pass `--tags golden --run-skipped` to opt in. Golden PNGs are
-platform-sensitive and are generated on Linux CI, not on a Windows host.
 
 ## Running each layer
 
 ```bash
-# Unit + widget ( goldens excluded by dart_test.yaml )
+# Unit + widget
 flutter test
 
 # Unit + widget with coverage
 flutter test --coverage
-
-# Golden tests ( will fail until baselines exist )
-flutter test --tags golden --run-skipped
-
-# Golden tests, regenerate baselines ( run on Linux CI, not Windows )
-flutter test --tags golden --run-skipped --update-goldens
 
 # End-to-end flows on a connected device / desktop target
 flutter test integration_test -d <device>
@@ -67,22 +56,15 @@ analytics sink, payment gateway, push registration and share services are
 swapped for in-process fakes. **No flow opens a socket** and no flow touches
 Supabase, staging, or production.
 
-## Golden inventory
+## Visual verification (no pixel goldens)
 
-One screen (Home) × two locales (en LTR, ar RTL) × two themes (light, dark) at
-390×844. Per the owner's 2026-11-18 option-B ruling, the other eight screens'
-goldens were deleted and those screens are verified on the Android emulator;
-pixel-regression protection for them is gone by decision.
-
-Goldens are generated on Linux CI only. The 4 remaining Linux baselines are
-committed under `test/goldens/` (Home only; source: Phase 2 report measured
-from `test/goldens/screen_goldens_test.dart`). No Windows-rendered golden is
-committed. The `verify` job runs `flutter test --tags golden --run-skipped`
-and previously passed 36 tests on GitHub (commit `ee9f1be`); the new expected
-count is 4 tests, which has NOT been run on CI. Display screenshots under
-`docs/media/` are a separate `screenshot`-tagged suite and are never run by
-the Golden CI job.
-No custom comparator is used — `matchesGoldenFile` compares pixels exactly.
+Owner decision 2026-11-19: all golden tests, including Home, were removed; no
+baselines are regenerated. Pixel comparison proved unreliable because the
+hosted runner image drifts on unpinned `ubuntu-latest` (Ubuntu 26.04.1 →
+26.04.2 produced a 0.15% / 480 px diff on two Home goldens). Visual checks now
+come from Android-emulator screenshots in `docs/internal/phase2_screenshots/`.
+Display screenshots under `docs/media/` remain a separate `screenshot`-tagged
+suite; they are portfolio assets, not test baselines.
 
 ## Coverage
 
