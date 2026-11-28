@@ -779,6 +779,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get expressDeliveryBody => 'Delivered within 24–48 hours';
 
   @override
+  String get authenticComoLoom => 'Authentic Como Loom';
+
+  @override
+  String get gradeAAA => 'Grade AAA';
+
+  @override
+  String get loomAuthenticityTitle => 'Loom Authenticity Guarantee';
+
+  @override
+  String get loomAuthenticityBody =>
+      'Every metre is woven on an authenticated loom and inspected before dispatch.';
+
+  @override
   String get description => 'Description';
 
   @override

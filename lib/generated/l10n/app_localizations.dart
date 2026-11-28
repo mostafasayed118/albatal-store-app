@@ -1484,6 +1484,30 @@ abstract class AppLocalizations {
   /// **'Delivered within 24–48 hours'**
   String get expressDeliveryBody;
 
+  /// No description provided for @authenticComoLoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentic Como Loom'**
+  String get authenticComoLoom;
+
+  /// No description provided for @gradeAAA.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade AAA'**
+  String get gradeAAA;
+
+  /// No description provided for @loomAuthenticityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loom Authenticity Guarantee'**
+  String get loomAuthenticityTitle;
+
+  /// No description provided for @loomAuthenticityBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every metre is woven on an authenticated loom and inspected before dispatch.'**
+  String get loomAuthenticityBody;
+
   /// No description provided for @description.
   ///
   /// In en, this message translates to:

@@ -785,6 +785,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get expressDeliveryBody => 'يتم التوصيل خلال 24-48 ساعة';
 
   @override
+  String get authenticComoLoom => 'نسيج كومو الأصلي';
+
+  @override
+  String get gradeAAA => 'درجة AAA';
+
+  @override
+  String get loomAuthenticityTitle => 'ضمان أصالة النسيج';
+
+  @override
+  String get loomAuthenticityBody =>
+      'كل متر يُنسج على نول معتمد ويُفحص قبل الشحن.';
+
+  @override
   String get description => 'الوصف';
 
   @override

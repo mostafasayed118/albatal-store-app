@@ -18,6 +18,12 @@ class _FakePlatformController extends PlatformWebViewController {
   JavaScriptMode? javaScriptMode;
   PlatformNavigationDelegate? navigationDelegate;
   LoadRequestParams? loaded;
+  int reloadCount = 0;
+
+  @override
+  Future<void> reload() async {
+    reloadCount++;
+  }
 
   @override
   Future<void> setJavaScriptMode(JavaScriptMode mode) async {
@@ -223,6 +229,18 @@ void main() {
 
       expect(find.byType(CheckoutBody), findsNothing);
       expect(find.text('home'), findsOneWidget);
+    });
+
+    testWidgets('the refresh button reloads when a controller exists',
+        (tester) async {
+      await tester.pumpWidget(_harness(_router()));
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pump();
+
+      expect(platform.controller.reloadCount, 1);
+      expect(tester.takeException(), isNull);
     });
   });
 }
