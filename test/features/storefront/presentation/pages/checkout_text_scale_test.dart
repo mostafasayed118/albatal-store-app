@@ -124,9 +124,9 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Stepper still shows all three stages at scale.
-    expect(find.text('Shipping Address'), findsWidgets);
+    expect(find.text('Address'), findsWidgets);
     expect(find.text('Payment'), findsOneWidget);
-    expect(find.text('Review Order'), findsWidgets);
+    expect(find.text('Summary'), findsWidgets);
   });
 
   testWidgets(

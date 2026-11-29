@@ -464,6 +464,18 @@ abstract class AppLocalizations {
   /// **'Shipping Address'**
   String get shippingAddress;
 
+  /// No description provided for @checkoutStepAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get checkoutStepAddress;
+
+  /// No description provided for @checkoutStepSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get checkoutStepSummary;
+
   /// No description provided for @paymentMethod.
   ///
   /// In en, this message translates to:

@@ -198,6 +198,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shippingAddress => 'Shipping Address';
 
   @override
+  String get checkoutStepAddress => 'Address';
+
+  @override
+  String get checkoutStepSummary => 'Summary';
+
+  @override
   String get paymentMethod => 'Payment Method';
 
   @override

@@ -61,6 +61,8 @@
   "cartEmptyTitle": "سلتك تنتظر شيئاً رائعاً.",
   "checkout": "الدفع",
   "shippingAddress": "عنوان الشحن",
+  "checkoutStepAddress": "العنوان",
+  "checkoutStepSummary": "الملخص",
   "paymentMethod": "طريقة الدفع",
   "payment": "الدفع",
   "addNewAddress": "إضافة عنوان جديد",

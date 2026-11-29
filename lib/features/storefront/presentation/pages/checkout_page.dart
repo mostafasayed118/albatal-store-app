@@ -113,9 +113,9 @@ class CheckoutPage extends StatelessWidget {
                 final left = <Widget>[
                   StepIndicator(
                     steps: [
-                      l10n.shippingAddress,
+                      l10n.checkoutStepAddress,
                       l10n.payment,
-                      l10n.reviewOrder
+                      l10n.checkoutStepSummary,
                     ],
                     currentStep: s.hasAddress ? 1 : 0,
                     scheme: scheme,

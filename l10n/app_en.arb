@@ -61,6 +61,8 @@
   "cartEmptyTitle": "Your cart is waiting for something exquisite.",
   "checkout": "Checkout",
   "shippingAddress": "Shipping Address",
+  "checkoutStepAddress": "Address",
+  "checkoutStepSummary": "Summary",
   "paymentMethod": "Payment Method",
   "payment": "Payment",
   "addNewAddress": "Add New Address",

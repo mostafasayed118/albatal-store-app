@@ -199,6 +199,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shippingAddress => 'عنوان الشحن';
 
   @override
+  String get checkoutStepAddress => 'العنوان';
+
+  @override
+  String get checkoutStepSummary => 'الملخص';
+
+  @override
   String get paymentMethod => 'طريقة الدفع';
 
   @override
