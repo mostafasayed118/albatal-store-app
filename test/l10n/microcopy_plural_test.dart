@@ -116,4 +116,15 @@ void main() {
       expect(arResults, isNotEmpty);
     });
   });
+
+  group('cart promo copy', () {
+    testWidgets('AR and EN expose the promo code label', (tester) async {
+      final en =
+          await _render(tester, const Locale('en'), (l) => l.promoCodeLabel);
+      final ar =
+          await _render(tester, const Locale('ar'), (l) => l.promoCodeLabel);
+      expect(en, 'Promo code');
+      expect(ar, 'كود الخصم');
+    });
+  });
 }

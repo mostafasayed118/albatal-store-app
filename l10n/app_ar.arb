@@ -209,6 +209,7 @@
   "recentlyViewed": "المنتجات المشاهدة مؤخرًا",
   "searchSuggestions": "اقتراحات",
   "clearRecent": "مسح",
+  "promoCodeLabel": "كود الخصم",
   "couponFieldLabel": "كود الخصم",
   "couponApply": "تطبيق",
   "couponApplied": "تم تطبيق الكود — يثبت الخادم قيمة الخصم عند تأكيد الطلب.",

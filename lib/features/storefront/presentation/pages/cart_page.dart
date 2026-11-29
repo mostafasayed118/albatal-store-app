@@ -9,6 +9,7 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_item_tile.dart';
+import '../widgets/cart_promo_field.dart';
 import '../widgets/cart_summary.dart';
 
 class CartPage extends StatelessWidget {
@@ -18,7 +19,7 @@ class CartPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l.myCart)),
+      appBar: const _CartAppBar(),
       body: BlocBuilder<CartCubit, CartState>(
         // Identity on the items list: the cubit always assigns a fresh
         // list on item changes, so same-instance emits (premium-flag
@@ -69,6 +70,8 @@ class CartPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 16),
+                  const CartPromoField(),
+                  const SizedBox(height: 16),
                   CartSummary(s),
                   const SizedBox(height: 16),
                   StitchPrimaryCta(
@@ -80,6 +83,47 @@ class CartPage extends StatelessWidget {
             },
           );
         },
+      ),
+    );
+  }
+}
+
+/// App bar with the live item count and the clear-all control. A wrapper is
+/// needed because [BlocBuilder] itself is not a [PreferredSizeWidget].
+final class _CartAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const _CartAppBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return BlocBuilder<CartCubit, CartState>(
+      buildWhen: (previous, current) =>
+          !identical(previous.items, current.items),
+      builder: (context, s) => AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(l.myCart),
+            if (s.items.isNotEmpty)
+              Text(
+                l.itemsInCart(s.count),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
+        actions: [
+          if (s.items.isNotEmpty)
+            IconButton(
+              key: const ValueKey('cartClear'),
+              tooltip: l.clearAll,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => context.read<CartCubit>().clear(),
+            ),
+        ],
       ),
     );
   }

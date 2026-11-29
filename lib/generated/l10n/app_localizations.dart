@@ -1112,6 +1112,12 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get clearRecent;
 
+  /// No description provided for @promoCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promo code'**
+  String get promoCodeLabel;
+
   /// No description provided for @couponFieldLabel.
   ///
   /// In en, this message translates to:

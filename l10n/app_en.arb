@@ -224,6 +224,7 @@
   "recentlyViewed": "Recently viewed",
   "searchSuggestions": "Suggestions",
   "clearRecent": "Clear",
+  "promoCodeLabel": "Promo code",
   "couponFieldLabel": "Coupon code",
   "couponApply": "Apply",
   "couponApplied": "Coupon applied — the discount is confirmed by the server when you place the order.",

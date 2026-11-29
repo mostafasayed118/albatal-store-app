@@ -551,6 +551,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearRecent => 'Clear';
 
   @override
+  String get promoCodeLabel => 'Promo code';
+
+  @override
   String get couponFieldLabel => 'Coupon code';
 
   @override

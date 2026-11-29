@@ -557,6 +557,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clearRecent => 'مسح';
 
   @override
+  String get promoCodeLabel => 'كود الخصم';
+
+  @override
   String get couponFieldLabel => 'كود الخصم';
 
   @override
