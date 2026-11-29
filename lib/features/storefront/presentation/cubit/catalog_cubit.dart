@@ -37,7 +37,9 @@ final class CatalogCubit extends Cubit<CatalogState> {
     this.gate,
     CatalogPagingRepository? paging,
     CatalogFacetsRepository? facets,
-  })  : _now = now ?? DateTime.now,
+    int? pageSize,
+  })  : _pageSize = pageSize ?? CatalogCubit.pageSize,
+        _now = now ?? DateTime.now,
         _paging = paging ??
             (_repository is CatalogPagingRepository
                 ? _repository as CatalogPagingRepository
@@ -56,6 +58,15 @@ final class CatalogCubit extends Cubit<CatalogState> {
   }
 
   final CatalogRepository _repository;
+
+  /// Instance page size. Defaults to the legacy 24 for HomePage; the catalog
+  /// screen switches it to 12 through [setPageSize].
+  int _pageSize;
+  int get pageSizeInUse => _pageSize;
+
+  /// Keyset pages already fetched, keyed by zero-based page index. Page jumps
+  /// reuse these instead of refetching earlier pages.
+  final Map<int, List<Product>> _pages = {};
 
   /// Keyset capability. Null for legacy fakes; the cubit then uses the
   /// [CatalogPaging] extension (first page via `fetchProducts`).
@@ -166,8 +177,66 @@ final class CatalogCubit extends Cubit<CatalogState> {
     return _repository.fetchSearchSuggestions(query);
   }
 
+  /// Switch the page size (the catalog screen uses 12, HomePage keeps 24)
+  /// and reload the first page for the new size.
+  void setPageSize(int size) {
+    if (size <= 0 || size == _pageSize) return;
+    _pageSize = size;
+    _pages.clear();
+    unawaited(loadFirstPage());
+  }
+
+  /// Load a zero-based page. Keyset paging has no random access, so earlier
+  /// pages are walked with the cursor and cached; the requested page becomes
+  /// the visible [CatalogState.allProducts].
+  Future<void> loadPage(int target) async {
+    if (isClosed || state.status != CatalogStatus.ready) return;
+    final total = state.totalPages;
+    final page =
+        target < 0 ? 0 : (total > 0 && target >= total ? total - 1 : target);
+    final cached = _pages[page];
+    if (cached != null) {
+      emit(state.copyWith(allProducts: cached, pageIndex: page));
+      return;
+    }
+    final generation = _loadGeneration;
+    emit(state.copyWith(isLoadingMore: true, loadMoreError: false));
+    final loaded = <List<Product>>[];
+    CatalogCursor? cursor;
+    for (var i = 0; i <= page; i++) {
+      final result = await _fetchPage(
+        filters: state.filters,
+        cursor: cursor,
+        limit: _pageSize,
+      );
+      if (isClosed || generation != _loadGeneration) return;
+      final ok = result.when(
+        success: (p) {
+          loaded.add(p.products);
+          cursor = p.nextCursor;
+          return true;
+        },
+        failure: (_) => false,
+      );
+      if (!ok) {
+        emit(state.copyWith(isLoadingMore: false, loadMoreError: true));
+        return;
+      }
+    }
+    for (var i = 0; i < loaded.length; i++) {
+      _pages[i] = loaded[i];
+    }
+    emit(state.copyWith(
+      allProducts: loaded.last,
+      pageIndex: page,
+      isLoadingMore: false,
+      loadMoreError: false,
+    ));
+  }
+
   Future<void> loadFirstPage({bool startFlash = false}) async {
     final generation = ++_loadGeneration;
+    _pages.clear();
     // Offline truth is sampled once per load (Task #8): an offline load
     // that succeeds comes from the persistent cache; an offline failure
     // is "cold cache while offline", not a real server error.
@@ -184,7 +253,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     late final Result<List<String>> categoryResult;
     final cachedCategories = _categoriesCache;
     await Future.wait([
-      _fetchPage(filters: state.filters, limit: pageSize)
+      _fetchPage(filters: state.filters, limit: _pageSize)
           .then((r) => pageResult = r),
       cachedCategories != null
           ? Future<Result<List<String>>>.value(Success(cachedCategories))
@@ -206,6 +275,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
         emit(state.copyWith(
           status: CatalogStatus.ready,
           allProducts: page.products,
+          pageIndex: 0,
           categories: cats,
           isOffline: offline,
           isTruncated: false,
@@ -254,7 +324,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final result = await _fetchPage(
       filters: state.filters,
       cursor: cursor,
-      limit: pageSize,
+      limit: _pageSize,
     );
     if (isClosed || generation != _loadGeneration) return;
     result.when(
@@ -308,7 +378,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final result = await repository.fetchCatalogFacets(filters: filters);
     if (isClosed || generation != _facetsGeneration) return;
     result.when(
-      success: (facets) => emit(state.copyWith(facets: facets)),
+      success: (facets) => emit(state.copyWith(
+        facets: facets,
+        totalPages: facets.total == 0 ? 0 : (facets.total / _pageSize).ceil(),
+      )),
       // Pre-085 or offline: clear so the UI derives from the loaded pages.
       failure: (_) => emit(state.copyWith(clearFacets: true)),
     );

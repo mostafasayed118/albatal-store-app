@@ -956,6 +956,24 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get colorOther;
 
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextPage;
+
+  /// No description provided for @curatedQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated Quality'**
+  String get curatedQuality;
+
+  /// Catalog results range and total
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {start}-{end} of {total} results'**
+  String showingResults(int start, int end, int total);
+
   /// Number of fabrics found
   ///
   /// In en, this message translates to:

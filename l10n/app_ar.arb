@@ -143,6 +143,17 @@
   "colorCrimson": "قرميدي",
   "colorSand": "رملي",
   "colorOther": "أخرى",
+  "nextPage": "التالي",
+  "curatedQuality": "جودة مختارة",
+  "showingResults": "عرض {start}-{end} من أصل {total} نتيجة",
+  "@showingResults": {
+    "description": "نطاق نتائج الكتالوج وعددها الإجمالي",
+    "placeholders": {
+      "start": { "type": "int" },
+      "end": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "fabricsFound": "{count, plural, zero{لا توجد أقمشة} one{قماش واحد} two{قماشان} few{{count} أقمشة} many{{count} قماشًا} other{{count} قماشًا}}",
   "@fabricsFound": {
     "description": "عدد الأقمشة الموجودة",

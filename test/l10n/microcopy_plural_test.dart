@@ -91,4 +91,29 @@ void main() {
       expect(ar, 'قائمة مفضلتك فارغة');
     });
   });
+
+  group('catalog paging copy', () {
+    testWidgets('AR and EN expose Next, Curated Quality and results range',
+        (tester) async {
+      final enNext =
+          await _render(tester, const Locale('en'), (l) => l.nextPage);
+      final arNext =
+          await _render(tester, const Locale('ar'), (l) => l.nextPage);
+      final enQuality =
+          await _render(tester, const Locale('en'), (l) => l.curatedQuality);
+      final arQuality =
+          await _render(tester, const Locale('ar'), (l) => l.curatedQuality);
+      final enResults = await _render(
+          tester, const Locale('en'), (l) => l.showingResults(1, 12, 48));
+      final arResults = await _render(
+          tester, const Locale('ar'), (l) => l.showingResults(1, 12, 48));
+
+      expect(enNext, 'Next');
+      expect(arNext, 'التالي');
+      expect(enQuality, 'Curated Quality');
+      expect(arQuality, 'جودة مختارة');
+      expect(enResults, 'Showing 1-12 of 48 results');
+      expect(arResults, isNotEmpty);
+    });
+  });
 }

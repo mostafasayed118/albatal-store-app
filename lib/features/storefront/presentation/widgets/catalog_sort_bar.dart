@@ -92,14 +92,38 @@ class CatalogSortBar extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              l.fabricsFound(state.visible.length),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
+          Builder(
+            builder: (context) {
+              final total = state.facets?.total ?? state.allProducts.length;
+              final size = catalog.pageSizeInUse;
+              final start =
+                  state.allProducts.isEmpty ? 0 : state.pageIndex * size + 1;
+              final end = start == 0
+                  ? 0
+                  : (start + size - 1 > total ? total : start + size - 1);
+              final captionStyle =
+                  Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      );
+              return Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l.showingResults(start, end, total),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: captionStyle,
+                    ),
                   ),
-            ),
+                  Text(
+                    l.curatedQuality,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: captionStyle,
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),

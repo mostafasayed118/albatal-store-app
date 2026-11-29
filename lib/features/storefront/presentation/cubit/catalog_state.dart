@@ -49,6 +49,8 @@ final class CatalogState extends Equatable {
     this.suggestions = const [],
     this.flashProduct,
     this.facets,
+    this.pageIndex = 0,
+    this.totalPages = 0,
   });
 
   final CatalogStatus status;
@@ -105,6 +107,11 @@ final class CatalogState extends Equatable {
   /// "use the loaded pages" — pre-085, an offline failure, or a repository
   /// without the capability.
   final CatalogFacets? facets;
+
+  /// Zero-based index of the currently rendered catalog page and the total
+  /// number of pages derived from the filter-aware facet count.
+  final int pageIndex;
+  final int totalPages;
 
   /// Discount label for the first active flash sale (the one the
   /// storefront renders), or the legacy `'-15%'` placeholder when no
@@ -300,6 +307,8 @@ final class CatalogState extends Equatable {
     bool clearFlashProduct = false,
     CatalogFacets? facets,
     bool clearFacets = false,
+    int? pageIndex,
+    int? totalPages,
   }) {
     final baseProducts = allProducts ?? this.allProducts;
     final resolvedProducts = appendProducts == null
@@ -324,6 +333,8 @@ final class CatalogState extends Equatable {
       flashProduct:
           clearFlashProduct ? null : (flashProduct ?? this.flashProduct),
       facets: clearFacets ? null : (facets ?? this.facets),
+      pageIndex: pageIndex ?? this.pageIndex,
+      totalPages: totalPages ?? this.totalPages,
     );
     // Data-only emits (e.g. a refreshed sales list over the same catalog)
     // leave the underlying products/filters untouched — carry the
@@ -362,6 +373,8 @@ final class CatalogState extends Equatable {
         suggestions,
         flashProduct,
         facets,
+        pageIndex,
+        totalPages,
       ];
 }
 

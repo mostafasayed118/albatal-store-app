@@ -447,6 +447,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get colorOther => 'أخرى';
 
   @override
+  String get nextPage => 'التالي';
+
+  @override
+  String get curatedQuality => 'جودة مختارة';
+
+  @override
+  String showingResults(int start, int end, int total) {
+    return 'عرض $start-$end من أصل $total نتيجة';
+  }
+
+  @override
   String fabricsFound(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

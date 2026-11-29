@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_facets.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart'
     as domain;
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
@@ -33,14 +32,17 @@ Product _product(int i) => Product(
       stock: const {'Emerald-2m': 3},
     );
 
-class _ScrollPaging implements CatalogRepository, CatalogPagingRepository {
-  _ScrollPaging({this.failSecond = false, this.serverSuggestions = const []});
+class _ScrollPaging
+    implements
+        CatalogRepository,
+        CatalogPagingRepository,
+        CatalogFacetsRepository {
+  _ScrollPaging({this.failJump = false, this.serverSuggestions = const []});
 
-  final bool failSecond;
+  final bool failJump;
   final List<String> serverSuggestions;
   final firstPage = List.generate(30, _product);
   int pageCalls = 0;
-  Completer<Result<domain.CatalogPage>>? second;
 
   @override
   Future<Result<domain.CatalogPage>> fetchCatalogPage({
@@ -56,13 +58,27 @@ class _ScrollPaging implements CatalogRepository, CatalogPagingRepository {
         nextCursor: const domain.CatalogCursor(id: 'p29'),
       )));
     }
-    if (failSecond && pageCalls == 2) {
+    if (failJump && pageCalls >= 3) {
       return Future.value(
           const Failure(AppError('offline', code: 'load_failed')));
     }
-    second ??= Completer<Result<domain.CatalogPage>>();
-    return second!.future;
+    return Future.value(Success(domain.CatalogPage(
+      products: [_product(99)],
+      hasMore: false,
+    )));
   }
+
+  @override
+  Future<Result<CatalogFacets>> fetchCatalogFacets({
+    CatalogFilters filters = const CatalogFilters(),
+  }) async =>
+      const Success(CatalogFacets(
+        minPrice: Money.zero,
+        maxPrice: Money.egp(1000),
+        colors: ['Silk'],
+        categoryCounts: {'Silk': 48},
+        total: 48,
+      ));
 
   @override
   Future<Result<List<Product>>> fetchProductsByIds(
@@ -140,65 +156,50 @@ Widget _harness(_ScrollPaging repo) => MaterialApp(
       ),
     );
 
-Future<void> _scrollToBottom(WidgetTester tester) async {
-  await tester.drag(find.byType(CustomScrollView), const Offset(0, -5000));
-  await tester.pump();
-}
-
 void main() {
-  testWidgets('scrolling to the end requests one more page and shows a footer',
+  testWidgets('numbered pagination renders pages and Next loads page two',
       (tester) async {
-    tester.view.physicalSize = const Size(420, 800);
+    tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final repo = _ScrollPaging();
     await tester.pumpWidget(_harness(repo));
     await tester.pump(const Duration(milliseconds: 300));
-    final preCubit =
-        tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
-    expect(preCubit.state.hasMore, isTrue);
 
-    await _scrollToBottom(tester);
-    expect(repo.pageCalls, 2);
-    expect(find.byType(CircularProgressIndicator), findsWidgets);
-
-    repo.second!.complete(Success(domain.CatalogPage(
-      products: [_product(99)],
-      hasMore: false,
-    )));
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const ValueKey('catalogPage_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('catalogPage_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('catalogPage_2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('catalogNextPage')), findsOneWidget);
 
     final cubit = tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
-    expect(cubit.state.allProducts, hasLength(31));
-    expect(cubit.state.hasMore, isFalse);
+    expect(cubit.pageSizeInUse, 12);
+    expect(cubit.state.totalPages, 4);
+
+    await tester.tap(find.byKey(const ValueKey('catalogNextPage')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(cubit.state.pageIndex, 1);
+
+    // Jumping back to an already-fetched page reuses the cached page.
+    await tester.tap(find.byKey(const ValueKey('catalogPage_0')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(cubit.state.pageIndex, 0);
   });
 
-  testWidgets('a failed page shows Retry and keeps the loaded grid',
-      (tester) async {
-    tester.view.physicalSize = const Size(420, 800);
+  testWidgets('a failed page jump keeps the loaded grid', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    final repo = _ScrollPaging(failSecond: true);
+    final repo = _ScrollPaging(failJump: true);
     await tester.pumpWidget(_harness(repo));
     await tester.pump(const Duration(milliseconds: 300));
 
-    await _scrollToBottom(tester);
-    await tester.pump(const Duration(milliseconds: 300));
-
-    expect(find.text('Retry'), findsOneWidget);
     final cubit = tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
-    expect(cubit.state.allProducts, hasLength(30));
-    expect(cubit.state.loadMoreError, isTrue);
-
-    await tester.tap(find.text('Retry'));
-    await tester.pump();
-    expect(repo.pageCalls, 3);
-    repo.second!.complete(Success(domain.CatalogPage(
-      products: [_product(99)],
-      hasMore: false,
-    )));
+    await tester.tap(find.byKey(const ValueKey('catalogPage_1')));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(cubit.state.loadMoreError, isFalse);
+
+    expect(cubit.state.loadMoreError, isTrue);
+    expect(cubit.state.pageIndex, 0);
+    expect(cubit.state.allProducts, isNotEmpty);
   });
 
   testWidgets('server suggestions render and a category chip applies a filter',
@@ -212,12 +213,8 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, 'si');
     await tester.pump(const Duration(milliseconds: 400));
-    // The query resets the cursor and reloads page one; resolve that page so
-    // the page leaves the skeleton and renders the suggestion bar.
-    repo.second?.complete(Success(domain.CatalogPage(
-      products: repo.firstPage,
-      hasMore: false,
-    )));
+    // The query resets the cursor and reloads page one; the fake resolves it
+    // immediately so the page leaves the skeleton and renders suggestions.
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump();
 
@@ -238,5 +235,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(cubit.state.filters.category, 'Silk');
+  });
+
+  testWidgets('Filter pill counts active filters live', (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness(_ScrollPaging()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Filter (0)'), findsOneWidget);
+    final cubit = tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
+    cubit.applyFilters(const CatalogFilters(
+      category: 'Silk',
+      colorFilter: 'Emerald',
+      minRating: 4,
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Filter (3)'), findsOneWidget);
+
+    cubit.applyFilters(const CatalogFilters(category: 'Silk'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Filter (1)'), findsOneWidget);
+  });
+
+  testWidgets('results line and Next disabled on the last page',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness(_ScrollPaging()));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Showing 1-12 of 48 results'), findsOneWidget);
+    expect(find.text('Curated Quality'), findsOneWidget);
+
+    final cubit = tester.element(find.byType(CatalogPage)).read<CatalogCubit>();
+    await cubit.loadPage(3);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(cubit.state.pageIndex, 3);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const ValueKey('catalogNextPage')))
+          .onPressed,
+      isNull,
+    );
   });
 }
