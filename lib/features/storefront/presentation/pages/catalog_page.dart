@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/entities/money.dart';
+import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/components/stitch/stitch_category_chips.dart';
 import '../../../../shared/components/stitch/stitch_product_grid_card.dart';
@@ -12,6 +13,7 @@ import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/theme/grid_delegate.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../catalog_status_guard.dart';
+import '../cubit/cart_cubit.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/recent_searches_cubit.dart';
 import '../cubit/wishlist_cubit.dart';
@@ -226,6 +228,10 @@ class _CatalogPageState extends State<CatalogPage> {
                                     .read<WishlistCubit>()
                                     .toggle(product.id),
                                 isWishlisted: isWishlisted,
+                                onAddToCart: () {
+                                  context.read<CartCubit>().add(product);
+                                  showConfirmation(context, l.addedToCart);
+                                },
                               ),
                             );
                           },

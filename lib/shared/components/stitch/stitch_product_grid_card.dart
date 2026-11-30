@@ -4,6 +4,7 @@ import '../../../core/entities/product.dart';
 import '../../components/feedback.dart';
 import '../../extensions/build_context_x.dart';
 import '../../l10n/money_copy.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/contrast.dart';
 import '../app_card.dart';
 import '../app_image.dart';
@@ -21,12 +22,17 @@ class StitchProductGridCard extends StatelessWidget {
     this.onTap,
     this.onWishlist,
     this.isWishlisted = false,
+    this.onAddToCart,
   });
 
   final Product product;
   final VoidCallback? onTap;
   final VoidCallback? onWishlist;
   final bool isWishlisted;
+
+  /// Stitch card-level Add to Cart (design screen 12). Null hides the
+  /// button on surfaces that do not own a cart.
+  final VoidCallback? onAddToCart;
 
   @override
   Widget build(BuildContext context) {
@@ -155,42 +161,68 @@ class StitchProductGridCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      // Wrap, not Row. A Row splits the cell's inner
-                      // width evenly between the two amounts, so the price
-                      // was silently clipped as soon as a discount was
-                      // present and the amount got wide: measured 66.9dp of
-                      // text in a 66.0dp slot at the default scale and
-                      // 93.2dp at 1.4x (real Inter, 158dp cell). Each amount
-                      // now takes the width it needs, and the struck-through
-                      // old price drops to a second line only when it no
-                      // longer fits beside the price — identical at the
-                      // default scale, nothing clipped at large scales. The
-                      // media above is Expanded, so an extra line shrinks
-                      // the image instead of overflowing the cell.
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 2,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Text(
-                            moneyText(l, product.price),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.labelLarge?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
+                          Expanded(
+                            child: Wrap(
+                              spacing: 6,
+                              runSpacing: 2,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  moneyText(l, product.price),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: scheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (product.oldPrice != null)
+                                  Text(
+                                    moneyText(l, product.oldPrice!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          if (product.oldPrice != null)
-                            Text(
-                              moneyText(l, product.oldPrice!),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.labelSmall?.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                decoration: TextDecoration.lineThrough,
+                          if (onAddToCart != null) ...[
+                            const SizedBox(width: 4),
+                            Semantics(
+                              button: true,
+                              label: '${l.addToCart}, ${product.name}',
+                              child: SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: FilledButton(
+                                  key:
+                                      ValueKey('catalogQuickAdd_${product.id}'),
+                                  onPressed: () {
+                                    hapticTap();
+                                    onAddToCart!();
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor:
+                                        AppColors.secondaryContainer,
+                                    foregroundColor: AppColors.onPrimary,
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: const Size(36, 36),
+                                    shape: const CircleBorder(),
+                                  ),
+                                  child: const Icon(
+                                    Icons.add_shopping_cart,
+                                    size: 18,
+                                  ),
+                                ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ],
