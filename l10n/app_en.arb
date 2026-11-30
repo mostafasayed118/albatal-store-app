@@ -699,6 +699,20 @@
   "appLockToggle": "App lock",
   "appLockToggleSubtitle": "Require biometrics or the device passcode to open the app",
   "appLockUnavailable": "App lock isn't available on this device",
+  "settingsPreferences": "Preferences",
+  "settingsSecurityAlerts": "Security & Alerts",
+  "settingsAccount": "Account",
+  "biometricLockLabel": "Biometric Lock",
+  "notificationsLabel": "Notifications",
+  "settingsVersion": "Version {version}",
+  "@settingsVersion": {
+    "description": "Settings footer version line",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "@appLocked": {
     "description": "Title shown on the biometric app-lock screen (feature-batch §15)."
   },

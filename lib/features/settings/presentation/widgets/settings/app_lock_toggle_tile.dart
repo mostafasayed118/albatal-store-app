@@ -61,7 +61,7 @@ class AppLockToggleTileState extends State<AppLockToggleTile> {
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
       secondary: const Icon(Icons.lock_outline),
-      title: Text(context.l10n.appLockToggle),
+      title: Text(context.l10n.biometricLockLabel),
       subtitle: Text(context.l10n.appLockToggleSubtitle),
       value: enabled,
       onChanged: _busy ? null : (v) => unawaited(_toggle(v)),

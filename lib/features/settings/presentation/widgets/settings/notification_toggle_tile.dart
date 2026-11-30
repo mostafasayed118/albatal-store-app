@@ -19,7 +19,7 @@ final class NotificationToggleTile extends StatelessWidget {
     if (enabled == null) return const SizedBox.shrink();
     return SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(context.l10n.orderNotifications),
+      title: Text(context.l10n.notificationsLabel),
       subtitle: Text(context.l10n.orderNotificationsSubtitle),
       value: enabled,
       onChanged: (v) =>

@@ -1663,6 +1663,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get appLockUnavailable => 'قفل التطبيق غير متاح على هذا الجهاز';
 
   @override
+  String get settingsPreferences => 'التفضيلات';
+
+  @override
+  String get settingsSecurityAlerts => 'الأمان والتنبيهات';
+
+  @override
+  String get settingsAccount => 'الحساب';
+
+  @override
+  String get biometricLockLabel => 'القفل الحيوي';
+
+  @override
+  String get notificationsLabel => 'الإشعارات';
+
+  @override
+  String settingsVersion(String version) {
+    return 'الإصدار $version';
+  }
+
+  @override
   String get salesDashboard => 'لوحة المبيعات';
 
   @override

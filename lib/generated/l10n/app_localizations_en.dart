@@ -1662,6 +1662,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLockUnavailable => 'App lock isn\'t available on this device';
 
   @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsSecurityAlerts => 'Security & Alerts';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get biometricLockLabel => 'Biometric Lock';
+
+  @override
+  String get notificationsLabel => 'Notifications';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
   String get salesDashboard => 'Sales Dashboard';
 
   @override

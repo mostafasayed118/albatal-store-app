@@ -3122,6 +3122,42 @@ abstract class AppLocalizations {
   /// **'App lock isn\'t available on this device'**
   String get appLockUnavailable;
 
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsSecurityAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Alerts'**
+  String get settingsSecurityAlerts;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @biometricLockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Lock'**
+  String get biometricLockLabel;
+
+  /// No description provided for @notificationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsLabel;
+
+  /// Settings footer version line
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
+
   /// No description provided for @salesDashboard.
   ///
   /// In en, this message translates to:
