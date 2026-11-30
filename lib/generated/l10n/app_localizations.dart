@@ -578,6 +578,18 @@ abstract class AppLocalizations {
   /// **'Delivered'**
   String get delivered;
 
+  /// No description provided for @orderFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get orderFilterAll;
+
+  /// No description provided for @trackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Order'**
+  String get trackOrder;
+
   /// No description provided for @confirmed.
   ///
   /// In en, this message translates to:

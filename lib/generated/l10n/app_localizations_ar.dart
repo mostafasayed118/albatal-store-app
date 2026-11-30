@@ -256,6 +256,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get delivered => 'تم التوصيل';
 
   @override
+  String get orderFilterAll => 'الكل';
+
+  @override
+  String get trackOrder => 'تتبع الطلب';
+
+  @override
   String get confirmed => 'تم التأكيد';
 
   @override

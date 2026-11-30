@@ -255,6 +255,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delivered => 'Delivered';
 
   @override
+  String get orderFilterAll => 'All';
+
+  @override
+  String get trackOrder => 'Track Order';
+
+  @override
   String get confirmed => 'Confirmed';
 
   @override

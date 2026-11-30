@@ -94,7 +94,11 @@ class _OrderCardState extends State<OrderCard> {
               Text('$firstProductName · ${l.itemsCount(o.itemCount)}'),
               const SizedBox(height: 12),
               if (isActive)
-                StatusProgress(status: o.status, scheme: scheme)
+                StatusProgress(
+                  key: ValueKey('orderTracker_${o.id}'),
+                  status: o.status,
+                  scheme: scheme,
+                )
               else
                 // Closed orders show their own outcome + date — never a
                 // hardcoded 'Delivered' (live-found 2026-09-04: just-paid
@@ -159,6 +163,20 @@ class _OrderCardState extends State<OrderCard> {
                   runSpacing: 4,
                   alignment: WrapAlignment.end,
                   children: [
+                    TextButton.icon(
+                      key: ValueKey('orderTrack_${o.id}'),
+                      onPressed: () => setState(() => _expanded = !_expanded),
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: Text(l.trackOrder),
+                    ),
+                    TextButton.icon(
+                      key: ValueKey('orderReorder_${o.id}'),
+                      onPressed: o.items.isEmpty
+                          ? null
+                          : () => context.read<ReorderCubit>().reorder(o),
+                      icon: const Icon(Icons.restart_alt),
+                      label: Text(l.reorder),
+                    ),
                     if (_canCancel && widget.onCancel != null)
                       TextButton.icon(
                         onPressed: widget.isCancelling ? null : _cancel,
@@ -175,13 +193,6 @@ class _OrderCardState extends State<OrderCard> {
                           foregroundColor: scheme.error,
                         ),
                       ),
-                    TextButton.icon(
-                      onPressed: o.items.isEmpty
-                          ? null
-                          : () => context.read<ReorderCubit>().reorder(o),
-                      icon: const Icon(Icons.restart_alt),
-                      label: Text(l.reorder),
-                    ),
                   ],
                 ),
               ),
