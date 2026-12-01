@@ -1316,6 +1316,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportProductsCsv => 'Export products as CSV';
 
   @override
+  String get exportCategoriesCsv => 'Export categories as CSV';
+
+  @override
+  String get exportWholesalePricesCsv => 'Export wholesale prices as CSV';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

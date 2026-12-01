@@ -2498,6 +2498,18 @@ abstract class AppLocalizations {
   /// **'Export products as CSV'**
   String get exportProductsCsv;
 
+  /// No description provided for @exportCategoriesCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export categories as CSV'**
+  String get exportCategoriesCsv;
+
+  /// No description provided for @exportWholesalePricesCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export wholesale prices as CSV'**
+  String get exportWholesalePricesCsv;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

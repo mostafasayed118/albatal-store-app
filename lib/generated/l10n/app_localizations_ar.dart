@@ -1324,6 +1324,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get exportProductsCsv => 'تصدير المنتجات كـ CSV';
 
   @override
+  String get exportCategoriesCsv => 'تصدير التصنيفات كـ CSV';
+
+  @override
+  String get exportWholesalePricesCsv => 'تصدير أسعار الجملة كـ CSV';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

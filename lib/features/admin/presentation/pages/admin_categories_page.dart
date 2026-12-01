@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/services/share_service.dart';
+import '../../domain/categories_csv_exporter.dart';
+import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
 import '../cubit/admin_categories_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
@@ -25,10 +28,14 @@ class AdminCategoriesPage extends StatefulWidget {
     super.key,
     required this.repository,
     this.cubit,
+    this.shareService,
   });
 
   final AdminRepository repository;
   final AdminCategoriesCubit? cubit;
+
+  /// CSV share sink; the router always injects it, page tests may omit it.
+  final ShareService? shareService;
 
   @override
   State<AdminCategoriesPage> createState() => _AdminCategoriesPageState();
@@ -51,6 +58,16 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
   void dispose() {
     if (_ownsCubit) _cubit.close();
     super.dispose();
+  }
+
+  Future<void> _exportCsv(List<AdminCategory> categories) async {
+    final service = widget.shareService;
+    if (service == null) return;
+    await service.shareFile(
+      fileName: categoriesCsvFileName(DateTime.now()),
+      content: buildCategoriesCsv(categories),
+      mimeType: 'text/csv',
+    );
   }
 
   @override
@@ -100,7 +117,19 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                   ),
           };
           return ResponsiveScaffold(
-            appBar: AppBar(title: Text(l10n.categories)),
+            appBar: AppBar(
+              title: Text(l10n.categories),
+              actions: [
+                if (widget.shareService != null)
+                  IconButton(
+                    tooltip: l10n.exportCategoriesCsv,
+                    onPressed: state.categories.isEmpty
+                        ? null
+                        : () => _exportCsv(state.categories),
+                    icon: const Icon(Icons.share_outlined),
+                  ),
+              ],
+            ),
             body: body,
           );
         },

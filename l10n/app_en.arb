@@ -559,6 +559,8 @@
   "adminActiveCoupons": "Active coupons",
   "adminInactiveCoupons": "Inactive coupons",
   "exportProductsCsv": "Export products as CSV",
+  "exportCategoriesCsv": "Export categories as CSV",
+  "exportWholesalePricesCsv": "Export wholesale prices as CSV",
   "totalOrders": "Total Orders",
   "pendingOrders": "Pending Orders",
   "lowStock": "Low Stock",

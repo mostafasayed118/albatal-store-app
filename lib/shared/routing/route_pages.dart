@@ -276,6 +276,7 @@ abstract final class RoutePages {
   static Widget adminWholesalePrices() => AdminWholesalePricesPage(
         repository: getIt<AdminWholesalePricesPort>(),
         catalogRepository: getIt<AdminCatalogPort>(),
+        shareService: getIt<ShareService>(),
       );
 
   static Widget adminOrderDetail(GoRouterState s) =>
@@ -304,8 +305,10 @@ abstract final class RoutePages {
         repository: getIt<AdminRepository>(),
       );
 
-  static Widget adminCategories() =>
-      AdminCategoriesPage(repository: getIt<AdminRepository>());
+  static Widget adminCategories() => AdminCategoriesPage(
+        repository: getIt<AdminRepository>(),
+        shareService: getIt<ShareService>(),
+      );
 
   static Widget adminImages(GoRouterState s) => AdminImageManagerPage(
         productId: s.pathParameters['id']!,

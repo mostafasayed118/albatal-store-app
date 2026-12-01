@@ -472,6 +472,8 @@
   "adminActiveCoupons": "كوبونات نشطة",
   "adminInactiveCoupons": "كوبونات متوقفة",
   "exportProductsCsv": "تصدير المنتجات كـ CSV",
+  "exportCategoriesCsv": "تصدير التصنيفات كـ CSV",
+  "exportWholesalePricesCsv": "تصدير أسعار الجملة كـ CSV",
   "totalOrders": "إجمالي الطلبات",
   "pendingOrders": "الطلبات المعلقة",
   "lowStock": "مخزون منخفض",

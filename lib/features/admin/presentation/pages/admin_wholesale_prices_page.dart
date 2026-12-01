@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../shared/services/share_service.dart';
 import '../../domain/repositories/admin_catalog_port.dart';
 import '../../domain/repositories/admin_wholesale_prices_port.dart';
 import '../cubit/admin_wholesale_prices_cubit.dart';
@@ -18,6 +19,7 @@ class AdminWholesalePricesPage extends StatefulWidget {
     this.cubit,
     this.repository,
     this.catalogRepository,
+    this.shareService,
   }) : assert(
             cubit != null || (repository != null && catalogRepository != null),
             'Provide either cubit or both repositories.');
@@ -25,6 +27,9 @@ class AdminWholesalePricesPage extends StatefulWidget {
   final AdminWholesalePricesCubit? cubit;
   final AdminWholesalePricesPort? repository;
   final AdminCatalogPort? catalogRepository;
+
+  /// CSV share sink; the router always injects it.
+  final ShareService? shareService;
 
   @override
   State<AdminWholesalePricesPage> createState() =>
@@ -60,7 +65,7 @@ class _AdminWholesalePricesPageState extends State<AdminWholesalePricesPage> {
       value: _cubit,
       // The router always injects repositories (or a [cubit] in tests) —
       // the view never service-locates (audit DIP: no getIt in views).
-      child: const AdminWholesalePricesView(),
+      child: AdminWholesalePricesView(shareService: widget.shareService),
     );
   }
 }

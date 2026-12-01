@@ -378,6 +378,8 @@ void main() {
     values['adminActiveCoupons'] = l.adminActiveCoupons;
     values['adminInactiveCoupons'] = l.adminInactiveCoupons;
     values['exportProductsCsv'] = l.exportProductsCsv;
+    values['exportCategoriesCsv'] = l.exportCategoriesCsv;
+    values['exportWholesalePricesCsv'] = l.exportWholesalePricesCsv;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;
@@ -1044,6 +1046,8 @@ void main() {
     values['adminActiveCoupons'] = l.adminActiveCoupons;
     values['adminInactiveCoupons'] = l.adminInactiveCoupons;
     values['exportProductsCsv'] = l.exportProductsCsv;
+    values['exportCategoriesCsv'] = l.exportCategoriesCsv;
+    values['exportWholesalePricesCsv'] = l.exportWholesalePricesCsv;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;
