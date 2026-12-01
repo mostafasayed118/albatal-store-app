@@ -896,6 +896,12 @@ abstract class AppLocalizations {
   /// **'Sort products'**
   String get sortProducts;
 
+  /// No description provided for @sortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortLabel;
+
   /// No description provided for @sortFeatured.
   ///
   /// In en, this message translates to:

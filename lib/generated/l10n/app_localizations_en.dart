@@ -417,6 +417,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortProducts => 'Sort products';
 
   @override
+  String get sortLabel => 'Sort';
+
+  @override
   String get sortFeatured => 'Featured';
 
   @override

@@ -1,4 +1,5 @@
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,7 @@ void main() {
       expect(arQuality, 'جودة مختارة');
       expect(enResults, 'Showing 1-12 of 48 results');
       expect(arResults, isNotEmpty);
+      expect(AppLocalizationsAr().sortLabel, 'ترتيب');
     });
   });
 

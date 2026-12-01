@@ -140,6 +140,7 @@
   "clearSearch": "Clear search",
   "popularProducts": "Popular products",
   "sortProducts": "Sort products",
+  "sortLabel": "Sort",
   "sortFeatured": "Featured",
   "sortPriceLowToHigh": "Price: low to high",
   "sortPriceHighToLow": "Price: high to low",
