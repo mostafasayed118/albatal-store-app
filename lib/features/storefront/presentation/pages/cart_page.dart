@@ -9,7 +9,6 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../cubit/cart_cubit.dart';
 import '../widgets/cart_item_tile.dart';
-import '../widgets/cart_promo_field.dart';
 import '../widgets/cart_summary.dart';
 
 class CartPage extends StatelessWidget {
@@ -69,8 +68,6 @@ class CartPage extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 16),
-                  const CartPromoField(),
                   const SizedBox(height: 16),
                   CartSummary(s),
                   const SizedBox(height: 16),

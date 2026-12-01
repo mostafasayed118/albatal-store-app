@@ -1,3 +1,4 @@
+import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -94,7 +95,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    final product = products.first;
+    final product = products.firstWhere((p) => p.id == 'cotton-01');
     final quickAdd = find.byKey(ValueKey('catalogQuickAdd_${product.id}'));
     expect(quickAdd, findsOneWidget);
 
@@ -103,5 +104,27 @@ void main() {
 
     expect(cart.state.items, hasLength(1));
     expect(cart.state.items.single.product.id, product.id);
+    expect(cart.state.items.single.color, 'Natural');
+    expect(cart.state.items.single.length, '1m');
+  });
+
+  test('add resolves the first in-stock variant when none is passed', () {
+    const product = Product(
+      id: 'sold-first',
+      name: 'Sold First',
+      category: 'Cotton',
+      price: Money.egp(100),
+      imageColor: 0xFF000000,
+      colors: ['Sold', 'Live'],
+      sizes: ['1m', '2m'],
+      stock: {'Sold-1m': 0, 'Sold-2m': 0, 'Live-2m': 3},
+    );
+    final cart = CartCubit(MemoryStorefrontPersistence());
+    addTearDown(cart.close);
+
+    cart.add(product);
+
+    expect(cart.state.items.single.color, 'Live');
+    expect(cart.state.items.single.length, '2m');
   });
 }
