@@ -49,11 +49,12 @@ final class CartState extends Equatable {
     List<CartItem>? items,
     CartStatus? status,
     bool? isPremiumMember,
-  }) => CartState(
-    items ?? this.items,
-    status: status ?? this.status,
-    isPremiumMember: isPremiumMember ?? this.isPremiumMember,
-  );
+  }) =>
+      CartState(
+        items ?? this.items,
+        status: status ?? this.status,
+        isPremiumMember: isPremiumMember ?? this.isPremiumMember,
+      );
 
   @override
   List<Object?> get props => [items, status, isPremiumMember];
@@ -66,9 +67,9 @@ final class CartCubit extends Cubit<CartState> {
     this.productBatchLookup,
     this.wholesalePrices,
     AnalyticsService? analytics,
-  }) : _productLookup = productLookup,
-       _analytics = analytics,
-       super(const CartState([]));
+  })  : _productLookup = productLookup,
+        _analytics = analytics,
+        super(const CartState([]));
 
   final CartRepository _repository;
 
@@ -301,9 +302,8 @@ final class CartCubit extends Cubit<CartState> {
       length: length ?? first!.length,
       quantity: qty,
     );
-    final old = state.items
-        .where((existing) => existing.key == item.key)
-        .firstOrNull;
+    final old =
+        state.items.where((existing) => existing.key == item.key).firstOrNull;
     if (old == null) {
       _emitAndPersist(
         CartState([...state.items, item], status: CartStatus.ready),
@@ -354,24 +354,24 @@ final class CartCubit extends Cubit<CartState> {
   }
 
   void update(String key, int quantity) => _emitAndPersist(
-    CartState(
-      state.items
-          .map(
-            (item) => item.key == key
-                ? item.copyWith(quantity: quantity.clamp(1, 99).toInt())
-                : item,
-          )
-          .toList(),
-      status: CartStatus.ready,
-    ),
-  );
+        CartState(
+          state.items
+              .map(
+                (item) => item.key == key
+                    ? item.copyWith(quantity: quantity.clamp(1, 99).toInt())
+                    : item,
+              )
+              .toList(),
+          status: CartStatus.ready,
+        ),
+      );
 
   void remove(String key) => _emitAndPersist(
-    CartState(
-      state.items.where((item) => item.key != key).toList(),
-      status: CartStatus.ready,
-    ),
-  );
+        CartState(
+          state.items.where((item) => item.key != key).toList(),
+          status: CartStatus.ready,
+        ),
+      );
 
   void clear() =>
       _emitAndPersist(const CartState([], status: CartStatus.ready));
