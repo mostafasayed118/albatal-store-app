@@ -199,6 +199,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shippingAddress => 'عنوان الشحن';
 
   @override
+  String get checkoutStepAddress => 'العنوان';
+
+  @override
+  String get checkoutStepSummary => 'الملخص';
+
+  @override
+  String get estimatedDelivery => 'التوصيل المتوقع';
+
+  @override
+  String get estimatedDeliveryWindow => '١-٣ أيام عمل بعد الشحن';
+
+  @override
   String get paymentMethod => 'طريقة الدفع';
 
   @override
@@ -248,6 +260,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get delivered => 'تم التوصيل';
+
+  @override
+  String get orderFilterAll => 'الكل';
+
+  @override
+  String get trackOrder => 'تتبع الطلب';
 
   @override
   String get confirmed => 'تم التأكيد';
@@ -397,6 +415,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sortProducts => 'ترتيب المنتجات';
+
+  @override
+  String get sortLabel => 'ترتيب';
 
   @override
   String get sortFeatured => 'مميز';
@@ -743,6 +764,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invoiceSave => 'حفظ الفاتورة';
+
+  @override
+  String get customerInvoice => 'فاتورة';
+
+  @override
+  String get customerInvoiceShare => 'مشاركة الفاتورة';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'هذه الفاتورة غير متاحة على هذا الجهاز.';
 
   @override
   String get signInWithGoogle => 'جوجل';
@@ -1221,6 +1252,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminDashboard => 'لوحة التحكم';
 
   @override
+  String get adminSuite => 'إدارة المتجر';
+
+  @override
+  String get adminNavOverview => 'نظرة عامة';
+
+  @override
+  String get adminNavOperations => 'العمليات';
+
+  @override
+  String get adminNavCatalog => 'الكتالوج';
+
+  @override
+  String get adminNavPromotions => 'العروض';
+
+  @override
+  String get adminNavPeople => 'الأشخاص';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override
@@ -1649,6 +1698,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appLockUnavailable => 'قفل التطبيق غير متاح على هذا الجهاز';
+
+  @override
+  String get settingsPreferences => 'التفضيلات';
+
+  @override
+  String get settingsSecurityAlerts => 'الأمان والتنبيهات';
+
+  @override
+  String get settingsAccount => 'الحساب';
+
+  @override
+  String get biometricLockLabel => 'القفل الحيوي';
+
+  @override
+  String get notificationsLabel => 'الإشعارات';
+
+  @override
+  String settingsVersion(String version) {
+    return 'الإصدار $version';
+  }
 
   @override
   String get salesDashboard => 'لوحة المبيعات';

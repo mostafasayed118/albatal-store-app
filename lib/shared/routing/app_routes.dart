@@ -28,6 +28,7 @@ abstract final class Routes {
   static const paymobCheckout = '/paymob-checkout';
   static const instapayInstructions = '/instapay-instructions';
   static const orderSuccess = '/order-success';
+  static const orderInvoice = '/order-invoice';
 
   /// Read-only standalone reviews route (Checkpoint B, screen 13).
   static const reviews = '/reviews';

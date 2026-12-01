@@ -464,6 +464,30 @@ abstract class AppLocalizations {
   /// **'Shipping Address'**
   String get shippingAddress;
 
+  /// No description provided for @checkoutStepAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get checkoutStepAddress;
+
+  /// No description provided for @checkoutStepSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get checkoutStepSummary;
+
+  /// No description provided for @estimatedDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated delivery'**
+  String get estimatedDelivery;
+
+  /// No description provided for @estimatedDeliveryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'1-3 business days after dispatch'**
+  String get estimatedDeliveryWindow;
+
   /// No description provided for @paymentMethod.
   ///
   /// In en, this message translates to:
@@ -565,6 +589,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivered'**
   String get delivered;
+
+  /// No description provided for @orderFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get orderFilterAll;
+
+  /// No description provided for @trackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Order'**
+  String get trackOrder;
 
   /// No description provided for @confirmed.
   ///
@@ -859,6 +895,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort products'**
   String get sortProducts;
+
+  /// No description provided for @sortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortLabel;
 
   /// No description provided for @sortFeatured.
   ///
@@ -1441,6 +1483,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save invoice'**
   String get invoiceSave;
+
+  /// No description provided for @customerInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get customerInvoice;
+
+  /// No description provided for @customerInvoiceShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invoice'**
+  String get customerInvoiceShare;
+
+  /// No description provided for @customerInvoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice is not available on this device.'**
+  String get customerInvoiceUnavailable;
 
   /// No description provided for @signInWithGoogle.
   ///
@@ -2294,6 +2354,42 @@ abstract class AppLocalizations {
   /// **'Admin Dashboard'**
   String get adminDashboard;
 
+  /// No description provided for @adminSuite.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Suite'**
+  String get adminSuite;
+
+  /// No description provided for @adminNavOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminNavOverview;
+
+  /// No description provided for @adminNavOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get adminNavOperations;
+
+  /// No description provided for @adminNavCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get adminNavCatalog;
+
+  /// No description provided for @adminNavPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotions'**
+  String get adminNavPromotions;
+
+  /// No description provided for @adminNavPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get adminNavPeople;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:
@@ -3097,6 +3193,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App lock isn\'t available on this device'**
   String get appLockUnavailable;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsSecurityAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Alerts'**
+  String get settingsSecurityAlerts;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @biometricLockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Lock'**
+  String get biometricLockLabel;
+
+  /// No description provided for @notificationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsLabel;
+
+  /// Settings footer version line
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
 
   /// No description provided for @salesDashboard.
   ///

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/entities/order.dart';
+
 import '../../features/addresses/presentation/pages/addresses_page.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
@@ -27,6 +29,7 @@ import '../../features/admin/presentation/pages/admin_reviews_page.dart';
 import '../../features/admin/presentation/pages/admin_sales_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_variant_editor_page.dart';
 import '../../features/admin/presentation/pages/admin_wholesale_prices_page.dart';
+import '../../features/admin/presentation/widgets/admin_shell.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/profile_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -55,6 +58,7 @@ import '../../features/storefront/presentation/pages/cart_page.dart';
 import '../../features/storefront/presentation/pages/catalog_page.dart';
 import '../../features/storefront/presentation/pages/categories_page.dart';
 import '../../features/storefront/presentation/pages/checkout_page.dart';
+import '../../features/storefront/presentation/pages/customer_invoice_page.dart';
 import '../../features/storefront/presentation/pages/details_page.dart';
 import '../../features/storefront/presentation/pages/home_page.dart';
 import '../../features/storefront/presentation/pages/order_success_page.dart';
@@ -163,6 +167,13 @@ abstract final class RoutePages {
 
   static Widget orders() => const OrdersPage();
 
+  /// Customer invoice for one placed order. The orders list passes the
+  /// already loaded snapshot through `extra`; a direct visit falls back
+  /// to the orders list instead of crashing on a missing payload.
+  static Widget orderInvoice(GoRouterState s) => s.extra is Order
+      ? CustomerInvoicePage(order: s.extra as Order)
+      : const OrdersPage();
+
   /// Read-only reviews route. The inline list hands over the already loaded
   /// review history through `extra`; a direct visit with no `extra` renders
   /// the empty list rather than issuing a second fetch.
@@ -222,6 +233,11 @@ abstract final class RoutePages {
   }
 
   static Widget adminDashboard() => const AdminDashboardPage();
+
+  /// Wraps every admin destination in the desktop rail (Stitch 31-46);
+  /// narrow layouts get the page unchanged.
+  static Widget adminShell(Widget child, String location) =>
+      AdminShell(location: location, child: child);
 
   /// Composition root (audit P1): the only place that resolves
   /// dependencies; the page's own `getIt` lookup is now only a

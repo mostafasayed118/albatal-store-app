@@ -24,6 +24,7 @@ import 'package:al_batal_elite/features/admin/domain/repositories/admin_sales_po
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_dashboard_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_orders_page.dart';
+import 'package:al_batal_elite/features/admin/presentation/widgets/admin_sidebar.dart';
 import 'package:al_batal_elite/features/auth/domain/entities/auth_outcome.dart';
 import 'package:al_batal_elite/features/auth/domain/repositories/auth_repository.dart';
 import 'package:al_batal_elite/features/auth/domain/repositories/profile_repository.dart';
@@ -34,6 +35,7 @@ import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_r
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/customer_invoice_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/reviews_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/order_card.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/status_progress.dart';
@@ -136,6 +138,26 @@ void main() {
     expect(find.byType(ReviewsPage), findsOneWidget);
   });
 
+  testWidgets('the customer invoice route resolves with a passed order',
+      (tester) async {
+    final harness = await _pumpRouter(tester, initialLocation: '/home');
+    final order = Order(
+      id: 'ORD-INV',
+      items: const [],
+      subtotal: Money.zero,
+      shipping: Money.zero,
+      total: Money.zero,
+      status: OrderStatus.paid,
+      placedAt: DateTime(2026),
+      paymentMethod: 'cod',
+    );
+    harness.router.go('/order-invoice', extra: order);
+    await _settle(tester);
+
+    expect(harness.currentPath, '/order-invoice');
+    expect(find.byType(CustomerInvoicePage), findsOneWidget);
+  });
+
   testWidgets('every admin route resolves under an admin session',
       (tester) async {
     final harness = await _pumpRouter(tester, initialLocation: '/sign-in');
@@ -186,6 +208,38 @@ void main() {
           reason: 'admin route "$path" rendered GoRouter\'s Page Not Found '
               'page — the path is not registered');
     }
+  });
+
+  testWidgets('the admin shell adds the desktop rail and navigates',
+      (tester) async {
+    tester.view.physicalSize = const Size(1400, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final harness = await _pumpRouter(tester, initialLocation: '/sign-in');
+    harness.profile.isAdmin = true;
+    harness.authRepository.authChanges.add(const Authenticated('user-1'));
+    await _settle(tester);
+
+    harness.router.go('/admin');
+    await _settle(tester);
+    expect(harness.currentPath, '/admin');
+    expect(find.byType(AdminSidebar), findsOneWidget);
+
+    final ordersTile = find.byKey(const ValueKey('adminNav_/admin/orders'));
+    expect(tester.widget<ListTile>(ordersTile).selected, isFalse);
+
+    await tester.tap(ordersTile);
+    await _settle(tester);
+
+    expect(harness.currentPath, '/admin/orders');
+    expect(
+      tester
+          .widget<ListTile>(
+              find.byKey(const ValueKey('adminNav_/admin/orders')))
+          .selected,
+      isTrue,
+    );
   });
 
   testWidgets('admin cubit is scoped to the admin shell and disposed on exit',
@@ -270,8 +324,11 @@ void main() {
 
     // §6 refined the blanket rule: the customer-safe Reorder action is
     // allowed on order cards; status-mutation affordances are not. The
-    // empty-item card renders Reorder disabled (nothing to re-add).
-    expect(find.byType(TextButton), findsOneWidget);
+    // empty-item card renders Reorder disabled (nothing to re-add). The
+    // Stitch Track Order action only expands the read-only timeline.
+    expect(find.byKey(const ValueKey('orderTrack_ORD-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('orderReorder_ORD-1')), findsOneWidget);
+    expect(find.byType(TextButton), findsNWidgets(2));
     expect(find.byIcon(Icons.restart_alt), findsOneWidget);
     expect(find.byIcon(Icons.arrow_forward), findsNothing);
     expect(find.byType(StatusProgress), findsOneWidget);

@@ -113,7 +113,7 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('Reorder'));
+    await tester.tap(find.text('Reorder').last);
     await tester.pumpAndSettle();
 
     expect(added, hasLength(1));
@@ -136,6 +136,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('Cancelled'), findsOneWidget, reason: status.name);
+      // The frame orders actions Track Order then Reorder; no Invoice action.
+      expect(find.text('Invoice'), findsNothing);
     }
   });
 }

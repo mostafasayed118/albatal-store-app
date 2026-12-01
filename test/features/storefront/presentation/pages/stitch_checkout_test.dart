@@ -170,9 +170,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Stepper labels appear once (Stitch "Checkout (Updated)" parity).
-      expect(find.text('Shipping Address'), findsWidgets);
+      expect(find.text('Address'), findsOneWidget);
       expect(find.text('Payment'), findsOneWidget);
-      expect(find.text('Review Order'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
 
       // The payment page pins the stepper at stage 2 (Payment).
       final cubit = PaymentCubit(_StubPayService())

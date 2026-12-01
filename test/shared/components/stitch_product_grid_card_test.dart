@@ -144,4 +144,26 @@ void main() {
       expect(find.text('Remnant'), findsNothing);
     });
   });
+
+  group('Stitch card Add to Cart (screen 12)', () {
+    testWidgets('quick add button fires only when wired', (tester) async {
+      var adds = 0;
+      await tester.pumpWidget(_harness(StitchProductGridCard(
+        product: _product(),
+        onAddToCart: () => adds++,
+      )));
+      await tester.pumpAndSettle();
+
+      await tester
+          .tap(find.byKey(const ValueKey('catalogQuickAdd_p-overflow')));
+      await tester.pumpAndSettle();
+      expect(adds, 1);
+
+      await tester.pumpWidget(_harness(StitchProductGridCard(
+        product: _product(),
+      )));
+      expect(find.byKey(const ValueKey('catalogQuickAdd_p-overflow')),
+          findsNothing);
+    });
+  });
 }

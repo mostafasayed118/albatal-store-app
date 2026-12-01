@@ -242,13 +242,53 @@ final class CartCubit extends Cubit<CartState> {
     ));
   }
 
+  /// The first variant with stock, in the product's declared color/size order.
+  /// Falls back to the first declared pair when the whole product is sold out,
+  /// so the line still exists and checkout can reject it explicitly.
+  ({String color, String length}) _firstAvailableVariant(Product product) {
+    if (product.sellByLength) {
+      // Metered lines carry the cut in meters ('1.5'), not the catalog size
+      // label ('1m'): cutMeters parses the length, so a label would drop the
+      // meters and the checkout RPC would reject the line.
+      final rawMin = product.minCutMeters ?? 0.5;
+      final minCut = rawMin < 0.5 ? 0.5 : rawMin;
+      final cut = ((minCut * 2).ceil() / 2).toStringAsFixed(1);
+      for (final color in product.colors) {
+        if (product.availableCuts(color, cut) > 0) {
+          return (color: color, length: cut);
+        }
+      }
+      final color = product.colors.isEmpty ? 'Emerald' : product.colors.first;
+      return (color: color, length: cut);
+    }
+    for (final color in product.colors) {
+      for (final length in product.sizes) {
+        if (product.availableCuts(color, length) > 0) {
+          return (color: color, length: length);
+        }
+      }
+    }
+    final color = product.colors.isEmpty ? 'Emerald' : product.colors.first;
+    final length = product.sizes.isEmpty ? '2m' : product.sizes.first;
+    return (color: color, length: length);
+  }
+
   void add(Product product,
-      {String color = 'Emerald', String length = '2m', int quantity = 1}) {
+      {String? color, String? length, int quantity = 1}) {
     // Ignore non-positive adds; clamp to the 1..99 update contract.
     if (quantity <= 0) return;
     final qty = quantity.clamp(1, 99).toInt();
-    final item =
-        CartItem(product: product, color: color, length: length, quantity: qty);
+    // No hard-coded Emerald/2m default: a quick-add from a grid or wishlist has
+    // no picker, and a made-up variant the RPC cannot resolve aborts checkout.
+    final first = (color == null || length == null)
+        ? _firstAvailableVariant(product)
+        : null;
+    final item = CartItem(
+      product: product,
+      color: color ?? first!.color,
+      length: length ?? first!.length,
+      quantity: qty,
+    );
     final old =
         state.items.where((existing) => existing.key == item.key).firstOrNull;
     if (old == null) {

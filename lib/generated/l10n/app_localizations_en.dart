@@ -198,6 +198,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shippingAddress => 'Shipping Address';
 
   @override
+  String get checkoutStepAddress => 'Address';
+
+  @override
+  String get checkoutStepSummary => 'Summary';
+
+  @override
+  String get estimatedDelivery => 'Estimated delivery';
+
+  @override
+  String get estimatedDeliveryWindow => '1-3 business days after dispatch';
+
+  @override
   String get paymentMethod => 'Payment Method';
 
   @override
@@ -247,6 +259,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delivered => 'Delivered';
+
+  @override
+  String get orderFilterAll => 'All';
+
+  @override
+  String get trackOrder => 'Track Order';
 
   @override
   String get confirmed => 'Confirmed';
@@ -397,6 +415,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortProducts => 'Sort products';
+
+  @override
+  String get sortLabel => 'Sort';
 
   @override
   String get sortFeatured => 'Featured';
@@ -737,6 +758,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoiceSave => 'Save invoice';
+
+  @override
+  String get customerInvoice => 'Invoice';
+
+  @override
+  String get customerInvoiceShare => 'Share invoice';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'This invoice is not available on this device.';
 
   @override
   String get signInWithGoogle => 'Google';
@@ -1213,6 +1244,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminDashboard => 'Admin Dashboard';
 
   @override
+  String get adminSuite => 'Admin Suite';
+
+  @override
+  String get adminNavOverview => 'Overview';
+
+  @override
+  String get adminNavOperations => 'Operations';
+
+  @override
+  String get adminNavCatalog => 'Catalog';
+
+  @override
+  String get adminNavPromotions => 'Promotions';
+
+  @override
+  String get adminNavPeople => 'People';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override
@@ -1648,6 +1697,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockUnavailable => 'App lock isn\'t available on this device';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsSecurityAlerts => 'Security & Alerts';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get biometricLockLabel => 'Biometric Lock';
+
+  @override
+  String get notificationsLabel => 'Notifications';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
 
   @override
   String get salesDashboard => 'Sales Dashboard';

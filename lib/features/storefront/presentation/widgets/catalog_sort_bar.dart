@@ -79,7 +79,7 @@ class CatalogSortBar extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${l.sortProducts}: ${catalogSortLabel(l, state.filters.sort)}',
+                            '${l.sortLabel}: ${catalogSortLabel(l, state.filters.sort)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),

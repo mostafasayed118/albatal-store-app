@@ -35,6 +35,9 @@ final class CheckoutShippingAddressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      key: selectedAddress == null
+          ? null
+          : const ValueKey('checkoutSelectedAddressCard'),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsetsDirectional.all(16),
