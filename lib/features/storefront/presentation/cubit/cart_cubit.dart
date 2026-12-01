@@ -49,26 +49,26 @@ final class CartState extends Equatable {
     List<CartItem>? items,
     CartStatus? status,
     bool? isPremiumMember,
-  }) =>
-      CartState(
-        items ?? this.items,
-        status: status ?? this.status,
-        isPremiumMember: isPremiumMember ?? this.isPremiumMember,
-      );
+  }) => CartState(
+    items ?? this.items,
+    status: status ?? this.status,
+    isPremiumMember: isPremiumMember ?? this.isPremiumMember,
+  );
 
   @override
   List<Object?> get props => [items, status, isPremiumMember];
 }
 
 final class CartCubit extends Cubit<CartState> {
-  CartCubit(this._repository,
-      {ProductLookup? productLookup,
-      this.productBatchLookup,
-      this.wholesalePrices,
-      AnalyticsService? analytics})
-      : _productLookup = productLookup,
-        _analytics = analytics,
-        super(const CartState([]));
+  CartCubit(
+    this._repository, {
+    ProductLookup? productLookup,
+    this.productBatchLookup,
+    this.wholesalePrices,
+    AnalyticsService? analytics,
+  }) : _productLookup = productLookup,
+       _analytics = analytics,
+       super(const CartState([]));
 
   final CartRepository _repository;
 
@@ -140,15 +140,21 @@ final class CartCubit extends Cubit<CartState> {
         ? _repository as CartBatchHydration
         : null;
     final result = batch != null
-        ? await batch.readCartBatched(lookup,
-            productsForIds: productBatchLookup)
+        ? await batch.readCartBatched(
+            lookup,
+            productsForIds: productBatchLookup,
+          )
         : await _repository.readCart(lookup);
     switch (result) {
       case Success(:final value):
         if (force || !hadItems) {
-          emit(CartState(value,
+          emit(
+            CartState(
+              value,
               status: CartStatus.ready,
-              isPremiumMember: state.isPremiumMember));
+              isPremiumMember: state.isPremiumMember,
+            ),
+          );
           // 078: restored products resolve through [productLookup] (live
           // catalog / cache) and never carry a wholesale price — re-attach
           // so persisted metered lines keep passing the server's
@@ -184,8 +190,11 @@ final class CartCubit extends Cubit<CartState> {
       case Success():
         emit(state.copyWith(status: CartStatus.ready));
       case Failure(:final error):
-        Log.w('Cart persist retry failed',
-            category: LogCategory.cubit, error: error);
+        Log.w(
+          'Cart persist retry failed',
+          category: LogCategory.cubit,
+          error: error,
+        );
         emit(state.copyWith(status: CartStatus.error));
     }
   }
@@ -227,19 +236,23 @@ final class CartCubit extends Cubit<CartState> {
   void _stripWholesalePrices() {
     final items = state.items;
     if (!items.any((item) => item.product.wholesalePrice != null)) return;
-    emit(state.copyWith(
-      items: items
-          .map((item) => item.product.wholesalePrice == null
-              ? item
-              : CartItem(
-                  product: item.product.withWholesalePrice(null),
-                  color: item.color,
-                  length: item.length,
-                  quantity: item.quantity,
-                  sample: item.sample,
-                ))
-          .toList(),
-    ));
+    emit(
+      state.copyWith(
+        items: items
+            .map(
+              (item) => item.product.wholesalePrice == null
+                  ? item
+                  : CartItem(
+                      product: item.product.withWholesalePrice(null),
+                      color: item.color,
+                      length: item.length,
+                      quantity: item.quantity,
+                      sample: item.sample,
+                    ),
+            )
+            .toList(),
+      ),
+    );
   }
 
   /// The first variant with stock, in the product's declared color/size order.
@@ -273,8 +286,7 @@ final class CartCubit extends Cubit<CartState> {
     return (color: color, length: length);
   }
 
-  void add(Product product,
-      {String? color, String? length, int quantity = 1}) {
+  void add(Product product, {String? color, String? length, int quantity = 1}) {
     // Ignore non-positive adds; clamp to the 1..99 update contract.
     if (quantity <= 0) return;
     final qty = quantity.clamp(1, 99).toInt();
@@ -289,11 +301,13 @@ final class CartCubit extends Cubit<CartState> {
       length: length ?? first!.length,
       quantity: qty,
     );
-    final old =
-        state.items.where((existing) => existing.key == item.key).firstOrNull;
+    final old = state.items
+        .where((existing) => existing.key == item.key)
+        .firstOrNull;
     if (old == null) {
       _emitAndPersist(
-          CartState([...state.items, item], status: CartStatus.ready));
+        CartState([...state.items, item], status: CartStatus.ready),
+      );
     } else {
       update(item.key, old.quantity + qty);
     }
@@ -321,7 +335,8 @@ final class CartCubit extends Cubit<CartState> {
     );
     if (state.items.any((existing) => existing.key == item.key)) return;
     _emitAndPersist(
-        CartState([...state.items, item], status: CartStatus.ready));
+      CartState([...state.items, item], status: CartStatus.ready),
+    );
     _logAdd(product, 1, sample: true);
     if (_isWholesaleViewer) unawaited(_attachWholesalePrices());
   }
@@ -338,18 +353,25 @@ final class CartCubit extends Cubit<CartState> {
     });
   }
 
-  void update(String key, int quantity) => _emitAndPersist(CartState(
-        state.items
-            .map((item) => item.key == key
+  void update(String key, int quantity) => _emitAndPersist(
+    CartState(
+      state.items
+          .map(
+            (item) => item.key == key
                 ? item.copyWith(quantity: quantity.clamp(1, 99).toInt())
-                : item)
-            .toList(),
-        status: CartStatus.ready,
-      ));
+                : item,
+          )
+          .toList(),
+      status: CartStatus.ready,
+    ),
+  );
 
-  void remove(String key) => _emitAndPersist(CartState(
+  void remove(String key) => _emitAndPersist(
+    CartState(
       state.items.where((item) => item.key != key).toList(),
-      status: CartStatus.ready));
+      status: CartStatus.ready,
+    ),
+  );
 
   void clear() =>
       _emitAndPersist(const CartState([], status: CartStatus.ready));
