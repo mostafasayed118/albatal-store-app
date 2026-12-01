@@ -41,7 +41,28 @@ final class AdminOrderFilterBar extends StatefulWidget {
 }
 
 class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
-  final _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    // Seed from the cubit: the page swaps this bar out for the loading
+    // spinner on every reload, and the query survives in the cubit. An
+    // empty field over a filtered list is a lie the admin cannot see.
+    _controller = TextEditingController(text: widget.state.orderSearch);
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminOrderFilterBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final query = widget.state.orderSearch;
+    if (_controller.text != query) {
+      _controller.value = TextEditingValue(
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
+      );
+    }
+  }
 
   @override
   void dispose() {

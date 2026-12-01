@@ -2,6 +2,7 @@ import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_products_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_products_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/services/share_service.dart';
@@ -163,6 +164,35 @@ void main() {
     expect(file.fileName, startsWith('products-'));
     expect(file.content, contains('Navy Velvet'));
     expect(file.content, isNot(contains('Emerald Silk')));
+  });
+
+  testWidgets('the search field keeps its query across a reload',
+      (tester) async {
+    when(() => repo.getAllProducts())
+        .thenAnswer((_) async => Success(products));
+    final cubit = AdminProductsCubit(repository: repo);
+    await cubit.load();
+
+    tester.view.physicalSize = const Size(1080, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AdminProductsPage(repository: repo, cubit: cubit),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.byKey(const ValueKey('adminProductSearch')), 'velvet');
+    await tester.pumpAndSettle();
+
+    await cubit.load();
+    await tester.pumpAndSettle();
+
+    expect(find.text('velvet'), findsOneWidget);
+    expect(find.text('Navy Velvet'), findsOneWidget);
+    expect(find.text('Emerald Silk'), findsNothing);
   });
 
   testWidgets('a filter that hides everything shows No results found',

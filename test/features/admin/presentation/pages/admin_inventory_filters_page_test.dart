@@ -54,7 +54,7 @@ void main() {
       (tester) async {
     await pumpPage(tester);
 
-    expect(find.text('Variants: 2 • 12 m'), findsOneWidget);
+    expect(find.text('Variants: 2 • Stock: 12'), findsOneWidget);
   });
 
   testWidgets('search narrows the alert list and the summary', (tester) async {
@@ -68,7 +68,7 @@ void main() {
 
     expect(find.text('Navy Velvet'), findsOneWidget);
     expect(find.text('Emerald Silk'), findsNothing);
-    expect(find.text('Variants: 1 • 8 m'), findsOneWidget);
+    expect(find.text('Variants: 1 • Stock: 8'), findsOneWidget);
   });
 
   testWidgets('a search with no match shows No results found', (tester) async {
@@ -79,6 +79,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No results found'), findsOneWidget);
-    expect(find.text('Variants: 0 • 0 m'), findsOneWidget);
+    expect(find.text('Variants: 0 • Stock: 0'), findsOneWidget);
   });
 }

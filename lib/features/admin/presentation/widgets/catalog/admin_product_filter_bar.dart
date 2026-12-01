@@ -37,7 +37,27 @@ final class AdminProductFilterBar extends StatefulWidget {
 }
 
 class _AdminProductFilterBarState extends State<AdminProductFilterBar> {
-  final _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    // The reload path replaces this bar with the spinner while the cubit
+    // keeps `search`; seeding the field makes the active filter visible.
+    _controller = TextEditingController(text: widget.state.search);
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminProductFilterBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final query = widget.state.search;
+    if (_controller.text != query) {
+      _controller.value = TextEditingValue(
+        text: query,
+        selection: TextSelection.collapsed(offset: query.length),
+      );
+    }
+  }
 
   @override
   void dispose() {

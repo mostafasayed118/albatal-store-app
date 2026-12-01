@@ -170,6 +170,59 @@ void main() {
     expect(find.text('300 EGP'), findsOneWidget);
   });
 
+  testWidgets('the search field keeps its query across a reload',
+      (tester) async {
+    when(() => repo.getAllOrders(status: any(named: 'status')))
+        .thenAnswer((_) async => Success(queue));
+    final cubit = AdminCubit(repo);
+    await cubit.loadOrders();
+
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: BlocProvider<AdminCubit>.value(
+        value: cubit,
+        child: AdminOrdersPage(shareService: _SilentShareService()),
+      ),
+    ));
+    await tester.pump();
+
+    await tester.enterText(
+        find.byKey(const ValueKey('adminOrderSearch')), 'laila');
+    await tester.pump();
+
+    // The app-bar status filter reloads the queue; the bar is rebuilt from
+    // the loading state while the cubit keeps the query.
+    await cubit.loadOrders();
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('laila'), findsOneWidget);
+    expect(find.text('#ORD-2...'), findsOneWidget);
+    expect(find.text('#ORD-1...'), findsNothing);
+  });
+
+  testWidgets('All Orders clears an active status filter', (tester) async {
+    await pumpLoaded(tester);
+
+    await tester.tap(find.byKey(const ValueKey('adminOrderStatusFilter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delivered').last);
+    await tester.pumpAndSettle();
+    verify(() => repo.getAllOrders(status: AdminOrderStatus.delivered))
+        .called(1);
+
+    await tester.tap(find.byKey(const ValueKey('adminOrderStatusFilter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All Orders').last);
+    await tester.pumpAndSettle();
+
+    // A null menu value means "dismissed"; the sentinel must reach the
+    // repository as a cleared filter.
+    verify(() => repo.getAllOrders(status: null))
+        .called(greaterThanOrEqualTo(1));
+  });
+
   testWidgets('filters that hide everything say No results found',
       (tester) async {
     await pumpLoaded(tester);

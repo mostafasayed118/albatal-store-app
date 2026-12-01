@@ -11,6 +11,15 @@ import '../../domain/repositories/admin_repository.dart';
 
 enum AdminStatus { initial, loading, ready, error }
 
+/// Canonical payment-method key.
+///
+/// Migration 041 accepted `card` and 070 normalizes new writes to
+/// `paymob_card` without backfilling, so both strings can exist in one
+/// queue. The filter must treat them as the same method instead of showing
+/// two identical labels that each hide the other's orders.
+String normalizeAdminPaymentMethod(String raw) =>
+    raw == 'card' ? 'paymob_card' : raw;
+
 /// Client-side date window for the loaded order queue.
 ///
 /// The queue is already fetched in full for the active status filter; these
@@ -79,6 +88,7 @@ final class AdminState extends Equatable {
         .map((o) => o.paymentMethod)
         .whereType<String>()
         .where((m) => m.isNotEmpty)
+        .map(normalizeAdminPaymentMethod)
         .toSet()
         .toList()
       ..sort();
@@ -124,8 +134,12 @@ final class AdminState extends Equatable {
 
   bool _matches(AdminOrder order, String query, DateTime today) {
     if (statusFilter != null && order.status != statusFilter) return false;
-    if (paymentFilter != null && order.paymentMethod != paymentFilter) {
-      return false;
+    if (paymentFilter != null) {
+      final method = order.paymentMethod;
+      if (method == null ||
+          normalizeAdminPaymentMethod(method) != paymentFilter) {
+        return false;
+      }
     }
     final days = dateRange.days;
     if (days != null) {

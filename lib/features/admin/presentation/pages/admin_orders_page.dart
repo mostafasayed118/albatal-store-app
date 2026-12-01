@@ -12,6 +12,7 @@ import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../domain/entities/admin_order.dart';
 import '../../domain/orders_csv_exporter.dart';
+import '../admin_order_status_label.dart';
 import '../cubit/admin_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_kpi_strip.dart';
@@ -72,26 +73,27 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               icon: const Icon(Icons.share_outlined),
             ),
           ),
-          PopupMenuButton<AdminOrderStatus?>(
+          PopupMenuButton<String>(
+            key: const ValueKey('adminOrderStatusFilter'),
             icon: const Icon(Icons.filter_list),
-            onSelected: (status) {
-              context.read<AdminCubit>().loadOrders(status: status);
+            onSelected: (value) {
+              context.read<AdminCubit>().loadOrders(
+                    status: value == _allStatuses ? null : _statusByName(value),
+                  );
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: null, child: Text(l10n.allOrders)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.placed, child: Text(l10n.placed)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.processing,
-                  child: Text(l10n.processing)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.shipped, child: Text(l10n.shipped)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.delivered,
-                  child: Text(l10n.delivered)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.cancelled,
-                  child: Text(l10n.cancelled)),
+              PopupMenuItem(value: _allStatuses, child: Text(l10n.allOrders)),
+              for (final status in const [
+                AdminOrderStatus.placed,
+                AdminOrderStatus.processing,
+                AdminOrderStatus.shipped,
+                AdminOrderStatus.delivered,
+                AdminOrderStatus.cancelled,
+              ])
+                PopupMenuItem(
+                  value: status.name,
+                  child: Text(adminOrderStatusLabel(l10n, status)),
+                ),
             ],
           ),
         ],
@@ -191,4 +193,15 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
       ),
     );
   }
+}
+
+/// Sentinel for "all statuses": a null menu value means the menu was
+/// dismissed, so it cannot also mean "clear the filter".
+const _allStatuses = '*';
+
+AdminOrderStatus? _statusByName(String name) {
+  for (final status in AdminOrderStatus.values) {
+    if (status.name == name) return status;
+  }
+  return null;
 }

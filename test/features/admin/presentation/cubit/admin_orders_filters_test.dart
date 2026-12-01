@@ -153,6 +153,38 @@ void main() {
     expect(cubit.state.filteredOrders, isEmpty);
   });
 
+  test('card and paymob_card are one method, not two labels', () async {
+    final cubit = await loaded([
+      _order(
+        id: 'pre-070',
+        status: AdminOrderStatus.placed,
+        placedAt: noonToday,
+        method: 'card',
+        customer: 'Old Card Row',
+      ),
+      _order(
+        id: 'post-070',
+        status: AdminOrderStatus.placed,
+        placedAt: noonToday,
+        method: 'paymob_card',
+        customer: 'New Card Row',
+      ),
+      _order(
+        id: 'cod',
+        status: AdminOrderStatus.placed,
+        placedAt: noonToday,
+        method: 'cod',
+        customer: 'COD Row',
+      ),
+    ]);
+
+    expect(cubit.state.paymentMethods, ['cod', 'paymob_card']);
+
+    cubit.setPaymentFilter('paymob_card');
+    expect(
+        cubit.state.filteredOrders.map((o) => o.id), ['pre-070', 'post-070']);
+  });
+
   test('setters ignore redundant values', () async {
     final cubit = await loaded(queue);
     final before = cubit.state;

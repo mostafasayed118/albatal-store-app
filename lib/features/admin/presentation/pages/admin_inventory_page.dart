@@ -123,7 +123,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
                         p.productName.toLowerCase().contains(query) ||
                         p.variantLabel.toLowerCase().contains(query))
                     .toList();
-            final totalMetres = visible.fold<int>(0, (sum, p) => sum + p.stock);
+            final totalStock = visible.fold<int>(0, (sum, p) => sum + p.stock);
             return Column(
               children: [
                 Padding(
@@ -145,7 +145,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       '${l10n.variants}: ${visible.length} • '
-                      '${l10n.metersValue(totalMetres)}',
+                      '${l10n.adminVariantStock(totalStock)}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
