@@ -2462,6 +2462,36 @@ abstract class AppLocalizations {
   /// **'Default order'**
   String get adminSortDefault;
 
+  /// No description provided for @adminKpiOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get adminKpiOrders;
+
+  /// No description provided for @adminKpiAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get adminKpiAwaitingPayment;
+
+  /// No description provided for @adminKpiRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get adminKpiRevenue;
+
+  /// No description provided for @adminActiveCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Active coupons'**
+  String get adminActiveCoupons;
+
+  /// No description provided for @adminInactiveCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive coupons'**
+  String get adminInactiveCoupons;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

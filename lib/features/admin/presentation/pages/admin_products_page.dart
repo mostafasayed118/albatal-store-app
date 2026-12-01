@@ -12,6 +12,7 @@ import '../../domain/repositories/admin_repository.dart';
 import '../cubit/admin_products_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/catalog/admin_product_filter_bar.dart';
+import '../widgets/dashboard/admin_kpi_strip.dart';
 
 /// Catalog product management — the hub's "Products" destination.
 ///
@@ -100,6 +101,40 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                   )
                 : Column(
                     children: [
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (constraints.maxWidth < 700) {
+                            return const SizedBox.shrink();
+                          }
+                          final active =
+                              state.products.where((p) => p.isActive).length;
+                          final scheme = Theme.of(context).colorScheme;
+                          return Padding(
+                            padding: const EdgeInsetsDirectional.fromSTEB(
+                                16, 12, 16, 0),
+                            child: AdminKpiStrip(items: [
+                              AdminKpi(
+                                label: l10n.products,
+                                value: '${state.products.length}',
+                                icon: Icons.checkroom,
+                                color: scheme.primary,
+                              ),
+                              AdminKpi(
+                                label: l10n.adminPublished,
+                                value: '$active',
+                                icon: Icons.visibility_outlined,
+                                color: scheme.secondary,
+                              ),
+                              AdminKpi(
+                                label: l10n.adminDraft,
+                                value: '${state.products.length - active}',
+                                icon: Icons.edit_note,
+                                color: scheme.tertiary,
+                              ),
+                            ]),
+                          );
+                        },
+                      ),
                       AdminProductFilterBar(state: state),
                       const SizedBox(height: 4),
                       Expanded(

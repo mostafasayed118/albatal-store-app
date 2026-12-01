@@ -1306,6 +1306,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminSortDefault => 'الترتيب الافتراضي';
 
   @override
+  String get adminKpiOrders => 'الطلبات';
+
+  @override
+  String get adminKpiAwaitingPayment => 'في انتظار الدفع';
+
+  @override
+  String get adminKpiRevenue => 'الإيرادات';
+
+  @override
+  String get adminActiveCoupons => 'كوبونات نشطة';
+
+  @override
+  String get adminInactiveCoupons => 'كوبونات متوقفة';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

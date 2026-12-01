@@ -1298,6 +1298,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminSortDefault => 'Default order';
 
   @override
+  String get adminKpiOrders => 'Orders';
+
+  @override
+  String get adminKpiAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get adminKpiRevenue => 'Revenue';
+
+  @override
+  String get adminActiveCoupons => 'Active coupons';
+
+  @override
+  String get adminInactiveCoupons => 'Inactive coupons';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

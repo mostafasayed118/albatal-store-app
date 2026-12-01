@@ -139,6 +139,37 @@ void main() {
     expect(find.text('Date: Today'), findsOneWidget);
   });
 
+  testWidgets('desktop KPI strip counts the queue and excludes dead money',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    when(() => repo.getAllOrders(status: any(named: 'status')))
+        .thenAnswer((_) async => Success([
+              queue[0],
+              queue[1],
+              queue[2],
+              // Cancelled money must not read as revenue.
+              _order(
+                id: 'ORD-4',
+                status: AdminOrderStatus.cancelled,
+                placedAt: noonToday,
+                method: 'cod',
+                customer: 'Cancelled Order',
+              ),
+            ]));
+    await tester.pumpWidget(harness());
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Orders'), findsOneWidget);
+    expect(find.text('Awaiting payment'), findsOneWidget);
+    expect(find.text('Revenue'), findsOneWidget);
+    // Three non-cancelled orders at 100 EGP each.
+    expect(find.text('300 EGP'), findsOneWidget);
+  });
+
   testWidgets('filters that hide everything say No results found',
       (tester) async {
     await pumpLoaded(tester);

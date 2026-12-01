@@ -372,6 +372,11 @@ void main() {
     values['adminPublished'] = l.adminPublished;
     values['adminDraft'] = l.adminDraft;
     values['adminSortDefault'] = l.adminSortDefault;
+    values['adminKpiOrders'] = l.adminKpiOrders;
+    values['adminKpiAwaitingPayment'] = l.adminKpiAwaitingPayment;
+    values['adminKpiRevenue'] = l.adminKpiRevenue;
+    values['adminActiveCoupons'] = l.adminActiveCoupons;
+    values['adminInactiveCoupons'] = l.adminInactiveCoupons;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;
@@ -1032,6 +1037,11 @@ void main() {
     values['adminPublished'] = l.adminPublished;
     values['adminDraft'] = l.adminDraft;
     values['adminSortDefault'] = l.adminSortDefault;
+    values['adminKpiOrders'] = l.adminKpiOrders;
+    values['adminKpiAwaitingPayment'] = l.adminKpiAwaitingPayment;
+    values['adminKpiRevenue'] = l.adminKpiRevenue;
+    values['adminActiveCoupons'] = l.adminActiveCoupons;
+    values['adminInactiveCoupons'] = l.adminInactiveCoupons;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;

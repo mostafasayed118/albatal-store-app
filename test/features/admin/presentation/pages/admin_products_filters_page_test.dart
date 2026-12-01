@@ -119,6 +119,15 @@ void main() {
     expect(titles, ['Navy Velvet', 'Ivory Cotton', 'Emerald Silk']);
   });
 
+  testWidgets('desktop KPI strip splits published from draft', (tester) async {
+    await pumpPage(tester);
+
+    expect(find.text('Published'), findsOneWidget);
+    expect(find.text('Draft'), findsOneWidget);
+    // AppBar title + KPI label.
+    expect(find.text('Products'), findsNWidgets(2));
+  });
+
   testWidgets('a filter that hides everything shows No results found',
       (tester) async {
     await pumpPage(tester);
