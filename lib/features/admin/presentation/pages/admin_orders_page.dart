@@ -13,6 +13,7 @@ import '../../domain/orders_csv_exporter.dart';
 import '../cubit/admin_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_order_tile.dart';
+import '../widgets/orders/admin_order_filter_bar.dart';
 
 /// Admin order queue — filter by status, export the view as CSV.
 class AdminOrdersPage extends StatefulWidget {
@@ -99,6 +100,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         buildWhen: (a, b) =>
             a.status != b.status ||
             a.statusFilter != b.statusFilter ||
+            a.paymentFilter != b.paymentFilter ||
+            a.dateRange != b.dateRange ||
+            a.orderSearch != b.orderSearch ||
             !identical(a.orders, b.orders),
         builder: (context, state) {
           if (state.status == AdminStatus.loading) {
@@ -113,18 +117,28 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             );
           }
           final orders = state.filteredOrders;
-          if (orders.isEmpty) {
-            return FeedbackView(
-              type: FeedbackViewType.empty,
-              icon: Icons.receipt_long_outlined,
-              title: l10n.noOrdersFound,
-              body: l10n.noOrdersFoundBody,
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: orders.length,
-            itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
+          // Distinguish "nothing ordered yet" from "the filters hid
+          // everything": the second one is fixed by changing a filter, not
+          // by refreshing.
+          final filteredOut = state.orders.isNotEmpty && orders.isEmpty;
+          final content = orders.isEmpty
+              ? FeedbackView(
+                  type: FeedbackViewType.empty,
+                  icon: Icons.receipt_long_outlined,
+                  title: filteredOut ? l10n.noResultsFound : l10n.noOrdersFound,
+                  body: filteredOut ? null : l10n.noOrdersFoundBody,
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  itemCount: orders.length,
+                  itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
+                );
+          return Column(
+            children: [
+              AdminOrderFilterBar(state: state),
+              const SizedBox(height: 4),
+              Expanded(child: content),
+            ],
           );
         },
       ),

@@ -2390,6 +2390,78 @@ abstract class AppLocalizations {
   /// **'People'**
   String get adminNavPeople;
 
+  /// No description provided for @adminAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get adminAll;
+
+  /// No description provided for @adminToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get adminToday;
+
+  /// No description provided for @adminLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get adminLast7Days;
+
+  /// No description provided for @adminLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get adminLast30Days;
+
+  /// No description provided for @adminSearchOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Search order or customer'**
+  String get adminSearchOrders;
+
+  /// No description provided for @adminPaymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get adminPaymentMethod;
+
+  /// No description provided for @adminDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get adminDateRange;
+
+  /// No description provided for @adminSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get adminSearchProducts;
+
+  /// No description provided for @adminSearchInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Search inventory'**
+  String get adminSearchInventory;
+
+  /// No description provided for @adminPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get adminPublished;
+
+  /// No description provided for @adminDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get adminDraft;
+
+  /// No description provided for @adminSortDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default order'**
+  String get adminSortDefault;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

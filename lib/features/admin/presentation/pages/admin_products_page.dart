@@ -11,6 +11,7 @@ import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
 import '../cubit/admin_products_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
+import '../widgets/catalog/admin_product_filter_bar.dart';
 
 /// Catalog product management — the hub's "Products" destination.
 ///
@@ -97,57 +98,78 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                     actionLabel: l10n.adminNewProduct,
                     onAction: _newProduct,
                   )
-                : RefreshIndicator(
-                    onRefresh: _cubit.load,
-                    child: ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 88),
-                      itemCount: state.products.length,
-                      itemBuilder: (ctx, i) {
-                        final p = state.products[i];
-                        final category =
-                            p.categoryName.isNotEmpty ? p.categoryName : '—';
-                        // Inactive rows say so in words — the dimmed icon
-                        // alone reads as a rendering glitch.
-                        final subtitle = p.isActive
-                            ? '$category • ${p.slug}'
-                            : '$category • ${p.slug} • ${l10n.inactive}';
-                        return Card(
-                          child: ListTile(
-                            leading: Icon(
-                              p.isActive
-                                  ? Icons.shopping_bag_outlined
-                                  : Icons.shopping_bag,
-                              color: p.isActive
-                                  ? null
-                                  : Theme.of(context).colorScheme.outline,
-                            ),
-                            title: Text(p.name),
-                            subtitle: Text(subtitle),
-                            // Row opens variant management (the most
-                            // frequent per-product task); the trailing
-                            // icons cover gallery and the edit form.
-                            onTap: () =>
-                                context.push(Routes.adminVariant(p.id)),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: l10n.adminImagesTooltip,
-                                  icon: const Icon(Icons.image_outlined),
-                                  onPressed: () =>
-                                      context.push(Routes.adminImage(p.id)),
+                : Column(
+                    children: [
+                      AdminProductFilterBar(state: state),
+                      const SizedBox(height: 4),
+                      Expanded(
+                        child: state.visibleProducts.isEmpty
+                            ? FeedbackView(
+                                type: FeedbackViewType.empty,
+                                icon: Icons.search_off,
+                                title: l10n.noResultsFound,
+                              )
+                            : RefreshIndicator(
+                                onRefresh: _cubit.load,
+                                child: ListView.builder(
+                                  padding: const EdgeInsets.only(bottom: 88),
+                                  itemCount: state.visibleProducts.length,
+                                  itemBuilder: (ctx, i) {
+                                    final p = state.visibleProducts[i];
+                                    final category = p.categoryName.isNotEmpty
+                                        ? p.categoryName
+                                        : '—';
+                                    // Inactive rows say so in words — the
+                                    // dimmed icon alone reads as a rendering
+                                    // glitch.
+                                    final subtitle = p.isActive
+                                        ? '$category • ${p.slug}'
+                                        : '$category • ${p.slug} • ${l10n.inactive}';
+                                    return Card(
+                                      child: ListTile(
+                                        leading: Icon(
+                                          p.isActive
+                                              ? Icons.shopping_bag_outlined
+                                              : Icons.shopping_bag,
+                                          color: p.isActive
+                                              ? null
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .outline,
+                                        ),
+                                        title: Text(p.name),
+                                        subtitle: Text(subtitle),
+                                        // Row opens variant management (the
+                                        // most frequent per-product task); the
+                                        // trailing icons cover gallery and the
+                                        // edit form.
+                                        onTap: () => context
+                                            .push(Routes.adminVariant(p.id)),
+                                        trailing: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              tooltip: l10n.adminImagesTooltip,
+                                              icon: const Icon(
+                                                  Icons.image_outlined),
+                                              onPressed: () => context.push(
+                                                  Routes.adminImage(p.id)),
+                                            ),
+                                            IconButton(
+                                              tooltip: l10n.adminEditProduct,
+                                              icon: const Icon(
+                                                  Icons.edit_outlined),
+                                              onPressed: () => _editProduct(p),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  },
                                 ),
-                                IconButton(
-                                  tooltip: l10n.adminEditProduct,
-                                  icon: const Icon(Icons.edit_outlined),
-                                  onPressed: () => _editProduct(p),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                              ),
+                      ),
+                    ],
                   ),
           };
           return ResponsiveScaffold(

@@ -1,0 +1,132 @@
+import 'package:al_batal_elite/core/entities/money.dart';
+import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
+import 'package:al_batal_elite/features/admin/presentation/pages/admin_products_page.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockAdminRepository extends Mock implements AdminRepository {}
+
+AdminProduct _product({
+  required String id,
+  required String name,
+  required String slug,
+  required int priceMinor,
+  required bool active,
+}) =>
+    AdminProduct(
+      id: id,
+      name: name,
+      slug: slug,
+      categoryId: 'cat',
+      categoryName: 'Silk',
+      basePrice: Money(priceMinor),
+      isActive: active,
+    );
+
+void main() {
+  late _MockAdminRepository repo;
+
+  setUp(() {
+    repo = _MockAdminRepository();
+  });
+
+  final products = [
+    _product(
+        id: 'p1',
+        name: 'Emerald Silk',
+        slug: 'emerald-silk',
+        priceMinor: 90000,
+        active: true),
+    _product(
+        id: 'p2',
+        name: 'Navy Velvet',
+        slug: 'navy-velvet',
+        priceMinor: 45000,
+        active: false),
+    _product(
+        id: 'p3',
+        name: 'Ivory Cotton',
+        slug: 'ivory-cotton',
+        priceMinor: 60000,
+        active: true),
+  ];
+
+  Future<void> pumpPage(WidgetTester tester) async {
+    when(() => repo.getAllProducts())
+        .thenAnswer((_) async => Success(products));
+    tester.view.physicalSize = const Size(1080, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AdminProductsPage(repository: repo),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('search narrows the product list', (tester) async {
+    await pumpPage(tester);
+    expect(find.text('Emerald Silk'), findsOneWidget);
+    expect(find.text('Navy Velvet'), findsOneWidget);
+
+    await tester.enterText(
+        find.byKey(const ValueKey('adminProductSearch')), 'velvet');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Navy Velvet'), findsOneWidget);
+    expect(find.text('Emerald Silk'), findsNothing);
+  });
+
+  testWidgets('status menu switches between published and draft',
+      (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byKey(const ValueKey('adminProductStatusFilter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Published').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emerald Silk'), findsOneWidget);
+    expect(find.text('Ivory Cotton'), findsOneWidget);
+    expect(find.text('Navy Velvet'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('adminProductStatusFilter')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Draft').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Navy Velvet'), findsOneWidget);
+    expect(find.text('Emerald Silk'), findsNothing);
+  });
+
+  testWidgets('sort menu reorders the visible rows', (tester) async {
+    await pumpPage(tester);
+
+    await tester.tap(find.byKey(const ValueKey('adminProductSort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Price: low to high').last);
+    await tester.pumpAndSettle();
+
+    final titles = tester
+        .widgetList<ListTile>(find.byType(ListTile))
+        .map((tile) => (tile.title! as Text).data)
+        .toList();
+    expect(titles, ['Navy Velvet', 'Ivory Cotton', 'Emerald Silk']);
+  });
+
+  testWidgets('a filter that hides everything shows No results found',
+      (tester) async {
+    await pumpPage(tester);
+
+    await tester.enterText(
+        find.byKey(const ValueKey('adminProductSearch')), 'zzz');
+    await tester.pumpAndSettle();
+
+    expect(find.text('No results found'), findsOneWidget);
+  });
+}

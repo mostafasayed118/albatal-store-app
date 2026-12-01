@@ -1262,6 +1262,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminNavPeople => 'People';
 
   @override
+  String get adminAll => 'All';
+
+  @override
+  String get adminToday => 'Today';
+
+  @override
+  String get adminLast7Days => 'Last 7 days';
+
+  @override
+  String get adminLast30Days => 'Last 30 days';
+
+  @override
+  String get adminSearchOrders => 'Search order or customer';
+
+  @override
+  String get adminPaymentMethod => 'Payment';
+
+  @override
+  String get adminDateRange => 'Date';
+
+  @override
+  String get adminSearchProducts => 'Search products';
+
+  @override
+  String get adminSearchInventory => 'Search inventory';
+
+  @override
+  String get adminPublished => 'Published';
+
+  @override
+  String get adminDraft => 'Draft';
+
+  @override
+  String get adminSortDefault => 'Default order';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

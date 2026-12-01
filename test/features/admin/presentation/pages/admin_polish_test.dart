@@ -667,7 +667,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '7');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), '7');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();
@@ -690,7 +691,8 @@ void main() {
       await tester.pump();
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), '7');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), '7');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();
@@ -722,7 +724,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Clear the prefilled "2" and commit the blank: refused, dialog open.
-      await tester.enterText(find.byType(TextField), '');
+      await tester.enterText(find.byKey(const ValueKey('adminStockField')), '');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();
@@ -733,7 +735,8 @@ void main() {
       verifyNever(() => repo.updateStock('v1', any()));
 
       // Typing a valid number clears the error and commits.
-      await tester.enterText(find.byType(TextField), '7');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), '7');
       await tester.pump();
 
       expect(find.text('This field is required'), findsNothing);
@@ -764,7 +767,8 @@ void main() {
 
       // enterText bypasses the numeric keyboard, which is exactly the
       // garbage path the parse guard exists for.
-      await tester.enterText(find.byType(TextField), 'abc');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), 'abc');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();
@@ -773,7 +777,8 @@ void main() {
       expect(find.text('Update Stock'), findsOneWidget);
       verifyNever(() => repo.updateStock('v1', any()));
 
-      await tester.enterText(find.byType(TextField), '   ');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), '   ');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();
@@ -784,7 +789,8 @@ void main() {
 
       // Negatives parse fine — the guard gives an immediate inline error
       // instead of a failed write against the DB's stock >= 0 CHECK.
-      await tester.enterText(find.byType(TextField), '-3');
+      await tester.enterText(
+          find.byKey(const ValueKey('adminStockField')), '-3');
       await tester.tap(find.text('Update'));
       await tester.pump();
       await tester.pump();

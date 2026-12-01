@@ -1270,6 +1270,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminNavPeople => 'الأشخاص';
 
   @override
+  String get adminAll => 'الكل';
+
+  @override
+  String get adminToday => 'اليوم';
+
+  @override
+  String get adminLast7Days => 'آخر 7 أيام';
+
+  @override
+  String get adminLast30Days => 'آخر 30 يوم';
+
+  @override
+  String get adminSearchOrders => 'ابحث برقم الطلب أو العميل';
+
+  @override
+  String get adminPaymentMethod => 'الدفع';
+
+  @override
+  String get adminDateRange => 'التاريخ';
+
+  @override
+  String get adminSearchProducts => 'ابحث في المنتجات';
+
+  @override
+  String get adminSearchInventory => 'ابحث في المخزون';
+
+  @override
+  String get adminPublished => 'منشور';
+
+  @override
+  String get adminDraft => 'مسودة';
+
+  @override
+  String get adminSortDefault => 'الترتيب الافتراضي';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override
