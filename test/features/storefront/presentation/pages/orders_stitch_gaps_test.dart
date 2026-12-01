@@ -5,12 +5,14 @@ import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_r
 import 'package:al_batal_elite/features/storefront/domain/repositories/orders_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/reorder_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/customer_invoice_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/orders_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 const _product = Product(
   id: 'p1',
@@ -118,12 +120,16 @@ void main() {
     expect(find.byKey(const ValueKey('orderTracker_A')), findsOneWidget);
     expect(find.byKey(const ValueKey('orderTrack_A')), findsOneWidget);
     expect(find.byKey(const ValueKey('orderReorder_A')), findsOneWidget);
-    expect(find.text('Invoice'), findsNothing);
+    expect(find.byKey(const ValueKey('orderInvoice_A')), findsOneWidget);
+    expect(find.text('Invoice'), findsOneWidget);
 
     final track = tester.getTopLeft(find.byKey(const ValueKey('orderTrack_A')));
     final reorder =
         tester.getTopLeft(find.byKey(const ValueKey('orderReorder_A')));
+    final invoice =
+        tester.getTopLeft(find.byKey(const ValueKey('orderInvoice_A')));
     expect(track.dx, lessThan(reorder.dx));
+    expect(reorder.dx, lessThan(invoice.dx));
   });
 
   testWidgets('Track Order expands the read-only timeline', (tester) async {
@@ -163,5 +169,67 @@ void main() {
     await tester.tap(find.text(l.cancelOrderConfirmAction));
     await tester.pumpAndSettle();
     expect(find.text(l.cancelOrderSuccess), findsOneWidget);
+  });
+
+  testWidgets('Invoice action opens the customer invoice route',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final order = _order('A', OrderStatus.processing);
+    final ordersCubit = OrdersCubit(_Repo([
+      order,
+      _order('B', OrderStatus.paid),
+      _order('C', OrderStatus.cancelled),
+    ]));
+    final reorder = ReorderCubit(
+      catalog: _NoCatalog(),
+      addToCart: (_, {color = '', length = '', quantity = 1}) {},
+    );
+    addTearDown(ordersCubit.close);
+    addTearDown(reorder.close);
+    final router = GoRouter(
+      initialLocation: '/orders',
+      routes: [
+        GoRoute(path: '/orders', builder: (_, __) => const OrdersPage()),
+        GoRoute(
+          path: '/order-invoice',
+          builder: (_, s) => CustomerInvoicePage(order: s.extra as Order),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: ordersCubit),
+        BlocProvider.value(value: reorder),
+      ],
+      child: MaterialApp.router(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('orderInvoice_A')));
+    await tester.pumpAndSettle();
+    expect(find.text('#A'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Completed'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('orderInvoice_B')));
+    await tester.pumpAndSettle();
+    expect(find.text('#B'), findsOneWidget);
+
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelled'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('orderInvoice_C')));
+    await tester.pumpAndSettle();
+    expect(find.text('#C'), findsOneWidget);
   });
 }

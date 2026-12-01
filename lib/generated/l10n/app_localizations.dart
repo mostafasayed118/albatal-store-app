@@ -476,6 +476,18 @@ abstract class AppLocalizations {
   /// **'Summary'**
   String get checkoutStepSummary;
 
+  /// No description provided for @estimatedDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated delivery'**
+  String get estimatedDelivery;
+
+  /// No description provided for @estimatedDeliveryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'1-3 business days after dispatch'**
+  String get estimatedDeliveryWindow;
+
   /// No description provided for @paymentMethod.
   ///
   /// In en, this message translates to:
@@ -1465,6 +1477,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save invoice'**
   String get invoiceSave;
+
+  /// No description provided for @customerInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get customerInvoice;
+
+  /// No description provided for @customerInvoiceShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invoice'**
+  String get customerInvoiceShare;
+
+  /// No description provided for @customerInvoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice is not available on this device.'**
+  String get customerInvoiceUnavailable;
 
   /// No description provided for @signInWithGoogle.
   ///

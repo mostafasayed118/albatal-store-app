@@ -27,6 +27,7 @@ class OrderCard extends StatefulWidget {
     required this.scheme,
     this.onCancel,
     this.isCancelling = false,
+    this.onInvoice,
   });
   final Order order;
   final bool isCompleted;
@@ -37,6 +38,9 @@ class OrderCard extends StatefulWidget {
   /// succeeds, so no optimistic status flip happens here.
   final Future<Result<void>> Function(Order order)? onCancel;
   final bool isCancelling;
+
+  /// Customer invoice entry point (design screen 22). Null hides it.
+  final void Function(Order order)? onInvoice;
 
   @override
   State<OrderCard> createState() => _OrderCardState();
@@ -177,6 +181,13 @@ class _OrderCardState extends State<OrderCard> {
                       icon: const Icon(Icons.restart_alt),
                       label: Text(l.reorder),
                     ),
+                    if (widget.onInvoice != null)
+                      TextButton.icon(
+                        key: ValueKey('orderInvoice_${o.id}'),
+                        onPressed: () => widget.onInvoice!(o),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                        label: Text(l.customerInvoice),
+                      ),
                     if (_canCancel && widget.onCancel != null)
                       TextButton.icon(
                         onPressed: widget.isCancelling ? null : _cancel,

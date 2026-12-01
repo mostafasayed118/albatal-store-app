@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/widgets/skeleton_loaders.dart';
 import '../cubit/orders_cubit.dart';
 import '../cubit/reorder_cubit.dart';
@@ -127,7 +129,9 @@ class _OrdersPageState extends State<OrdersPage> {
                                   .read<OrdersCubit>()
                                   .cancelOrder(order.id),
                               cancellingOrderId: state.cancellingOrderId,
-                              pillFilter: _pillFilter),
+                              pillFilter: _pillFilter,
+                              onInvoice: (order) => context
+                                  .push(Routes.orderInvoice, extra: order)),
                           OrderList(
                               orders: state.completed,
                               emptyMessage: l.noCompletedOrders,
@@ -137,14 +141,18 @@ class _OrdersPageState extends State<OrdersPage> {
                                   .read<OrdersCubit>()
                                   .cancelOrder(order.id),
                               cancellingOrderId: state.cancellingOrderId,
-                              pillFilter: _pillFilter),
+                              pillFilter: _pillFilter,
+                              onInvoice: (order) => context
+                                  .push(Routes.orderInvoice, extra: order)),
                           OrderList(
                               orders: state.cancelled,
                               emptyMessage: l.noCancelledOrders,
                               isCompleted: true,
                               scheme: scheme,
                               cancellingOrderId: state.cancellingOrderId,
-                              pillFilter: _pillFilter),
+                              pillFilter: _pillFilter,
+                              onInvoice: (order) => context
+                                  .push(Routes.orderInvoice, extra: order)),
                         ],
                       ),
                     ),

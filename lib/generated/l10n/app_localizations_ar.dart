@@ -205,6 +205,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get checkoutStepSummary => 'الملخص';
 
   @override
+  String get estimatedDelivery => 'التوصيل المتوقع';
+
+  @override
+  String get estimatedDeliveryWindow => '١-٣ أيام عمل بعد الشحن';
+
+  @override
   String get paymentMethod => 'طريقة الدفع';
 
   @override
@@ -755,6 +761,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invoiceSave => 'حفظ الفاتورة';
+
+  @override
+  String get customerInvoice => 'فاتورة';
+
+  @override
+  String get customerInvoiceShare => 'مشاركة الفاتورة';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'هذه الفاتورة غير متاحة على هذا الجهاز.';
 
   @override
   String get signInWithGoogle => 'جوجل';

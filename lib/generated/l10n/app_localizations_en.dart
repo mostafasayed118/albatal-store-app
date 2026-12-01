@@ -204,6 +204,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checkoutStepSummary => 'Summary';
 
   @override
+  String get estimatedDelivery => 'Estimated delivery';
+
+  @override
+  String get estimatedDeliveryWindow => '1-3 business days after dispatch';
+
+  @override
   String get paymentMethod => 'Payment Method';
 
   @override
@@ -749,6 +755,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoiceSave => 'Save invoice';
+
+  @override
+  String get customerInvoice => 'Invoice';
+
+  @override
+  String get customerInvoiceShare => 'Share invoice';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'This invoice is not available on this device.';
 
   @override
   String get signInWithGoogle => 'Google';

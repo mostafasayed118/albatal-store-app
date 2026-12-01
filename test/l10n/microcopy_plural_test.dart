@@ -127,4 +127,11 @@ void main() {
       expect(ar, 'كود الخصم');
     });
   });
+
+  test('unsupported locale fails loudly', () {
+    expect(
+      () => AppLocalizations.delegate.load(const Locale('xx')),
+      throwsA(isA<FlutterError>()),
+    );
+  });
 }

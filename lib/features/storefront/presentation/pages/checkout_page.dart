@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../shared/components/app_card.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/components/safe_bottom_bar.dart';
 import '../../../../shared/components/step_indicator.dart';
@@ -128,6 +129,40 @@ class CheckoutPage extends StatelessWidget {
                     selectedAddress: s.selectedAddress,
                     hasError: addressError,
                     needsPhone: needsPhone,
+                  ),
+                  const SizedBox(height: 16),
+                  // Wave 2 decision: a policy-based estimate window, never a
+                  // fabricated date. The shipping policy states 1-3 business
+                  // days after dispatch, so that real range is surfaced here.
+                  AppCard(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.all(16),
+                      child: Row(
+                        children: [
+                          Icon(Icons.local_shipping_outlined,
+                              color: scheme.primary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l10n.estimatedDelivery,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall),
+                                Text(
+                                  l10n.estimatedDeliveryWindow,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                          color: scheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 24),
                   if (s.hasAddress) ...[

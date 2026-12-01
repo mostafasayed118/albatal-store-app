@@ -34,6 +34,7 @@ import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_r
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/customer_invoice_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/reviews_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/order_card.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/status_progress.dart';
@@ -134,6 +135,26 @@ void main() {
     harness.router.go('/reviews', extra: <ProductReview>[]);
     await _settle(tester);
     expect(find.byType(ReviewsPage), findsOneWidget);
+  });
+
+  testWidgets('the customer invoice route resolves with a passed order',
+      (tester) async {
+    final harness = await _pumpRouter(tester, initialLocation: '/home');
+    final order = Order(
+      id: 'ORD-INV',
+      items: const [],
+      subtotal: Money.zero,
+      shipping: Money.zero,
+      total: Money.zero,
+      status: OrderStatus.paid,
+      placedAt: DateTime(2026),
+      paymentMethod: 'cod',
+    );
+    harness.router.go('/order-invoice', extra: order);
+    await _settle(tester);
+
+    expect(harness.currentPath, '/order-invoice');
+    expect(find.byType(CustomerInvoicePage), findsOneWidget);
   });
 
   testWidgets('every admin route resolves under an admin session',

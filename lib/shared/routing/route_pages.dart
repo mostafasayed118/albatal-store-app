@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/entities/order.dart';
+
 import '../../features/addresses/presentation/pages/addresses_page.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
@@ -55,6 +57,7 @@ import '../../features/storefront/presentation/pages/cart_page.dart';
 import '../../features/storefront/presentation/pages/catalog_page.dart';
 import '../../features/storefront/presentation/pages/categories_page.dart';
 import '../../features/storefront/presentation/pages/checkout_page.dart';
+import '../../features/storefront/presentation/pages/customer_invoice_page.dart';
 import '../../features/storefront/presentation/pages/details_page.dart';
 import '../../features/storefront/presentation/pages/home_page.dart';
 import '../../features/storefront/presentation/pages/order_success_page.dart';
@@ -162,6 +165,13 @@ abstract final class RoutePages {
       );
 
   static Widget orders() => const OrdersPage();
+
+  /// Customer invoice for one placed order. The orders list passes the
+  /// already loaded snapshot through `extra`; a direct visit falls back
+  /// to the orders list instead of crashing on a missing payload.
+  static Widget orderInvoice(GoRouterState s) => s.extra is Order
+      ? CustomerInvoicePage(order: s.extra as Order)
+      : const OrdersPage();
 
   /// Read-only reviews route. The inline list hands over the already loaded
   /// review history through `extra`; a direct visit with no `extra` renders

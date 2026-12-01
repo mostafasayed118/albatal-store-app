@@ -23,6 +23,7 @@ class OrderList extends StatelessWidget {
     this.onCancel,
     this.cancellingOrderId,
     this.pillFilter,
+    this.onInvoice,
   });
   final List<Order> orders;
   final String emptyMessage;
@@ -33,6 +34,9 @@ class OrderList extends StatelessWidget {
 
   /// Status selected in the Stitch filter pill row. Null means All.
   final OrderStatus? pillFilter;
+
+  /// Customer invoice entry point (design screen 22).
+  final void Function(Order order)? onInvoice;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +65,7 @@ class OrderList extends StatelessWidget {
         scheme: scheme,
         onCancel: onCancel,
         isCancelling: cancellingOrderId == visible[i].id,
+        onInvoice: onInvoice,
       ),
     );
   }
