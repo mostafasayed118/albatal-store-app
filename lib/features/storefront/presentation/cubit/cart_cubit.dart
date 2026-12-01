@@ -246,6 +246,21 @@ final class CartCubit extends Cubit<CartState> {
   /// Falls back to the first declared pair when the whole product is sold out,
   /// so the line still exists and checkout can reject it explicitly.
   ({String color, String length}) _firstAvailableVariant(Product product) {
+    if (product.sellByLength) {
+      // Metered lines carry the cut in meters ('1.5'), not the catalog size
+      // label ('1m'): cutMeters parses the length, so a label would drop the
+      // meters and the checkout RPC would reject the line.
+      final rawMin = product.minCutMeters ?? 0.5;
+      final minCut = rawMin < 0.5 ? 0.5 : rawMin;
+      final cut = ((minCut * 2).ceil() / 2).toStringAsFixed(1);
+      for (final color in product.colors) {
+        if (product.availableCuts(color, cut) > 0) {
+          return (color: color, length: cut);
+        }
+      }
+      final color = product.colors.isEmpty ? 'Emerald' : product.colors.first;
+      return (color: color, length: cut);
+    }
     for (final color in product.colors) {
       for (final length in product.sizes) {
         if (product.availableCuts(color, length) > 0) {

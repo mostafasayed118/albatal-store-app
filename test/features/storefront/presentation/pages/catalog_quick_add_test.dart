@@ -3,6 +3,7 @@ import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
+import 'package:al_batal_elite/features/storefront/domain/pricing/cut_length_pricing.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/recent_searches_store.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
@@ -126,5 +127,28 @@ void main() {
 
     expect(cart.state.items.single.color, 'Live');
     expect(cart.state.items.single.length, '2m');
+  });
+
+  test('add picks a metered cut for a sell-by-length product', () {
+    const product = Product(
+      id: 'metered',
+      name: 'Metered',
+      category: 'Cotton',
+      price: Money.egp(100),
+      imageColor: 0xFF000000,
+      sellByLength: true,
+      minCutMeters: 0.5,
+      sizes: ['1m'],
+      colors: ['Natural'],
+      stock: {'Natural-1m': 6},
+    );
+    final cart = CartCubit(MemoryStorefrontPersistence());
+    addTearDown(cart.close);
+
+    cart.add(product);
+    final item = cart.state.items.single;
+
+    expect(item.length, '0.5');
+    expect(item.cutMeters, 0.5);
   });
 }
