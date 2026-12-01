@@ -1313,6 +1313,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminInactiveCoupons => 'Inactive coupons';
 
   @override
+  String get exportProductsCsv => 'Export products as CSV';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

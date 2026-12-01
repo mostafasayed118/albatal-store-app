@@ -4,11 +4,27 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_products_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/services/share_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAdminRepository extends Mock implements AdminRepository {}
+
+class _RecordingShareService implements ShareService {
+  final List<({String fileName, String content, String mimeType})> files = [];
+
+  @override
+  Future<void> shareText(String message) async {}
+
+  @override
+  Future<void> shareFile({
+    required String fileName,
+    required String content,
+    required String mimeType,
+  }) async =>
+      files.add((fileName: fileName, content: content, mimeType: mimeType));
+}
 
 AdminProduct _product({
   required String id,
@@ -55,7 +71,8 @@ void main() {
         active: true),
   ];
 
-  Future<void> pumpPage(WidgetTester tester) async {
+  Future<void> pumpPage(WidgetTester tester,
+      {ShareService? shareService}) async {
     when(() => repo.getAllProducts())
         .thenAnswer((_) async => Success(products));
     tester.view.physicalSize = const Size(1080, 1600);
@@ -64,7 +81,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: AdminProductsPage(repository: repo),
+      home: AdminProductsPage(repository: repo, shareService: shareService),
     ));
     await tester.pumpAndSettle();
   }
@@ -126,6 +143,26 @@ void main() {
     expect(find.text('Draft'), findsOneWidget);
     // AppBar title + KPI label.
     expect(find.text('Products'), findsNWidgets(2));
+  });
+
+  testWidgets('export shares only the rows the filters leave visible',
+      (tester) async {
+    final share = _RecordingShareService();
+    await pumpPage(tester, shareService: share);
+
+    await tester.enterText(
+        find.byKey(const ValueKey('adminProductSearch')), 'velvet');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Export products as CSV'));
+    await tester.pump();
+
+    expect(share.files, hasLength(1));
+    final file = share.files.single;
+    expect(file.mimeType, 'text/csv');
+    expect(file.fileName, startsWith('products-'));
+    expect(file.content, contains('Navy Velvet'));
+    expect(file.content, isNot(contains('Emerald Silk')));
   });
 
   testWidgets('a filter that hides everything shows No results found',

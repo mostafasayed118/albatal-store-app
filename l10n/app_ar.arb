@@ -471,6 +471,7 @@
   "adminKpiRevenue": "الإيرادات",
   "adminActiveCoupons": "كوبونات نشطة",
   "adminInactiveCoupons": "كوبونات متوقفة",
+  "exportProductsCsv": "تصدير المنتجات كـ CSV",
   "totalOrders": "إجمالي الطلبات",
   "pendingOrders": "الطلبات المعلقة",
   "lowStock": "مخزون منخفض",

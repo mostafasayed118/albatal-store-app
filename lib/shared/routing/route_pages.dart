@@ -291,8 +291,10 @@ abstract final class RoutePages {
   static Widget adminSales() =>
       AdminSalesDashboardPage(repository: getIt<AdminSalesPort>());
 
-  static Widget adminProducts() =>
-      AdminProductsPage(repository: getIt<AdminRepository>());
+  static Widget adminProducts() => AdminProductsPage(
+        repository: getIt<AdminRepository>(),
+        shareService: getIt<ShareService>(),
+      );
 
   static Widget adminProductNew() =>
       AdminProductEditPage(repository: getIt<AdminRepository>());

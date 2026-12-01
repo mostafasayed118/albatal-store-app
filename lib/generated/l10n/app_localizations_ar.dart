@@ -1321,6 +1321,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminInactiveCoupons => 'كوبونات متوقفة';
 
   @override
+  String get exportProductsCsv => 'تصدير المنتجات كـ CSV';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

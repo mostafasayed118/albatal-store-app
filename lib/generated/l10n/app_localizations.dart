@@ -2492,6 +2492,12 @@ abstract class AppLocalizations {
   /// **'Inactive coupons'**
   String get adminInactiveCoupons;
 
+  /// No description provided for @exportProductsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export products as CSV'**
+  String get exportProductsCsv;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

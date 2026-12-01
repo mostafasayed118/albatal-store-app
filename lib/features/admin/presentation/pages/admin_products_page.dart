@@ -7,7 +7,9 @@ import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
+import '../../../../shared/services/share_service.dart';
 import '../../domain/entities/admin_catalog.dart';
+import '../../domain/products_csv_exporter.dart';
 import '../../domain/repositories/admin_repository.dart';
 import '../cubit/admin_products_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
@@ -33,10 +35,15 @@ class AdminProductsPage extends StatefulWidget {
     super.key,
     required this.repository,
     this.cubit,
+    this.shareService,
   });
 
   final AdminRepository repository;
   final AdminProductsCubit? cubit;
+
+  /// CSV share sink. Optional so page tests that do not exercise the export
+  /// keep their existing harness; the router always injects it.
+  final ShareService? shareService;
 
   @override
   State<AdminProductsPage> createState() => _AdminProductsPageState();
@@ -73,6 +80,18 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
     final changed = await context.push<bool>(Routes.adminProductNew);
     if (!context.mounted) return;
     if (changed == true) await _cubit.load();
+  }
+
+  /// Exports exactly the rows the filters leave visible — the same
+  /// "export what you see" contract as the order queue.
+  Future<void> _exportCsv(List<AdminProduct> products) async {
+    final service = widget.shareService;
+    if (service == null) return;
+    await service.shareFile(
+      fileName: productsCsvFileName(DateTime.now()),
+      content: buildProductsCsv(products),
+      mimeType: 'text/csv',
+    );
   }
 
   @override
@@ -208,7 +227,19 @@ class _AdminProductsPageState extends State<AdminProductsPage> {
                   ),
           };
           return ResponsiveScaffold(
-            appBar: AppBar(title: Text(l10n.products)),
+            appBar: AppBar(
+              title: Text(l10n.products),
+              actions: [
+                if (widget.shareService != null)
+                  IconButton(
+                    tooltip: l10n.exportProductsCsv,
+                    onPressed: state.visibleProducts.isEmpty
+                        ? null
+                        : () => _exportCsv(state.visibleProducts),
+                    icon: const Icon(Icons.share_outlined),
+                  ),
+              ],
+            ),
             body: body,
             floatingActionButton: FloatingActionButton.extended(
               onPressed: _newProduct,

@@ -558,6 +558,7 @@
   "adminKpiRevenue": "Revenue",
   "adminActiveCoupons": "Active coupons",
   "adminInactiveCoupons": "Inactive coupons",
+  "exportProductsCsv": "Export products as CSV",
   "totalOrders": "Total Orders",
   "pendingOrders": "Pending Orders",
   "lowStock": "Low Stock",
