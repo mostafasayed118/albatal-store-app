@@ -354,6 +354,12 @@ void main() {
     values['paymentProcessing'] = l.paymentProcessing;
     values['proceedToPayment'] = l.proceedToPayment;
     values['adminDashboard'] = l.adminDashboard;
+    values['adminSuite'] = l.adminSuite;
+    values['adminNavOverview'] = l.adminNavOverview;
+    values['adminNavOperations'] = l.adminNavOperations;
+    values['adminNavCatalog'] = l.adminNavCatalog;
+    values['adminNavPromotions'] = l.adminNavPromotions;
+    values['adminNavPeople'] = l.adminNavPeople;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;
@@ -996,6 +1002,12 @@ void main() {
     values['paymentProcessing'] = l.paymentProcessing;
     values['proceedToPayment'] = l.proceedToPayment;
     values['adminDashboard'] = l.adminDashboard;
+    values['adminSuite'] = l.adminSuite;
+    values['adminNavOverview'] = l.adminNavOverview;
+    values['adminNavOperations'] = l.adminNavOperations;
+    values['adminNavCatalog'] = l.adminNavCatalog;
+    values['adminNavPromotions'] = l.adminNavPromotions;
+    values['adminNavPeople'] = l.adminNavPeople;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;

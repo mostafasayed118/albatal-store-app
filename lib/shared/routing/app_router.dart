@@ -111,9 +111,9 @@ final _routes = <RouteBase>[
       path: Routes.maintenance,
       builder: (_, state) => RoutePages.maintenance(state)),
   ShellRoute(
-    builder: (_, __, child) => BlocProvider(
+    builder: (_, state, child) => BlocProvider(
       create: (_) => AdminCubit(getIt<AdminRepository>()),
-      child: child,
+      child: RoutePages.adminShell(child, state.uri.path),
     ),
     routes: [
       GoRoute(

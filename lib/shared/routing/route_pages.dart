@@ -29,6 +29,7 @@ import '../../features/admin/presentation/pages/admin_reviews_page.dart';
 import '../../features/admin/presentation/pages/admin_sales_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_variant_editor_page.dart';
 import '../../features/admin/presentation/pages/admin_wholesale_prices_page.dart';
+import '../../features/admin/presentation/widgets/admin_shell.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/profile_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -232,6 +233,11 @@ abstract final class RoutePages {
   }
 
   static Widget adminDashboard() => const AdminDashboardPage();
+
+  /// Wraps every admin destination in the desktop rail (Stitch 31-46);
+  /// narrow layouts get the page unchanged.
+  static Widget adminShell(Widget child, String location) =>
+      AdminShell(location: location, child: child);
 
   /// Composition root (audit P1): the only place that resolves
   /// dependencies; the page's own `getIt` lookup is now only a

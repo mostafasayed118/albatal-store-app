@@ -2354,6 +2354,42 @@ abstract class AppLocalizations {
   /// **'Admin Dashboard'**
   String get adminDashboard;
 
+  /// No description provided for @adminSuite.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Suite'**
+  String get adminSuite;
+
+  /// No description provided for @adminNavOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminNavOverview;
+
+  /// No description provided for @adminNavOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get adminNavOperations;
+
+  /// No description provided for @adminNavCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get adminNavCatalog;
+
+  /// No description provided for @adminNavPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotions'**
+  String get adminNavPromotions;
+
+  /// No description provided for @adminNavPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get adminNavPeople;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

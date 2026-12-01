@@ -1252,6 +1252,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminDashboard => 'لوحة التحكم';
 
   @override
+  String get adminSuite => 'إدارة المتجر';
+
+  @override
+  String get adminNavOverview => 'نظرة عامة';
+
+  @override
+  String get adminNavOperations => 'العمليات';
+
+  @override
+  String get adminNavCatalog => 'الكتالوج';
+
+  @override
+  String get adminNavPromotions => 'العروض';
+
+  @override
+  String get adminNavPeople => 'الأشخاص';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

@@ -1244,6 +1244,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adminDashboard => 'Admin Dashboard';
 
   @override
+  String get adminSuite => 'Admin Suite';
+
+  @override
+  String get adminNavOverview => 'Overview';
+
+  @override
+  String get adminNavOperations => 'Operations';
+
+  @override
+  String get adminNavCatalog => 'Catalog';
+
+  @override
+  String get adminNavPromotions => 'Promotions';
+
+  @override
+  String get adminNavPeople => 'People';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override
