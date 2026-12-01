@@ -217,10 +217,9 @@ void main() {
     await tester.tap(find.text('All Orders').last);
     await tester.pumpAndSettle();
 
-    // A null menu value means "dismissed"; the sentinel must reach the
-    // repository as a cleared filter.
-    verify(() => repo.getAllOrders(status: null))
-        .called(greaterThanOrEqualTo(1));
+    // Initial load took one null-status call; clearing the filter must add
+    // a second. `>= 1` would already pass before the menu is touched.
+    verify(() => repo.getAllOrders(status: null)).called(2);
   });
 
   testWidgets('filters that hide everything say No results found',
