@@ -24,7 +24,7 @@ concurrency:
 
 env:
   JAVA_VERSION: "17"
-  FLUTTER_VERSION: "stable"
+  FLUTTER_VERSION: "3.47.5"
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze
@@ -104,7 +104,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Flutter doctor
         run: flutter doctor -v
