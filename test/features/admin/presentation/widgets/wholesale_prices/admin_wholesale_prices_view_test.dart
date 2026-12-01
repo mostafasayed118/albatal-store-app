@@ -155,11 +155,21 @@ void main() {
     when(() => repository.fetchWholesalePrices())
         .thenAnswer((_) async => const Success([]));
     await cubit.load();
-    await tester.pumpWidget(_harness(cubit));
+    await tester
+        .pumpWidget(_harness(cubit, shareService: _RecordingShareService()));
 
     final empty = tester.widget<FeedbackView>(find.byType(FeedbackView));
     expect(empty.type, FeedbackViewType.empty);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    // The export action disables like the other admin exports instead of
+    // accepting a tap that silently returns.
+    expect(
+      tester
+          .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.share_outlined))
+          .onPressed,
+      isNull,
+    );
     expect(find.text('Add wholesale price'), findsNWidgets(2),
         reason: 'FAB label plus the empty-state body');
   });

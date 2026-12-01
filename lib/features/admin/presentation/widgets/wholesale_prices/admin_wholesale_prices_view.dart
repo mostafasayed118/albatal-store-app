@@ -45,15 +45,13 @@ final class AdminWholesalePricesView extends StatelessWidget {
         title: Text(l.adminWholesalePrices),
         actions: [
           if (shareService != null)
-            Builder(
-              builder: (context) => IconButton(
+            BlocBuilder<AdminWholesalePricesCubit, AdminWholesalePricesState>(
+              buildWhen: (a, b) => a.entries.isEmpty != b.entries.isEmpty,
+              builder: (context, state) => IconButton(
                 tooltip: l.exportWholesalePricesCsv,
-                onPressed: () {
-                  final entries =
-                      context.read<AdminWholesalePricesCubit>().state.entries;
-                  if (entries.isEmpty) return;
-                  _exportCsv(context, entries);
-                },
+                onPressed: state.entries.isEmpty
+                    ? null
+                    : () => _exportCsv(context, state.entries),
                 icon: const Icon(Icons.share_outlined),
               ),
             ),
