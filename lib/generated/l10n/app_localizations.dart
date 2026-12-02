@@ -2510,6 +2510,60 @@ abstract class AppLocalizations {
   /// **'Export wholesale prices as CSV'**
   String get exportWholesalePricesCsv;
 
+  /// No description provided for @adminAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get adminAddCategory;
+
+  /// No description provided for @adminEditCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get adminEditCategory;
+
+  /// No description provided for @adminCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get adminCategoryName;
+
+  /// No description provided for @adminCategorySlug.
+  ///
+  /// In en, this message translates to:
+  /// **'Slug'**
+  String get adminCategorySlug;
+
+  /// No description provided for @adminCategorySlugHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated from the name if left empty'**
+  String get adminCategorySlugHint;
+
+  /// No description provided for @adminCategorySortOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Display order'**
+  String get adminCategorySortOrder;
+
+  /// No description provided for @adminCategorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Category saved'**
+  String get adminCategorySaved;
+
+  /// No description provided for @adminCategoryNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get adminCategoryNameRequired;
+
+  /// No description provided for @adminFailureCategorySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the category. Please try again.'**
+  String get adminFailureCategorySave;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

@@ -100,6 +100,24 @@ class _FakeAdminRepository implements AdminRepository {
       const Success([]);
 
   @override
+  Future<Result<String>> adminCreateCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  }) async =>
+      const Failure(AppError('category writes not used by this fake'));
+
+  @override
+  Future<Result<void>> adminUpdateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  }) async =>
+      const Failure(AppError('category writes not used by this fake'));
+
+  @override
   Future<Result<String>> adminUpsertProduct({
     String? id,
     required String name,

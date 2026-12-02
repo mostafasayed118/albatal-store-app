@@ -57,4 +57,70 @@ void main() {
     expect(file.content, contains('c1,Silk,true'));
     expect(file.content, contains('c2,Velvet,false'));
   });
+
+  Widget harness() => MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: AdminCategoriesPage(repository: repo),
+      );
+
+  testWidgets('the add sheet creates a category and confirms', (tester) async {
+    when(() => repo.getAllCategories()).thenAnswer((_) async => const Success([
+          AdminCategory(id: 'c1', name: 'Silk', isActive: true, slug: 'silk'),
+        ]));
+    when(() => repo.adminCreateCategory(
+          name: any(named: 'name'),
+          slug: any(named: 'slug'),
+          sortOrder: any(named: 'sortOrder'),
+        )).thenAnswer((_) async => const Success('c2'));
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add category'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byKey(const ValueKey('adminCategoryName')), 'Velvet');
+    await tester.tap(find.byKey(const ValueKey('adminCategorySave')));
+    await tester.pumpAndSettle();
+
+    verify(() => repo.adminCreateCategory(
+          name: 'Velvet',
+          slug: null,
+          sortOrder: 0,
+        )).called(1);
+    expect(find.text('Category saved'), findsOneWidget);
+  });
+
+  testWidgets('the edit sheet sends the publish state', (tester) async {
+    when(() => repo.getAllCategories()).thenAnswer((_) async => const Success([
+          AdminCategory(id: 'c1', name: 'Silk', isActive: true, slug: 'silk'),
+        ]));
+    when(() => repo.adminUpdateCategory(
+          id: any(named: 'id'),
+          name: any(named: 'name'),
+          slug: any(named: 'slug'),
+          isActive: any(named: 'isActive'),
+          sortOrder: any(named: 'sortOrder'),
+        )).thenAnswer((_) async => const Success(null));
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Silk'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SwitchListTile));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('adminCategorySave')));
+    await tester.pumpAndSettle();
+
+    verify(() => repo.adminUpdateCategory(
+          id: 'c1',
+          name: 'Silk',
+          slug: 'silk',
+          isActive: false,
+          sortOrder: 0,
+        )).called(1);
+    expect(find.text('Category saved'), findsOneWidget);
+  });
 }

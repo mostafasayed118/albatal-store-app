@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../shared/components/adaptive_sheet.dart';
+import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../domain/categories_csv_exporter.dart';
 import '../../domain/entities/admin_catalog.dart';
@@ -70,6 +73,140 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
     );
   }
 
+  /// Add ([category] == null) or edit one category. The write goes through
+  /// the cubit; the snackbar reflects what the repository actually did.
+  Future<void> _showCategorySheet(
+    BuildContext context, {
+    AdminCategory? category,
+  }) async {
+    // Plain locals + TextFormField(initialValue) instead of controllers:
+    // the sheet route's exit animation still rebuilds these fields after
+    // `showModalBottomSheet` returns, and disposing a controller there
+    // trips "used after dispose" (the trap the wholesale sheet documents).
+    var name = category?.name ?? '';
+    var slug = category?.slug ?? '';
+    var sortText = '${category?.sortOrder ?? 0}';
+    var active = category?.isActive ?? true;
+    final cubit = context.read<AdminCategoriesCubit>();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => AdaptiveSheet(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  category == null
+                      ? sheetContext.l10n.adminAddCategory
+                      : sheetContext.l10n.adminEditCategory,
+                  style: Theme.of(sheetContext).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('adminCategoryName'),
+                  initialValue: name,
+                  onChanged: (value) => name = value,
+                  decoration: InputDecoration(
+                      labelText: sheetContext.l10n.adminCategoryName),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('adminCategorySlug'),
+                  initialValue: slug,
+                  onChanged: (value) => slug = value,
+                  decoration: InputDecoration(
+                    labelText: sheetContext.l10n.adminCategorySlug,
+                    hintText: sheetContext.l10n.adminCategorySlugHint,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  key: const ValueKey('adminCategorySortOrder'),
+                  initialValue: sortText,
+                  onChanged: (value) => sortText = value,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                      labelText: sheetContext.l10n.adminCategorySortOrder),
+                ),
+                if (category != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(sheetContext.l10n.adminPublished),
+                    value: active,
+                    onChanged: (value) => setSheetState(() => active = value),
+                  ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const ValueKey('adminCategorySave'),
+                  onPressed: () {
+                    final trimmed = name.trim();
+                    if (trimmed.isEmpty) return;
+                    final sort = int.tryParse(sortText.trim()) ?? 0;
+                    Navigator.of(sheetContext).pop();
+                    _saveCategory(
+                      cubit: cubit,
+                      category: category,
+                      name: trimmed,
+                      slug: slug.trim(),
+                      sortOrder: sort,
+                      isActive: active,
+                    );
+                  },
+                  child: Text(sheetContext.l10n.save),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _saveCategory({
+    required AdminCategoriesCubit cubit,
+    required AdminCategory? category,
+    required String name,
+    required String slug,
+    required int sortOrder,
+    required bool isActive,
+  }) async {
+    final l10n = context.l10n;
+    final bool ok;
+    if (category == null) {
+      ok = await cubit.createCategory(
+        name: name,
+        slug: slug.isEmpty ? null : slug,
+        sortOrder: sortOrder,
+      );
+    } else {
+      ok = await cubit.updateCategory(
+        id: category.id,
+        name: name,
+        slug: slug.isEmpty ? category.slug : slug,
+        isActive: isActive,
+        sortOrder: sortOrder,
+      );
+    }
+    if (!mounted) return;
+    if (ok) {
+      showConfirmation(context, l10n.adminCategorySaved);
+      return;
+    }
+    final state = cubit.state;
+    showFloatingError(
+      context,
+      failureText(
+        l10n,
+        code: state.saveErrorCode,
+        message: state.saveError,
+        fallback: l10n.adminFailureCategorySave,
+      ),
+    );
+    cubit.clearSaveError();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -108,8 +245,10 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
                                   : Theme.of(context).colorScheme.outline,
                             ),
                             title: Text(c.name),
-                            subtitle: Text(c.id),
+                            subtitle: Text(c.slug.isNotEmpty ? c.slug : c.id),
                             trailing: AdminCategoryChip(isActive: c.isActive),
+                            onTap: () =>
+                                _showCategorySheet(context, category: c),
                           ),
                         );
                       },
@@ -131,6 +270,11 @@ class _AdminCategoriesPageState extends State<AdminCategoriesPage> {
               ],
             ),
             body: body,
+            floatingActionButton: FloatingActionButton.extended(
+              onPressed: () => _showCategorySheet(context),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.adminAddCategory),
+            ),
           );
         },
       ),

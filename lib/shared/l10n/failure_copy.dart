@@ -49,6 +49,7 @@ String? failureCopyForCode(AppLocalizations l10n, String? code) =>
       kAdminProductLoadFailed => l10n.adminFailureProductLoad,
       kAdminCategoriesLoadFailed => l10n.adminFailureCategoriesLoad,
       kAdminProductSaveFailed => l10n.adminFailureProductSave,
+      kAdminCategorySaveFailed => l10n.adminFailureCategorySave,
       kAdminVariantSaveFailed => l10n.adminFailureVariantSave,
       kAdminImagesSaveFailed => l10n.adminFailureImagesSave,
       kAdminVariantsLoadFailed => l10n.adminFailureVariantsLoad,

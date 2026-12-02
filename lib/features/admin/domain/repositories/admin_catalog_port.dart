@@ -60,6 +60,22 @@ abstract interface class AdminCatalogPort {
   /// until a category write RPC exists).
   Future<Result<List<AdminCategory>>> getAllCategories();
 
+  /// Create a category. Returns the new category id.
+  Future<Result<String>> adminCreateCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  });
+
+  /// Update a category's name, slug, publish state and display order.
+  Future<Result<void>> adminUpdateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  });
+
   /// Update variant stock by variant id.
   Future<Result<void>> updateStock(String variantId, int newStock);
 }

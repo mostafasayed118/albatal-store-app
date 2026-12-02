@@ -1330,6 +1330,33 @@ class AppLocalizationsAr extends AppLocalizations {
   String get exportWholesalePricesCsv => 'تصدير أسعار الجملة كـ CSV';
 
   @override
+  String get adminAddCategory => 'إضافة تصنيف';
+
+  @override
+  String get adminEditCategory => 'تعديل التصنيف';
+
+  @override
+  String get adminCategoryName => 'الاسم';
+
+  @override
+  String get adminCategorySlug => 'المعرّف';
+
+  @override
+  String get adminCategorySlugHint => 'يُولَّد من الاسم إن تُرك فارغًا';
+
+  @override
+  String get adminCategorySortOrder => 'ترتيب العرض';
+
+  @override
+  String get adminCategorySaved => 'تم حفظ التصنيف';
+
+  @override
+  String get adminCategoryNameRequired => 'الاسم مطلوب';
+
+  @override
+  String get adminFailureCategorySave => 'تعذر حفظ التصنيف. حاول مرة أخرى.';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

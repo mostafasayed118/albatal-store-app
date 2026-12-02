@@ -14,6 +14,8 @@ final class AdminCategoriesState extends Equatable {
     this.categories = const [],
     this.errorMessage,
     this.errorCode,
+    this.saveError,
+    this.saveErrorCode,
   });
 
   final AdminCategoriesStatus status;
@@ -23,21 +25,39 @@ final class AdminCategoriesState extends Equatable {
   /// App-authored failure code; drives localization at the render site.
   final String? errorCode;
 
+  /// Failure from a create/update write, kept off [errorMessage] so a
+  /// bounced save never blanks the already-loaded directory.
+  final String? saveError;
+  final String? saveErrorCode;
+
   AdminCategoriesState copyWith({
     AdminCategoriesStatus? status,
     List<AdminCategory>? categories,
     String? errorMessage,
     String? errorCode,
+    String? saveError,
+    String? saveErrorCode,
+    bool clearSaveError = false,
   }) =>
       AdminCategoriesState(
         status: status ?? this.status,
         categories: categories ?? this.categories,
         errorMessage: errorMessage,
         errorCode: errorCode,
+        saveError: clearSaveError ? null : (saveError ?? this.saveError),
+        saveErrorCode:
+            clearSaveError ? null : (saveErrorCode ?? this.saveErrorCode),
       );
 
   @override
-  List<Object?> get props => [status, categories, errorMessage, errorCode];
+  List<Object?> get props => [
+        status,
+        categories,
+        errorMessage,
+        errorCode,
+        saveError,
+        saveErrorCode,
+      ];
 }
 
 /// Owns the category list state for the admin hub. Behavior-preserving
@@ -71,5 +91,66 @@ class AdminCategoriesCubit extends Cubit<AdminCategoriesState> {
           errorCode: error.code,
         ));
     }
+  }
+
+  /// Creates a category and reloads on success. Returns whether the write
+  /// landed so the page can choose between a confirmation and an error.
+  Future<bool> createCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  }) async {
+    final result = await _repository.adminCreateCategory(
+      name: name,
+      slug: slug,
+      sortOrder: sortOrder,
+    );
+    if (isClosed) return false;
+    switch (result) {
+      case Success():
+        await load();
+        return !isClosed;
+      case Failure(:final error):
+        emit(state.copyWith(
+          saveError: error.message,
+          saveErrorCode: error.code,
+        ));
+        return false;
+    }
+  }
+
+  /// Updates a category and reloads on success. Same ack contract as
+  /// [createCategory].
+  Future<bool> updateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  }) async {
+    final result = await _repository.adminUpdateCategory(
+      id: id,
+      name: name,
+      slug: slug,
+      isActive: isActive,
+      sortOrder: sortOrder,
+    );
+    if (isClosed) return false;
+    switch (result) {
+      case Success():
+        await load();
+        return !isClosed;
+      case Failure(:final error):
+        emit(state.copyWith(
+          saveError: error.message,
+          saveErrorCode: error.code,
+        ));
+        return false;
+    }
+  }
+
+  void clearSaveError() {
+    if (state.saveError == null && state.saveErrorCode == null) return;
+    emit(state.copyWith(clearSaveError: true));
   }
 }

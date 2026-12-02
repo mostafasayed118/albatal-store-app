@@ -1322,6 +1322,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportWholesalePricesCsv => 'Export wholesale prices as CSV';
 
   @override
+  String get adminAddCategory => 'Add category';
+
+  @override
+  String get adminEditCategory => 'Edit category';
+
+  @override
+  String get adminCategoryName => 'Name';
+
+  @override
+  String get adminCategorySlug => 'Slug';
+
+  @override
+  String get adminCategorySlugHint => 'Generated from the name if left empty';
+
+  @override
+  String get adminCategorySortOrder => 'Display order';
+
+  @override
+  String get adminCategorySaved => 'Category saved';
+
+  @override
+  String get adminCategoryNameRequired => 'Name is required';
+
+  @override
+  String get adminFailureCategorySave =>
+      'Couldn\'t save the category. Please try again.';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

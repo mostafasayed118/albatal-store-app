@@ -72,9 +72,13 @@ final class AdminCategory {
     required this.id,
     required this.name,
     required this.isActive,
+    this.slug = '',
+    this.sortOrder = 0,
   });
 
   final String id;
   final String name;
   final bool isActive;
+  final String slug;
+  final int sortOrder;
 }
