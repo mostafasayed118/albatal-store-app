@@ -162,6 +162,16 @@ final class AdminOrder extends Equatable {
   /// Whether the order can be marked delivered.
   bool get canDeliver => status == AdminOrderStatus.shipped;
 
+  /// Owner-approved refund transition table (2026-12-02): refunds are
+  /// recordable from paid/processing/shipped/delivered, and from a
+  /// cancellation only when money is owed back. Refunded is terminal.
+  bool get canRefund =>
+      status == AdminOrderStatus.paid ||
+      status == AdminOrderStatus.processing ||
+      status == AdminOrderStatus.shipped ||
+      status == AdminOrderStatus.delivered ||
+      (status == AdminOrderStatus.cancelled && refundNeeded);
+
   @override
   List<Object?> get props => [
         id,

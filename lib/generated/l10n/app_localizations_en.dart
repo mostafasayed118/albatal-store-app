@@ -1350,6 +1350,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t save the category. Please try again.';
 
   @override
+  String get adminMarkRefunded => 'Mark refunded';
+
+  @override
+  String get adminMarkRefundedConfirm =>
+      'Record this refund? The money transfer stays manual.';
+
+  @override
+  String get adminRefundNote => 'Refund note (optional)';
+
+  @override
+  String get adminRefundRecorded => 'Refund recorded';
+
+  @override
+  String get adminFailureRefund =>
+      'Couldn\'t record the refund. Please try again.';
+
+  @override
   String get totalOrders => 'Total Orders';
 
   @override

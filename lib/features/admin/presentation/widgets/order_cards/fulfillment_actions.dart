@@ -18,6 +18,7 @@ class FulfillmentActions extends StatelessWidget {
     required this.order,
     required this.onStatusInvoked,
     required this.onShipRequested,
+    this.onRefundRequested,
   });
 
   final AdminOrder order;
@@ -29,6 +30,10 @@ class FulfillmentActions extends StatelessWidget {
   /// Opens the tracking dialog on the page State, which owns the dialog's
   /// field controller lifecycle.
   final VoidCallback onShipRequested;
+
+  /// Opens the refund dialog. Null hides the action (e.g. on surfaces that
+  /// cannot record refunds).
+  final VoidCallback? onRefundRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +64,13 @@ class FulfillmentActions extends StatelessWidget {
           title: l.cancelOrder,
           color: Theme.of(context).colorScheme.error,
           onTap: () => _updateStatus(context, AdminOrderStatus.cancelled),
+        ),
+      if (order.canRefund && onRefundRequested != null)
+        FulfillmentActionTile(
+          icon: Icons.assignment_return_outlined,
+          title: l.adminMarkRefunded,
+          color: Theme.of(context).colorScheme.error,
+          onTap: onRefundRequested!,
         ),
     ];
 

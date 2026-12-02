@@ -120,6 +120,11 @@ class _FakeAdminRepository implements AdminRepository {
       const Failure(AppError('category writes not used by this fake'));
 
   @override
+  Future<Result<void>> markOrderRefunded(String orderId,
+          {String? note}) async =>
+      const Failure(AppError('refund writes not used by this fake'));
+
+  @override
   Future<bool> isCurrentUserAdmin() async => true;
 
   @override

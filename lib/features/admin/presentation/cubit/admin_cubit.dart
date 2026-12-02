@@ -365,6 +365,26 @@ class AdminCubit extends Cubit<AdminState> {
     }
   }
 
+  /// Records a refund (accounting only) and reloads the detail. The page's
+  /// listener confirms only once the reloaded order actually reads refunded.
+  Future<void> markRefunded(String orderId, {String? note}) async {
+    final result =
+        await _adminRepository.markOrderRefunded(orderId, note: note);
+    if (isClosed) return;
+    switch (result) {
+      case Success():
+        await loadOrders(status: state.statusFilter);
+        if (isClosed) return;
+        await loadOrderDetails(orderId);
+      case Failure(:final error):
+        emit(state.copyWith(
+          status: AdminStatus.error,
+          errorMessage: error.message,
+          errorCode: error.code,
+        ));
+    }
+  }
+
   /// Load low stock products.
   Future<void> loadLowStockProducts({int threshold = 5}) async {
     final result =

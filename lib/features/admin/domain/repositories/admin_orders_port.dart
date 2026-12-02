@@ -31,4 +31,9 @@ abstract interface class AdminOrdersPort {
     String? trackingNumber,
     String? carrier,
   });
+
+  /// Records a refund for [orderId] (accounting only; the provider transfer
+  /// stays manual). Idempotent, and rejected by the server for statuses the
+  /// owner-approved transition table does not allow.
+  Future<Result<void>> markOrderRefunded(String orderId, {String? note});
 }

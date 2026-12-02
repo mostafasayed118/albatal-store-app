@@ -380,6 +380,11 @@ void main() {
     values['exportProductsCsv'] = l.exportProductsCsv;
     values['exportCategoriesCsv'] = l.exportCategoriesCsv;
     values['exportWholesalePricesCsv'] = l.exportWholesalePricesCsv;
+    values['adminMarkRefunded'] = l.adminMarkRefunded;
+    values['adminMarkRefundedConfirm'] = l.adminMarkRefundedConfirm;
+    values['adminRefundNote'] = l.adminRefundNote;
+    values['adminRefundRecorded'] = l.adminRefundRecorded;
+    values['adminFailureRefund'] = l.adminFailureRefund;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;
@@ -1048,6 +1053,11 @@ void main() {
     values['exportProductsCsv'] = l.exportProductsCsv;
     values['exportCategoriesCsv'] = l.exportCategoriesCsv;
     values['exportWholesalePricesCsv'] = l.exportWholesalePricesCsv;
+    values['adminMarkRefunded'] = l.adminMarkRefunded;
+    values['adminMarkRefundedConfirm'] = l.adminMarkRefundedConfirm;
+    values['adminRefundNote'] = l.adminRefundNote;
+    values['adminRefundRecorded'] = l.adminRefundRecorded;
+    values['adminFailureRefund'] = l.adminFailureRefund;
     values['totalOrders'] = l.totalOrders;
     values['pendingOrders'] = l.pendingOrders;
     values['lowStock'] = l.lowStock;

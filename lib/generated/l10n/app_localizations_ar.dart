@@ -1357,6 +1357,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminFailureCategorySave => 'تعذر حفظ التصنيف. حاول مرة أخرى.';
 
   @override
+  String get adminMarkRefunded => 'تسجيل استرداد';
+
+  @override
+  String get adminMarkRefundedConfirm =>
+      'تسجيل الاسترداد؟ تحويل المبلغ يظل يدويًا.';
+
+  @override
+  String get adminRefundNote => 'ملاحظة الاسترداد (اختياري)';
+
+  @override
+  String get adminRefundRecorded => 'تم تسجيل الاسترداد';
+
+  @override
+  String get adminFailureRefund => 'تعذر تسجيل الاسترداد. حاول مرة أخرى.';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override

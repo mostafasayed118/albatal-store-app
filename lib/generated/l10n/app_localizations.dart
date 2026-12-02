@@ -2564,6 +2564,36 @@ abstract class AppLocalizations {
   /// **'Couldn\'t save the category. Please try again.'**
   String get adminFailureCategorySave;
 
+  /// No description provided for @adminMarkRefunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark refunded'**
+  String get adminMarkRefunded;
+
+  /// No description provided for @adminMarkRefundedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Record this refund? The money transfer stays manual.'**
+  String get adminMarkRefundedConfirm;
+
+  /// No description provided for @adminRefundNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund note (optional)'**
+  String get adminRefundNote;
+
+  /// No description provided for @adminRefundRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund recorded'**
+  String get adminRefundRecorded;
+
+  /// No description provided for @adminFailureRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t record the refund. Please try again.'**
+  String get adminFailureRefund;
+
   /// No description provided for @totalOrders.
   ///
   /// In en, this message translates to:

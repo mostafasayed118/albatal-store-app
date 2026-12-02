@@ -128,6 +128,11 @@ class TestOnlyAdminRepository implements AdminRepository {
       const Failure(AppError('category writes unavailable in this fake'));
 
   @override
+  Future<Result<void>> markOrderRefunded(String orderId,
+          {String? note}) async =>
+      const Failure(AppError('refund writes unavailable in this fake'));
+
+  @override
   Future<Result<void>> updateStock(String variantId, int newStock) async =>
       updateStockResult;
 

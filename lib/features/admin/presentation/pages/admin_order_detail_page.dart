@@ -165,8 +165,13 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
           } else if (state.status == AdminStatus.ready &&
               _awaitedStatus != null &&
               state.selectedOrder?.status == _awaitedStatus) {
-            showConfirmation(context,
-                context.l10n.orderStatusUpdatedTo(_awaitedStatus!.name));
+            final status = _awaitedStatus!;
+            showConfirmation(
+              context,
+              status == AdminOrderStatus.refunded
+                  ? context.l10n.adminRefundRecorded
+                  : context.l10n.orderStatusUpdatedTo(status.name),
+            );
             _awaitedStatus = null;
           } else if (state.status == AdminStatus.ready &&
               _awaitedTier != null &&
@@ -230,11 +235,58 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
                   order: order,
                   onStatusInvoked: (status) => _awaitedStatus = status,
                   onShipRequested: () => _showTrackingDialog(order),
+                  onRefundRequested: () => _showRefundDialog(order),
                 ),
               ],
             );
           },
         ),
+      ),
+    );
+  }
+
+  /// Opens the refund dialog for [order]. The note is optional and the
+  /// provider transfer is manual by design; the confirmation only appears
+  /// after the reloaded order actually reads refunded.
+  Future<void> _showRefundDialog(AdminOrder order) async {
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final noteCtrl = newDialogController();
+    await showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(context.l10n.adminMarkRefunded),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(context.l10n.adminMarkRefundedConfirm),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('adminRefundNote'),
+              controller: noteCtrl,
+              decoration:
+                  InputDecoration(labelText: context.l10n.adminRefundNote),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final note = noteCtrl.text.trim();
+              _awaitedStatus = AdminOrderStatus.refunded;
+              context.read<AdminCubit>().markRefunded(
+                    order.id,
+                    note: note.isEmpty ? null : note,
+                  );
+              Navigator.pop(context);
+            },
+            child: Text(context.l10n.confirm),
+          ),
+        ],
       ),
     );
   }
