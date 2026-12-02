@@ -126,6 +126,7 @@ $functions = @(
     "instapay-initiate",
     "instapay-submit-proof",
     "instapay-review"
+"ocr-instapay-proof"
 )
 
 foreach ($func in $functions) {

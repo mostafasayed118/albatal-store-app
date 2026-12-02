@@ -29,6 +29,10 @@ const kAdminInstapayAlreadyReviewed = 'admin_instapay_already_reviewed';
 /// The payment is no longer pending (`payment_not_pending`).
 const kAdminInstapayPaymentNotPending = 'admin_instapay_payment_not_pending';
 
+/// The OCR assist failed (`ocr-instapay-proof` unreachable, misconfigured or
+/// unable to read the image). A hint failure only — the review still works.
+const kAdminInstapayOcrFailed = 'admin_instapay_ocr_failed';
+
 /// Narrow port for the InstaPay proof review queue (ISP).
 ///
 /// The page depends on this instead of `AdminRepository`: listing, reviewing
@@ -51,4 +55,8 @@ abstract interface class AdminInstapayPort {
   /// Time-limited signed URL for [storagePath] in the private
   /// `instapay-proofs` bucket.
   Future<Result<String>> signedProofUrl(String storagePath);
+
+  /// OCR assist for [proofId]: returns money/reference candidates and
+  /// whether a candidate equals the order total. Never approves anything.
+  Future<Result<InstapayOcrResult>> scanProof(String proofId);
 }

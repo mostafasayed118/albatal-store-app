@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/entities/money.dart';
 import '../../../../core/error/result.dart';
 import '../../../../shared/components/app_card.dart';
 import '../../../../shared/components/feedback.dart';
@@ -175,6 +176,9 @@ class _AdminInstapayViewState extends State<_AdminInstapayView>
                           proof: proof,
                           repository: widget.repository,
                           reviewing: state.isReviewing(proof.proofId),
+                          scanning: state.isScanning(proof.proofId),
+                          ocr: state.ocrFor(proof.proofId),
+                          onScan: () => _scan(proof),
                           onApprove: () => _confirmApprove(proof),
                           onReject: () => _confirmReject(proof),
                         );
@@ -185,6 +189,17 @@ class _AdminInstapayViewState extends State<_AdminInstapayView>
         ),
       ),
     );
+  }
+
+  /// Runs the OCR assist. The result is a hint; approval stays manual.
+  Future<void> _scan(InstapayProof proof) async {
+    final cubit = context.read<AdminInstapayCubit>();
+    final ok = await cubit.scanProof(proof.proofId);
+    if (!mounted || ok) return;
+    // The store reports every scan failure as its own code, so the feature's
+    // localized copy is the whole story; the raw English diagnosis never
+    // reaches the admin.
+    showFloatingError(context, context.l10n.adminFailureInstapayOcr);
   }
 
   Future<void> _confirmApprove(InstapayProof proof) => showDialog<void>(
@@ -260,11 +275,17 @@ final class _ProofCard extends StatelessWidget {
     required this.proof,
     required this.repository,
     required this.reviewing,
+    required this.scanning,
+    required this.ocr,
+    required this.onScan,
     required this.onApprove,
     required this.onReject,
   });
 
   final InstapayProof proof;
+  final bool scanning;
+  final InstapayOcrResult? ocr;
+  final VoidCallback onScan;
   final AdminInstapayPort? repository;
   final bool reviewing;
   final VoidCallback onApprove;
@@ -324,6 +345,25 @@ final class _ProofCard extends StatelessWidget {
                   .format(proof.createdAt),
             ),
             const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: reviewing || scanning ? null : onScan,
+                icon: scanning
+                    ? const SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(l.adminOcrScan),
+              ),
+            ),
+            if (ocr != null) ...[
+              const SizedBox(height: 8),
+              _OcrHints(result: ocr!),
+            ],
+            const SizedBox(height: 12),
             if (reviewing)
               const Align(
                 alignment: AlignmentDirectional.centerEnd,
@@ -359,6 +399,77 @@ final class _ProofCard extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// OCR output as hints, never as a decision: the amounts the receipt may
+/// show, the reference candidates, and whether one amount equals the order
+/// total. The admin still approves or rejects by hand.
+final class _OcrHints extends StatelessWidget {
+  const _OcrHints({required this.result});
+
+  final InstapayOcrResult result;
+
+  /// A receipt can print several numbers (fees, balance, total). Three is
+  /// enough to compare by eye without turning the card into a text dump.
+  static const _maxAmounts = 3;
+  static const _maxReferences = 2;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final amounts = result.amountsMinor
+        .take(_maxAmounts)
+        .map((m) => moneyText(l, Money(m)));
+    final references = result.references.take(_maxReferences);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsetsDirectional.all(10),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                result.matchesTotal ? Icons.check_circle : Icons.info_outline,
+                size: 18,
+                color: result.matchesTotal
+                    ? scheme.primary
+                    : scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  result.matchesTotal ? l.adminOcrMatch : l.adminOcrNoMatch,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          if (amounts.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _LabeledValue(
+              label: l.adminOcrAmount,
+              value: amounts.join(' · '),
+            ),
+          ],
+          if (references.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _LabeledValue(
+              label: l.adminOcrReference,
+              value: references.join(' · '),
+            ),
+          ],
+        ],
       ),
     );
   }

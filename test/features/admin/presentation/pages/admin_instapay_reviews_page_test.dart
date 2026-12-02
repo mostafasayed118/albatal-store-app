@@ -288,4 +288,88 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('Mona Hassan'), findsNothing);
   });
+
+  testWidgets('Scan receipt shows the OCR hint and keeps review manual',
+      (tester) async {
+    when(() => port.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    when(() => port.scanProof('p1')).thenAnswer(
+      (_) async => const Success(
+        InstapayOcrResult(
+          amountsMinor: [150000],
+          references: ['998877665544'],
+          matchesTotal: true,
+          totalMinor: 150000,
+        ),
+      ),
+    );
+    final cubit = AdminInstapayCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    expect(find.text('Amount matches the order total'), findsNothing);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Scan receipt'));
+    await _settle(tester);
+
+    verify(() => port.scanProof('p1')).called(1);
+    expect(find.text('Amount matches the order total'), findsOneWidget);
+    // The order total and the amount read from the receipt are both shown.
+    expect(find.text('1,500 EGP'), findsNWidgets(2));
+    expect(find.text('998877665544'), findsOneWidget);
+    // The hint never replaces the manual decision.
+    expect(find.widgetWithText(FilledButton, 'Approve'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Reject'), findsOneWidget);
+    expect(find.text('Mona Hassan'), findsOneWidget);
+  });
+
+  testWidgets('a scan that does not match says so instead of claiming a match',
+      (tester) async {
+    when(() => port.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    when(() => port.scanProof('p1')).thenAnswer(
+      (_) async => const Success(
+        InstapayOcrResult(
+          amountsMinor: [10000],
+          references: [],
+          matchesTotal: false,
+          totalMinor: 150000,
+        ),
+      ),
+    );
+    final cubit = AdminInstapayCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Scan receipt'));
+    await _settle(tester);
+
+    expect(find.text('Amount does not match the order total'), findsOneWidget);
+    expect(find.text('Amount matches the order total'), findsNothing);
+  });
+
+  testWidgets('a failed scan shows localized copy and keeps the row',
+      (tester) async {
+    when(() => port.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    when(() => port.scanProof('p1')).thenAnswer(
+      (_) async => const Failure(
+        AppError('english diagnosis only', code: kAdminInstapayOcrFailed),
+      ),
+    );
+    final cubit = AdminInstapayCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Scan receipt'));
+    await _settle(tester);
+
+    expect(find.text('Could not scan the receipt. Please try again.'),
+        findsOneWidget);
+    expect(find.text('english diagnosis only'), findsNothing);
+    expect(find.text('Mona Hassan'), findsOneWidget);
+  });
 }

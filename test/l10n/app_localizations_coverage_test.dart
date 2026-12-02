@@ -675,6 +675,12 @@ void main() {
     values['adminInstapayProofMissing'] = l.adminInstapayProofMissing;
     values['adminInstapayLoadFailed'] = l.adminInstapayLoadFailed;
     values['adminInstapayReviewFailed'] = l.adminInstapayReviewFailed;
+    values['adminOcrScan'] = l.adminOcrScan;
+    values['adminOcrMatch'] = l.adminOcrMatch;
+    values['adminOcrNoMatch'] = l.adminOcrNoMatch;
+    values['adminOcrAmount'] = l.adminOcrAmount;
+    values['adminOcrReference'] = l.adminOcrReference;
+    values['adminFailureInstapayOcr'] = l.adminFailureInstapayOcr;
     values['fitYouNeed(String meters)'] = l.fitYouNeed('x');
     values['fitApply(String meters)'] = l.fitApply('x');
     final empty = values.entries
@@ -1348,6 +1354,12 @@ void main() {
     values['adminInstapayProofMissing'] = l.adminInstapayProofMissing;
     values['adminInstapayLoadFailed'] = l.adminInstapayLoadFailed;
     values['adminInstapayReviewFailed'] = l.adminInstapayReviewFailed;
+    values['adminOcrScan'] = l.adminOcrScan;
+    values['adminOcrMatch'] = l.adminOcrMatch;
+    values['adminOcrNoMatch'] = l.adminOcrNoMatch;
+    values['adminOcrAmount'] = l.adminOcrAmount;
+    values['adminOcrReference'] = l.adminOcrReference;
+    values['adminFailureInstapayOcr'] = l.adminFailureInstapayOcr;
     values['fitYouNeed(String meters)'] = l.fitYouNeed('x');
     values['fitApply(String meters)'] = l.fitApply('x');
     final empty = values.entries

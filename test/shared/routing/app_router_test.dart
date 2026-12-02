@@ -637,6 +637,13 @@ final class _RouteProbeInstapayPort implements AdminInstapayPort {
   @override
   Future<Result<String>> signedProofUrl(String storagePath) async =>
       const Success('https://probe/signed');
+
+  @override
+  Future<Result<InstapayOcrResult>> scanProof(String proofId) async =>
+      const Success(
+        InstapayOcrResult(
+            amountsMinor: [], references: [], matchesTotal: false),
+      );
 }
 
 /// Empty admin repository for the route probe: the admin pages built by

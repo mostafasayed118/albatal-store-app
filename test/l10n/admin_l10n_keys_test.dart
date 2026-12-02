@@ -456,6 +456,37 @@ void main() {
       ar.adminInstapayReviewFailed,
       'Could not save the review. Please try again.'
     ),
+    ('adminOcrScan', en.adminOcrScan, ar.adminOcrScan, 'Scan receipt'),
+    (
+      'adminOcrMatch',
+      en.adminOcrMatch,
+      ar.adminOcrMatch,
+      'Amount matches the order total'
+    ),
+    (
+      'adminOcrNoMatch',
+      en.adminOcrNoMatch,
+      ar.adminOcrNoMatch,
+      'Amount does not match the order total'
+    ),
+    (
+      'adminOcrAmount',
+      en.adminOcrAmount,
+      ar.adminOcrAmount,
+      'Amount read from the receipt'
+    ),
+    (
+      'adminOcrReference',
+      en.adminOcrReference,
+      ar.adminOcrReference,
+      'Reference read from the receipt'
+    ),
+    (
+      'adminFailureInstapayOcr',
+      en.adminFailureInstapayOcr,
+      ar.adminFailureInstapayOcr,
+      'Could not scan the receipt. Please try again.'
+    ),
     ('unknown', en.unknown, ar.unknown, 'Unknown'),
     ('pending', en.pending, ar.pending, 'Pending'),
     ('refunded', en.refunded, ar.refunded, 'Refunded'),

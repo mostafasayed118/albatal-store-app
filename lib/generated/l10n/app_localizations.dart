@@ -3944,6 +3944,42 @@ abstract class AppLocalizations {
   /// **'Could not save the review. Please try again.'**
   String get adminInstapayReviewFailed;
 
+  /// No description provided for @adminOcrScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan receipt'**
+  String get adminOcrScan;
+
+  /// No description provided for @adminOcrMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount matches the order total'**
+  String get adminOcrMatch;
+
+  /// No description provided for @adminOcrNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount does not match the order total'**
+  String get adminOcrNoMatch;
+
+  /// No description provided for @adminOcrAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount read from the receipt'**
+  String get adminOcrAmount;
+
+  /// No description provided for @adminOcrReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference read from the receipt'**
+  String get adminOcrReference;
+
+  /// No description provided for @adminFailureInstapayOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not scan the receipt. Please try again.'**
+  String get adminFailureInstapayOcr;
+
   /// No description provided for @unknown.
   ///
   /// In en, this message translates to:

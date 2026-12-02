@@ -2121,6 +2121,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminInstapayReviewFailed => 'تعذّر حفظ المراجعة. حاول مرة أخرى.';
 
   @override
+  String get adminOcrScan => 'مسح الإيصال';
+
+  @override
+  String get adminOcrMatch => 'المبلغ مطابق لإجمالي الطلب';
+
+  @override
+  String get adminOcrNoMatch => 'المبلغ غير مطابق لإجمالي الطلب';
+
+  @override
+  String get adminOcrAmount => 'المبلغ المقروء من الإيصال';
+
+  @override
+  String get adminOcrReference => 'المرجع المقروء من الإيصال';
+
+  @override
+  String get adminFailureInstapayOcr => 'تعذّر مسح الإيصال. حاول مرة أخرى.';
+
+  @override
   String get unknown => 'غير معروف';
 
   @override

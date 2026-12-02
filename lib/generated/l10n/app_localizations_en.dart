@@ -2121,6 +2121,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save the review. Please try again.';
 
   @override
+  String get adminOcrScan => 'Scan receipt';
+
+  @override
+  String get adminOcrMatch => 'Amount matches the order total';
+
+  @override
+  String get adminOcrNoMatch => 'Amount does not match the order total';
+
+  @override
+  String get adminOcrAmount => 'Amount read from the receipt';
+
+  @override
+  String get adminOcrReference => 'Reference read from the receipt';
+
+  @override
+  String get adminFailureInstapayOcr =>
+      'Could not scan the receipt. Please try again.';
+
+  @override
   String get unknown => 'Unknown';
 
   @override

@@ -185,6 +185,77 @@ void main() {
     expect(cubit.isClosed, isTrue);
   });
 
+  test('scanProof stores the OCR hint without reviewing the row', () async {
+    when(() => repository.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    when(() => repository.scanProof('p1')).thenAnswer(
+      (_) async => const Success(
+        InstapayOcrResult(
+          amountsMinor: [150000],
+          references: ['998877665544'],
+          matchesTotal: true,
+          totalMinor: 150000,
+        ),
+      ),
+    );
+    final cubit = AdminInstapayCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    final ok = await cubit.scanProof('p1');
+
+    expect(ok, isTrue);
+    expect(cubit.state.scanningIds, isEmpty);
+    expect(cubit.state.ocrFor('p1')?.matchesTotal, isTrue);
+    expect(cubit.state.ocrFor('p1')?.references, ['998877665544']);
+    // The hint must never decide the review.
+    expect(cubit.state.proofs.map((p) => p.proofId), ['p1']);
+    expect(cubit.state.lastAction, isNull);
+    verifyNever(() => repository.reviewProof(any(),
+        approve: any(named: 'approve'), note: any(named: 'note')));
+  });
+
+  test('a failed scan exposes the OCR code and keeps the row', () async {
+    when(() => repository.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    when(() => repository.scanProof('p1')).thenAnswer(
+      (_) async => const Failure(
+        AppError('diagnosis only', code: kAdminInstapayOcrFailed),
+      ),
+    );
+    final cubit = AdminInstapayCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    final ok = await cubit.scanProof('p1');
+
+    expect(ok, isFalse);
+    expect(cubit.state.errorCode, kAdminInstapayOcrFailed);
+    expect(cubit.state.ocrFor('p1'), isNull);
+    expect(cubit.state.proofs.map((p) => p.proofId), ['p1']);
+  });
+
+  test('a second scan taps the in-flight guard instead of the port', () async {
+    when(() => repository.listPendingProofs())
+        .thenAnswer((_) async => Success([_proof('p1')]));
+    final scan = Completer<Result<InstapayOcrResult>>();
+    when(() => repository.scanProof('p1')).thenAnswer((_) => scan.future);
+    final cubit = AdminInstapayCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    final first = cubit.scanProof('p1');
+    expect(cubit.state.scanningIds, {'p1'});
+    final second = await cubit.scanProof('p1');
+    expect(second, isFalse);
+
+    scan.complete(const Success(
+      InstapayOcrResult(amountsMinor: [], references: [], matchesTotal: false),
+    ));
+    expect(await first, isTrue);
+    verify(() => repository.scanProof('p1')).called(1);
+  });
+
   test('a review completing after close does not emit', () async {
     when(() => repository.listPendingProofs())
         .thenAnswer((_) async => Success([_proof('p1')]));

@@ -23,6 +23,13 @@ final class _StubInstapayPort implements AdminInstapayPort {
   @override
   Future<Result<String>> signedProofUrl(String storagePath) async =>
       const Success('https://signed.example/proof');
+
+  @override
+  Future<Result<InstapayOcrResult>> scanProof(String proofId) async =>
+      const Success(
+        InstapayOcrResult(
+            amountsMinor: [], references: [], matchesTotal: false),
+      );
 }
 
 void main() {
