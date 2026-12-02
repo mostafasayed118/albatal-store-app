@@ -226,7 +226,7 @@ jobs:
 
       - name: Verify active functions exist
         run: |
-          for fn in checkout paymob-initiate paymob-callback cancel-expired-orders send-order-notification push-order-status delete-account instapay-initiate instapay-submit-proof instapay-review; do
+          for fn in checkout paymob-initiate paymob-callback cancel-expired-orders send-order-notification push-order-status delete-account instapay-initiate instapay-submit-proof instapay-review ocr-instapay-proof; do
             if [ ! -d "supabase/functions/$fn" ]; then
               echo "ERROR: Active function $fn is missing!"
               exit 1
@@ -266,6 +266,7 @@ jobs:
               "cancel-expired-orders", "send-order-notification", "push-order-status",
               "delete-account",
               "instapay-initiate", "instapay-submit-proof", "instapay-review",
+              "ocr-instapay-proof",
           ):
               if not Path("supabase/functions", fn).is_dir():
                   raise SystemExit(f"Missing Edge Function: {fn}")
@@ -277,7 +278,7 @@ jobs:
           wrapper = Path("scripts/deploy-staging.bat").read_text(encoding="utf-8")
           if "deploy-staging.ps1" not in wrapper:
               raise SystemExit("deploy-staging.bat no longer delegates to deploy-staging.ps1")
-          print(f"Validated {len(files)} migrations and 10 Edge Functions")
+          print(f"Validated {len(files)} migrations and 11 Edge Functions")
           PY
 
   android-release:

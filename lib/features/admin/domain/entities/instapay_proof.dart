@@ -109,3 +109,42 @@ final class InstapayProof extends Equatable {
         createdAt,
       ];
 }
+
+/// Result of the admin OCR assist for one proof.
+///
+/// Parsed from the `ocr-instapay-proof` edge function. It is a hint only:
+/// the admin still approves or rejects manually.
+final class InstapayOcrResult extends Equatable {
+  const InstapayOcrResult({
+    required this.amountsMinor,
+    required this.references,
+    required this.matchesTotal,
+    this.totalMinor,
+  });
+
+  final List<int> amountsMinor;
+  final List<String> references;
+  final bool matchesTotal;
+  final int? totalMinor;
+
+  static InstapayOcrResult? fromResponse(Object? data) {
+    if (data is! Map) return null;
+    final amounts = data['amounts_minor'];
+    final matches = data['matches_total'];
+    if (amounts is! List || matches is! bool) return null;
+    final references = data['references'];
+    final total = data['total_minor'];
+    return InstapayOcrResult(
+      amountsMinor: amounts.whereType<int>().toList(),
+      references: references is List
+          ? references.whereType<String>().toList()
+          : const [],
+      matchesTotal: matches,
+      totalMinor: total is int ? total : null,
+    );
+  }
+
+  @override
+  List<Object?> get props =>
+      [amountsMinor, references, matchesTotal, totalMinor];
+}

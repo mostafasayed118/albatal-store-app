@@ -141,6 +141,7 @@ ACTIVE_FUNCTIONS=(
     "instapay-initiate"
     "instapay-submit-proof"
     "instapay-review"
+    "ocr-instapay-proof"
 )
 
 for funcname in "${ACTIVE_FUNCTIONS[@]}"; do

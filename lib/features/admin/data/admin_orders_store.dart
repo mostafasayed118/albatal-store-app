@@ -100,6 +100,15 @@ final class SupabaseAdminOrders implements AdminOrdersPort {
   }
 
   @override
+  Future<Result<void>> markOrderRefunded(String orderId, {String? note}) =>
+      Result.guard<void>(() async {
+        await _client.rpc('admin_mark_order_refunded', params: {
+          'p_order_id': orderId,
+          'p_note': note,
+        });
+      }, 'Failed to record refund', code: kAdminRefundFailed);
+
+  @override
   Future<Result<void>> updateOrderStatus(
     String orderId,
     AdminOrderStatus status, {

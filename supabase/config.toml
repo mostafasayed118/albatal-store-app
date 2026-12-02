@@ -125,3 +125,8 @@ verify_jwt = true
 # admin's own JWT; the in-body is-admin check is fail-closed
 # (service role is used only after it passes).
 verify_jwt = true
+
+[functions.ocr-instapay-proof]
+# Admin-only OCR assist; the caller's JWT is verified and is_admin is
+# re-checked inside the function. The OCR.space key is a function secret.
+verify_jwt = true

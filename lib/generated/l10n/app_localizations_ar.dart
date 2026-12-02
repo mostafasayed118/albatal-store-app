@@ -1357,6 +1357,22 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminFailureCategorySave => 'تعذر حفظ التصنيف. حاول مرة أخرى.';
 
   @override
+  String get adminMarkRefunded => 'تسجيل استرداد';
+
+  @override
+  String get adminMarkRefundedConfirm =>
+      'تسجيل الاسترداد؟ تحويل المبلغ يظل يدويًا.';
+
+  @override
+  String get adminRefundNote => 'ملاحظة الاسترداد (اختياري)';
+
+  @override
+  String get adminRefundRecorded => 'تم تسجيل الاسترداد';
+
+  @override
+  String get adminFailureRefund => 'تعذر تسجيل الاسترداد. حاول مرة أخرى.';
+
+  @override
   String get totalOrders => 'إجمالي الطلبات';
 
   @override
@@ -2103,6 +2119,24 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminInstapayReviewFailed => 'تعذّر حفظ المراجعة. حاول مرة أخرى.';
+
+  @override
+  String get adminOcrScan => 'مسح الإيصال';
+
+  @override
+  String get adminOcrMatch => 'المبلغ مطابق لإجمالي الطلب';
+
+  @override
+  String get adminOcrNoMatch => 'المبلغ غير مطابق لإجمالي الطلب';
+
+  @override
+  String get adminOcrAmount => 'المبلغ المقروء من الإيصال';
+
+  @override
+  String get adminOcrReference => 'المرجع المقروء من الإيصال';
+
+  @override
+  String get adminFailureInstapayOcr => 'تعذّر مسح الإيصال. حاول مرة أخرى.';
 
   @override
   String get unknown => 'غير معروف';

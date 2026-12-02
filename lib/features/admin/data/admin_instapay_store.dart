@@ -88,6 +88,31 @@ final class SupabaseAdminInstapay implements AdminInstapayPort {
   }
 
   @override
+  Future<Result<InstapayOcrResult>> scanProof(String proofId) async {
+    try {
+      final response = await _client.functions.invoke(
+        'ocr-instapay-proof',
+        body: {'proof_id': proofId},
+      );
+      final parsed = InstapayOcrResult.fromResponse(response.data);
+      if (parsed == null) {
+        return const Failure(AppError(
+          'Failed to scan the InstaPay receipt',
+          code: kAdminInstapayOcrFailed,
+        ));
+      }
+      return Success(parsed);
+    } catch (e, st) {
+      return Failure(AppError(
+        'Failed to scan the InstaPay receipt',
+        cause: e,
+        stackTrace: st,
+        code: kAdminInstapayOcrFailed,
+      ));
+    }
+  }
+
+  @override
   Future<Result<String>> signedProofUrl(String storagePath) =>
       Result.guard(() async {
         final path = storagePath.trim();

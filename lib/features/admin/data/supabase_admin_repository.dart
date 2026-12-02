@@ -104,6 +104,10 @@ final class SupabaseAdminRepository implements AdminRepository {
       );
 
   @override
+  Future<Result<void>> markOrderRefunded(String orderId, {String? note}) =>
+      _orders.markOrderRefunded(orderId, note: note);
+
+  @override
   Future<Result<List<LowStockVariant>>> getLowStockProducts({
     int threshold = 5,
   }) =>

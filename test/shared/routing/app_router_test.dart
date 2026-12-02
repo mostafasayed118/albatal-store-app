@@ -637,6 +637,13 @@ final class _RouteProbeInstapayPort implements AdminInstapayPort {
   @override
   Future<Result<String>> signedProofUrl(String storagePath) async =>
       const Success('https://probe/signed');
+
+  @override
+  Future<Result<InstapayOcrResult>> scanProof(String proofId) async =>
+      const Success(
+        InstapayOcrResult(
+            amountsMinor: [], references: [], matchesTotal: false),
+      );
 }
 
 /// Empty admin repository for the route probe: the admin pages built by
@@ -805,4 +812,9 @@ final class _RouteProbeAdminRepository implements AdminRepository {
     required int sortOrder,
   }) async =>
       const Failure(AppError('category writes not used by this fake'));
+
+  @override
+  Future<Result<void>> markOrderRefunded(String orderId,
+          {String? note}) async =>
+      const Failure(AppError('refund writes not used by this fake'));
 }

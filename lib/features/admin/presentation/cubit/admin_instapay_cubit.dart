@@ -34,6 +34,8 @@ final class AdminInstapayState extends Equatable {
     this.status = AdminInstapayStatus.initial,
     this.proofs = const [],
     this.reviewingIds = const {},
+    this.scanningIds = const {},
+    this.ocrResults = const {},
     this.errorCode,
     this.errorMessage,
     this.lastAction,
@@ -46,6 +48,15 @@ final class AdminInstapayState extends Equatable {
   /// disables the row's buttons.
   final Set<String> reviewingIds;
 
+  /// Proofs with an OCR scan in flight.
+  final Set<String> scanningIds;
+
+  /// OCR assists keyed by proof id. Hints only — never approvals.
+  final Map<String, InstapayOcrResult> ocrResults;
+
+  bool isScanning(String proofId) => scanningIds.contains(proofId);
+  InstapayOcrResult? ocrFor(String proofId) => ocrResults[proofId];
+
   final String? errorCode;
   final String? errorMessage;
   final AdminInstapayAction? lastAction;
@@ -57,6 +68,8 @@ final class AdminInstapayState extends Equatable {
     AdminInstapayStatus? status,
     List<InstapayProof>? proofs,
     Set<String>? reviewingIds,
+    Set<String>? scanningIds,
+    Map<String, InstapayOcrResult>? ocrResults,
     String? errorCode,
     String? errorMessage,
     AdminInstapayAction? lastAction,
@@ -66,14 +79,24 @@ final class AdminInstapayState extends Equatable {
         status: status ?? this.status,
         proofs: proofs ?? this.proofs,
         reviewingIds: reviewingIds ?? this.reviewingIds,
+        scanningIds: scanningIds ?? this.scanningIds,
+        ocrResults: ocrResults ?? this.ocrResults,
         errorCode: clearError ? null : (errorCode ?? this.errorCode),
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
         lastAction: lastAction ?? this.lastAction,
       );
 
   @override
-  List<Object?> get props =>
-      [status, proofs, reviewingIds, errorCode, errorMessage, lastAction];
+  List<Object?> get props => [
+        status,
+        proofs,
+        reviewingIds,
+        scanningIds,
+        ocrResults,
+        errorCode,
+        errorMessage,
+        lastAction,
+      ];
 }
 
 /// InstaPay proof moderation for the admin hub.
@@ -119,6 +142,34 @@ class AdminInstapayCubit extends Cubit<AdminInstapayState> {
           errorCode: error.code,
           errorMessage: error.message,
         ));
+    }
+  }
+
+  /// Runs the OCR assist for [proofId]. Returns whether a result landed; the
+  /// caller decides how to surface the failure. Never reviews the proof.
+  Future<bool> scanProof(String proofId) async {
+    if (isClosed || state.scanningIds.contains(proofId)) return false;
+    emit(state.copyWith(
+      scanningIds: {...state.scanningIds, proofId},
+      clearError: true,
+    ));
+    final result = await _repository.scanProof(proofId);
+    if (isClosed) return false;
+    final scanning = {...state.scanningIds}..remove(proofId);
+    switch (result) {
+      case Success(:final value):
+        emit(state.copyWith(
+          scanningIds: scanning,
+          ocrResults: {...state.ocrResults, proofId: value},
+        ));
+        return true;
+      case Failure(:final error):
+        emit(state.copyWith(
+          scanningIds: scanning,
+          errorCode: error.code,
+          errorMessage: error.message,
+        ));
+        return false;
     }
   }
 
