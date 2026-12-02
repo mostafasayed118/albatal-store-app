@@ -1,6 +1,6 @@
 ﻿-- ============================================================
 -- Al Batal Elite — Combined Migration Script
--- Generated: 2026-11-16 02:57:33
+-- Generated: 2026-12-02 15:51:02
 --
 -- Paste into Supabase SQL Editor → Run
 -- Existing projects should use run_migrations.ps1 with the migration ledger.
@@ -13432,6 +13432,350 @@ COMMENT ON FUNCTION public.catalog_facets(
   'Catalog facet values (085): total, price bounds, available colours and '
   'per-category counts for the current filters, each facet excluding its own '
   'dimension. SECURITY INVOKER; products RLS stays in force.';
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 086_escape_catalog_filter_wildcards.sql
+-- ────────────────────────────────────────────────────────────
+-- ═══════════════════════════════════════════════════════════
+-- 086_escape_catalog_filter_wildcards.sql
+--
+-- Search semantics / bounded-scan fix, NOT a SQL injection fix: every
+-- query in 083/085 is parameter-bound and SECURITY INVOKER with a pinned
+-- search_path. The defect is that a user-supplied `%`, `_` or `\` in
+-- p_query / p_fabric_keyword is interpreted as an ILIKE wildcard, so the
+-- search matches unrelated rows and can force a broad scan.
+--
+-- Re-creates catalog_filtered_products() with the SAME signature, return
+-- shape, SECURITY INVOKER and search_path. The escape character itself is
+-- escaped first, then % and _, and ESCAPE '\' is declared on every ILIKE.
+-- Query text is capped at 100 characters before escaping so an unbounded
+-- pattern cannot be built. Existing 083/085 callers keep working because
+-- function identity is (name, argument types), not definition text.
+-- ═══════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.catalog_filtered_products(
+  p_query text DEFAULT NULL,
+  p_category text DEFAULT NULL,
+  p_min_price integer DEFAULT NULL,
+  p_max_price integer DEFAULT NULL,
+  p_color text DEFAULT NULL,
+  p_min_rating numeric DEFAULT NULL,
+  p_in_stock boolean DEFAULT false,
+  p_sell_by_length boolean DEFAULT false,
+  p_remnants boolean DEFAULT false,
+  p_weight text DEFAULT 'any',
+  p_width text DEFAULT 'any',
+  p_fabric_keyword text DEFAULT NULL
+)
+RETURNS TABLE (
+  id uuid,
+  name text,
+  base_price integer,
+  created_at timestamptz,
+  category_id uuid,
+  category_name text,
+  color_name text,
+  gsm integer,
+  width_cm numeric,
+  composition text,
+  sell_by_length boolean
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  SELECT
+    p.id,
+    p.name,
+    p.base_price,
+    p.created_at,
+    p.category_id,
+    c.name AS category_name,
+    p.color_name,
+    p.gsm,
+    p.width_cm,
+    p.composition,
+    p.sell_by_length
+  FROM public.products p
+  JOIN public.categories c ON c.id = p.category_id
+  CROSS JOIN (
+    SELECT
+      replace(
+        replace(
+          replace(left(btrim(p_query), 100), '\', '\\'),
+          '%', '\%'
+        ),
+        '_', '\_'
+      ) AS needle,
+      replace(
+        replace(
+          replace(left(btrim(p_fabric_keyword), 100), '\', '\\'),
+          '%', '\%'
+        ),
+        '_', '\_'
+      ) AS fabric
+  ) q
+  WHERE p.is_active
+    AND (
+      p_category IS NULL
+      OR btrim(p_category) = ''
+      OR p_category = 'All'
+      OR c.name = p_category
+    )
+    AND (
+      p_query IS NULL
+      OR btrim(p_query) = ''
+      OR p.name ILIKE '%' || q.needle || '%' ESCAPE '\'
+      OR coalesce(p.description, '') ILIKE '%' || q.needle || '%' ESCAPE '\'
+      OR c.name ILIKE '%' || q.needle || '%' ESCAPE '\'
+    )
+    AND (p_min_price IS NULL OR p.base_price >= p_min_price)
+    AND (p_max_price IS NULL OR p.base_price <= p_max_price)
+    AND (
+      p_color IS NULL
+      OR btrim(p_color) = ''
+      OR p.color_name = p_color
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.color = p_color
+      )
+    )
+    AND (p_min_rating IS NULL OR p.rating >= p_min_rating)
+    AND (
+      NOT p_in_stock
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.stock > 0
+      )
+    )
+    AND (NOT p_sell_by_length OR p.sell_by_length)
+    AND (
+      NOT p_remnants
+      OR EXISTS (
+        SELECT 1 FROM public.product_variants pv
+        WHERE pv.product_id = p.id
+          AND pv.is_active
+          AND pv.is_remnant
+          AND pv.stock > 0
+      )
+    )
+    AND (
+      p_weight IS NULL
+      OR p_weight = 'any'
+      OR (p_weight = 'light' AND p.gsm IS NOT NULL AND p.gsm < 150)
+      OR (p_weight = 'medium' AND p.gsm >= 150 AND p.gsm <= 300)
+      OR (p_weight = 'heavy' AND p.gsm > 300)
+      OR (p_weight = 'unspecified' AND p.gsm IS NULL)
+    )
+    AND (
+      p_width IS NULL
+      OR p_width = 'any'
+      OR (p_width = 'narrow' AND p.width_cm IS NOT NULL AND p.width_cm < 150)
+      OR (p_width = 'standard' AND p.width_cm = 150)
+      OR (p_width = 'wide' AND p.width_cm > 150)
+      OR (p_width = 'unspecified' AND p.width_cm IS NULL)
+    )
+    AND (
+      p_fabric_keyword IS NULL
+      OR btrim(p_fabric_keyword) = ''
+      OR (
+        lower(btrim(p_fabric_keyword)) = ANY (
+          ARRAY['cotton','linen','silk','wool','polyester','velvet','chiffon','denim']
+        )
+        AND coalesce(p.composition, '') ILIKE '%' || q.fabric || '%' ESCAPE '\'
+      )
+    );
+$$;
+
+REVOKE ALL ON FUNCTION public.catalog_filtered_products(
+  text, text, integer, integer, text, numeric, boolean, boolean,
+  boolean, text, text, text
+) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.catalog_filtered_products(
+  text, text, integer, integer, text, numeric, boolean, boolean,
+  boolean, text, text, text
+) TO anon, authenticated;
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 087_escape_suggestion_wildcards.sql
+-- ────────────────────────────────────────────────────────────
+-- ═══════════════════════════════════════════════════════════
+-- 087_escape_suggestion_wildcards.sql
+--
+-- Companions to 086 for the other ILIKE site: 083's search_suggestions().
+-- Not a SQL injection fix: the query is parameter-bound, SECURITY INVOKER
+-- and search_path-pinned. A user-supplied `%`, `_` or `\` was interpreted
+-- as a wildcard, allowing unrelated names to rank and a broad scan.
+-- Same signature and grants; escape the escape character first, then % and
+-- _, declare ESCAPE '\', and cap the query at 100 characters.
+-- ═══════════════════════════════════════════════════════════
+
+CREATE OR REPLACE FUNCTION public.search_suggestions(
+  q text,
+  lim integer DEFAULT 5
+)
+RETURNS TABLE (name text)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  WITH needle AS (
+    SELECT replace(
+             replace(
+               replace(left(btrim(q), 100), '\', '\\'),
+               '%', '\%'
+             ),
+             '_', '\_'
+           ) AS escaped
+  )
+  SELECT p.name
+  FROM public.products p
+  CROSS JOIN needle n
+  WHERE p.name ILIKE '%' || n.escaped || '%' ESCAPE '\'
+    AND lower(p.name) <> lower(trim(q))
+    AND similarity(p.name, trim(q)) > 0.1
+  ORDER BY similarity(p.name, trim(q)) DESC
+  LIMIT greatest(1, least(coalesce(lim, 5), 20));
+$$;
+
+REVOKE ALL ON FUNCTION public.search_suggestions(text, integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.search_suggestions(text, integer)
+  TO anon, authenticated;
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 088_admin_category_writes.sql
+-- ────────────────────────────────────────────────────────────
+-- ============================================================
+-- Migration 088: admin category write paths
+-- ============================================================
+-- Verified gap: categories has been read-only for the admin UI since
+-- 001_initial_schema (no INSERT/UPDATE RPC, and the admin UI says so in
+-- admin_categories_page.dart). The Stitch frames 39/40 promise add,
+-- edit and publish-state control.
+--
+-- Two RPCs, both fail closed behind assert_admin():
+--   admin_create_category(p_name, p_slug?, p_sort_order)
+--     * slug is derived from the name when omitted (lowercase ASCII,
+--       non-alphanumerics collapsed to '-'), and uniquified with a short
+--       suffix instead of surfacing a raw unique-violation to the admin.
+--     * duplicate names raise 23505 with a stable message the client maps.
+--   admin_update_category(p_id, p_name, p_slug, p_is_active, p_sort_order)
+--     * updates exactly those five columns; missing id raises P0002.
+--
+-- Deliberately NOT included: delete. products.category_id is
+-- ON DELETE RESTRICT (001:35), so deleting a used category fails at the
+-- database; a UI that offers it would be a trap.
+--
+-- Idempotent: CREATE OR REPLACE. Additive only.
+-- Owner review required before apply (AGENTS.md migration gate).
+-- ============================================================
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.admin_create_category(
+  p_name TEXT,
+  p_slug TEXT DEFAULT NULL,
+  p_sort_order INTEGER DEFAULT 0
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_name TEXT := btrim(COALESCE(p_name, ''));
+  v_slug TEXT;
+  v_id   UUID;
+BEGIN
+  PERFORM public.assert_admin();
+
+  IF v_name = '' THEN
+    RAISE EXCEPTION 'category name is required' USING ERRCODE = '22023';
+  END IF;
+
+  v_slug := btrim(COALESCE(NULLIF(btrim(p_slug), ''), v_name));
+  v_slug := lower(v_slug);
+  v_slug := regexp_replace(v_slug, '[^a-z0-9]+', '-', 'g');
+  v_slug := btrim(v_slug, '-');
+  IF v_slug = '' THEN
+    v_slug := 'category-' || substr(gen_random_uuid()::text, 1, 8);
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.categories WHERE slug = v_slug) THEN
+    v_slug := v_slug || '-' || substr(gen_random_uuid()::text, 1, 6);
+  END IF;
+
+  INSERT INTO public.categories (name, slug, sort_order, is_active)
+  VALUES (v_name, v_slug, GREATEST(COALESCE(p_sort_order, 0), 0), true)
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+EXCEPTION
+  WHEN unique_violation THEN
+    RAISE EXCEPTION 'a category with that name already exists'
+      USING ERRCODE = '23505';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_create_category(TEXT, TEXT, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_create_category(TEXT, TEXT, INTEGER)
+  TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.admin_update_category(
+  p_id UUID,
+  p_name TEXT,
+  p_slug TEXT,
+  p_is_active BOOLEAN,
+  p_sort_order INTEGER
+) RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_name TEXT := btrim(COALESCE(p_name, ''));
+  v_slug TEXT := btrim(COALESCE(p_slug, ''));
+BEGIN
+  PERFORM public.assert_admin();
+
+  IF v_name = '' THEN
+    RAISE EXCEPTION 'category name is required' USING ERRCODE = '22023';
+  END IF;
+  IF v_slug = '' THEN
+    RAISE EXCEPTION 'category slug is required' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.categories
+     SET name       = v_name,
+         slug       = lower(v_slug),
+         is_active  = COALESCE(p_is_active, is_active),
+         sort_order = GREATEST(COALESCE(p_sort_order, sort_order), 0)
+   WHERE id = p_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'category not found' USING ERRCODE = 'P0002';
+  END IF;
+EXCEPTION
+  WHEN unique_violation THEN
+    RAISE EXCEPTION 'a category with that name or slug already exists'
+      USING ERRCODE = '23505';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_update_category(UUID, TEXT, TEXT, BOOLEAN, INTEGER)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_update_category(UUID, TEXT, TEXT, BOOLEAN, INTEGER)
+  TO authenticated;
+
+COMMIT;
 
 
 -- ============================================================

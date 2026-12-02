@@ -1,4 +1,5 @@
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,5 +91,49 @@ void main() {
       expect(en, 'Your wishlist is empty');
       expect(ar, 'قائمة مفضلتك فارغة');
     });
+  });
+
+  group('catalog paging copy', () {
+    testWidgets('AR and EN expose Next, Curated Quality and results range',
+        (tester) async {
+      final enNext =
+          await _render(tester, const Locale('en'), (l) => l.nextPage);
+      final arNext =
+          await _render(tester, const Locale('ar'), (l) => l.nextPage);
+      final enQuality =
+          await _render(tester, const Locale('en'), (l) => l.curatedQuality);
+      final arQuality =
+          await _render(tester, const Locale('ar'), (l) => l.curatedQuality);
+      final enResults = await _render(
+          tester, const Locale('en'), (l) => l.showingResults(1, 12, 48));
+      final arResults = await _render(
+          tester, const Locale('ar'), (l) => l.showingResults(1, 12, 48));
+
+      expect(enNext, 'Next');
+      expect(arNext, 'التالي');
+      expect(enQuality, 'Curated Quality');
+      expect(arQuality, 'جودة مختارة');
+      expect(enResults, 'Showing 1-12 of 48 results');
+      expect(arResults, isNotEmpty);
+      expect(AppLocalizationsAr().sortLabel, 'ترتيب');
+    });
+  });
+
+  group('cart promo copy', () {
+    testWidgets('AR and EN expose the promo code label', (tester) async {
+      final en =
+          await _render(tester, const Locale('en'), (l) => l.promoCodeLabel);
+      final ar =
+          await _render(tester, const Locale('ar'), (l) => l.promoCodeLabel);
+      expect(en, 'Promo code');
+      expect(ar, 'كود الخصم');
+    });
+  });
+
+  test('unsupported locale fails loudly', () {
+    expect(
+      () => AppLocalizations.delegate.load(const Locale('xx')),
+      throwsA(isA<FlutterError>()),
+    );
   });
 }

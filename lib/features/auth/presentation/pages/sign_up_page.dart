@@ -6,6 +6,7 @@ import '../../../../core/utils/email_validator.dart';
 import '../../../../shared/components/brand_logo.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_shell.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../auth_failure_listener.dart';
@@ -82,7 +83,6 @@ class _SignUpPageState extends State<SignUpPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.signUp)),
       body: ResponsiveShell(
         maxWidth: 560,
         child: BlocListener<AuthCubit, AuthState>(
@@ -113,10 +113,19 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 16),
                     Text(l.createAccount,
                         style: Theme.of(context).textTheme.headlineMedium),
+                    const SizedBox(height: 8),
+                    Text(l.createAccountSubtitle,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
                     const SizedBox(height: 32),
                     TextFormField(
                       controller: _nameCtrl,
-                      decoration: InputDecoration(labelText: l.fullName),
+                      decoration: InputDecoration(
+                        labelText: l.fullName,
+                        prefixIcon: const Icon(Icons.person_outline),
+                      ),
                       textInputAction: TextInputAction.next,
                       validator: (v) => (v == null || v.trim().length < 2)
                           ? l.nameRequired
@@ -125,7 +134,10 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _emailCtrl,
-                      decoration: InputDecoration(labelText: l.email),
+                      decoration: InputDecoration(
+                        labelText: l.emailAddress,
+                        prefixIcon: const Icon(Icons.mail_outline),
+                      ),
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       validator: (v) =>
@@ -136,6 +148,7 @@ class _SignUpPageState extends State<SignUpPage> {
                       controller: _passwordCtrl,
                       decoration: InputDecoration(
                         labelText: l.password,
+                        prefixIcon: const Icon(Icons.lock_outline),
                         // State the full rule up front so the user never has
                         // to learn it from a validation error. Uses the
                         // existing localized too-short copy; the letter+digit
@@ -160,7 +173,10 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 16),
                     TextFormField(
                       controller: _confirmCtrl,
-                      decoration: InputDecoration(labelText: l.confirmPassword),
+                      decoration: InputDecoration(
+                        labelText: l.confirmPassword,
+                        prefixIcon: const Icon(Icons.lock_reset_outlined),
+                      ),
                       obscureText: _obscure,
                       textInputAction: TextInputAction.done,
                       onFieldSubmitted: (_) => _submit(),
@@ -171,15 +187,10 @@ class _SignUpPageState extends State<SignUpPage> {
                     const SizedBox(height: 32),
                     BlocBuilder<AuthCubit, AuthState>(
                       builder: (context, state) {
-                        return FilledButton(
-                          onPressed: state.isLoading ? null : _submit,
-                          child: state.isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2))
-                              : Text(l.signUp),
+                        return StitchPrimaryCta(
+                          label: l.signUp,
+                          loading: state.isLoading,
+                          onPressed: _submit,
                         );
                       },
                     ),

@@ -48,7 +48,10 @@ final class LocalStorefrontPersistence
   /// legacy-key wipe.
   final SecureStore _secureStore;
 
-  Future<List<CartItem>> readCart(ProductLookup productForId) async {
+  Future<List<CartItem>> readCart(
+    ProductLookup productForId, {
+    ProductBatchLookup? productsForIds,
+  }) async {
     final raw = _preferences.getString(_cartKey);
     if (raw == null) return const [];
     // Fail-soft on tampered cache: corrupt JSON yields an empty cart
@@ -66,9 +69,31 @@ final class LocalStorefrontPersistence
       Log.w('Cart cache has unexpected shape; ignoring.');
       return const [];
     }
+    final lines = decoded.whereType<Map>().toList();
+    final seenIds = <String>{};
+    final ids = <String>[];
+    for (final line in lines) {
+      final id = safeString(line, 'productId');
+      if (seenIds.add(id)) ids.add(id);
+    }
+    final byId = <String, Product>{};
+    if (productsForIds != null && ids.isNotEmpty) {
+      try {
+        // One query for every cart line outside the synchronous index
+        // instead of one query per line.
+        for (final product in await productsForIds(ids)) {
+          byId[product.id] = product;
+        }
+      } catch (e) {
+        // Fail-soft: a failed batch degrades to the per-id resolver.
+        Log.w('Cart batch hydration failed; using per-id lookups.', error: e);
+      }
+    }
+
     final items = <CartItem>[];
-    for (final line in decoded.whereType<Map>()) {
-      final product = await productForId(safeString(line, 'productId'));
+    for (final line in lines) {
+      final id = safeString(line, 'productId');
+      final product = byId[id] ?? await productForId(id);
       final color = line['color'];
       final length = line['length'];
       final quantity = line['quantity'];

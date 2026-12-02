@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/theme/app_theme.dart';
 
@@ -101,24 +102,10 @@ class InstapayProofForm extends StatelessWidget {
             ),
           )
         else
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: scheme.secondary,
-              foregroundColor: scheme.onSecondary,
-              minimumSize: const Size.fromHeight(52),
-              shape: const RoundedRectangleBorder(
-                  borderRadius: AppTheme.controlRadius),
-              textStyle: Theme.of(context).textTheme.labelLarge,
-            ),
-            onPressed: hasAttachment && !submitting ? onSubmitProof : null,
-            child: submitting
-                ? SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: scheme.onSecondary),
-                  )
-                : Text(l.instapaySubmitProof),
+          StitchPrimaryCta(
+            label: l.instapaySubmitProof,
+            loading: submitting,
+            onPressed: hasAttachment ? onSubmitProof : null,
           ),
       ],
     );

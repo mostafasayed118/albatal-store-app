@@ -11,15 +11,21 @@ class DeliveryInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Light frame shows the delivery note; the Dark frame omits it. The
+    // Returns card is shared and stays in both themes.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       children: [
-        InfoCard(
-          icon: Icons.local_shipping_outlined,
-          title: l.expressDelivery,
-          subtitle: l.expressDeliveryBody,
-          color: scheme.primary,
-        ),
-        const SizedBox(height: 8),
+        if (!isDark) ...[
+          InfoCard(
+            key: const Key('details_express_delivery'),
+            icon: Icons.local_shipping_outlined,
+            title: l.expressDelivery,
+            subtitle: l.expressDeliveryBody,
+            color: scheme.primary,
+          ),
+          const SizedBox(height: 8),
+        ],
         InfoCard(
           icon: Icons.replay_outlined,
           title: l.returns,

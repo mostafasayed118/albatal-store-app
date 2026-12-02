@@ -274,7 +274,10 @@ void main() {
       recents: RecentSearchesCubit(store: _MemoryRecentSearches()),
     );
 
-    await tester.tap(find.byIcon(Icons.tune));
+    await tester.tap(find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.tune),
+    ));
     await tester.pumpAndSettle();
     expect(find.byType(FilterSheet), findsOneWidget);
 

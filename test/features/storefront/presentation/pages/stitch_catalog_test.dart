@@ -324,7 +324,10 @@ void main() {
       await tester.pumpWidget(_catalogHarness());
       await tester.pump(const Duration(seconds: 1));
 
-      await tester.tap(find.byIcon(Icons.tune));
+      await tester.tap(find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byIcon(Icons.tune),
+      ));
       await tester.pumpAndSettle();
 
       // BottomSheet widget carries the shape with radius 20 top.

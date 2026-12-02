@@ -3,14 +3,17 @@ import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/product_review.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/reviews_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/reviews_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/pages/reviews_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/reviews/review_submit_sheet.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/reviews/review_tile.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/reviews/reviews_inline_list.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/reviews/reviews_view.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 final class _Reviews implements ReviewsRepository {
   _Reviews(this.reviews);
@@ -140,15 +143,32 @@ void main() {
     expect(find.text('Customer reviews'), findsOneWidget);
   });
 
-  testWidgets('more than ten reviews are capped with a show-all sheet',
+  testWidgets('more than ten reviews are capped with a show-all route',
       (tester) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      _app(ReviewsInlineList(reviews: _reviews(12))),
+    final router = GoRouter(
+      initialLocation: '/inline',
+      routes: [
+        GoRoute(
+          path: '/inline',
+          builder: (_, __) =>
+              Scaffold(body: ReviewsInlineList(reviews: _reviews(12))),
+        ),
+        GoRoute(
+          path: Routes.reviews,
+          builder: (_, s) =>
+              ReviewsPage(reviews: s.extra as List<ProductReview>),
+        ),
+      ],
     );
-    await tester.pump();
+    await tester.pumpWidget(MaterialApp.router(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+    ));
+    await tester.pumpAndSettle();
 
     expect(find.byType(ReviewTile), findsNWidgets(10));
     expect(find.text('Show all (2)'), findsOneWidget);
@@ -156,8 +176,8 @@ void main() {
     await tester.tap(find.text('Show all (2)'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(ListView), findsOneWidget);
-    expect(find.byType(ReviewTile), findsWidgets);
+    expect(find.byType(ReviewsPage), findsOneWidget);
+    expect(find.byType(ReviewTile), findsNWidgets(12));
   });
 
   testWidgets('ten or fewer reviews hide the show-all affordance',

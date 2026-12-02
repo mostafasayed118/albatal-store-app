@@ -11,6 +11,36 @@ import '../../domain/repositories/admin_repository.dart';
 
 enum AdminStatus { initial, loading, ready, error }
 
+/// Canonical payment-method key.
+///
+/// Migration 041 accepted `card` and 070 normalizes new writes to
+/// `paymob_card` without backfilling, so both strings can exist in one
+/// queue. The filter must treat them as the same method instead of showing
+/// two identical labels that each hide the other's orders.
+String normalizeAdminPaymentMethod(String raw) =>
+    raw == 'card' ? 'paymob_card' : raw;
+
+/// Client-side date window for the loaded order queue.
+///
+/// The queue is already fetched in full for the active status filter; these
+/// windows only narrow what the admin is looking at, so no extra query is
+/// issued and no server date arithmetic is implied.
+enum AdminOrderDateRange {
+  all,
+  today,
+  last7Days,
+  last30Days;
+
+  /// How many days back the window reaches, including today. Null means
+  /// unbounded.
+  int? get days => switch (this) {
+        AdminOrderDateRange.all => null,
+        AdminOrderDateRange.today => 1,
+        AdminOrderDateRange.last7Days => 7,
+        AdminOrderDateRange.last30Days => 30,
+      };
+}
+
 final class AdminState extends Equatable {
   const AdminState({
     this.status = AdminStatus.initial,
@@ -18,6 +48,9 @@ final class AdminState extends Equatable {
     this.lowStockProducts = const [],
     this.selectedOrder,
     this.statusFilter,
+    this.paymentFilter,
+    this.dateRange = AdminOrderDateRange.all,
+    this.orderSearch = '',
     this.errorMessage,
     this.errorCode,
   });
@@ -30,10 +63,37 @@ final class AdminState extends Equatable {
   /// Queue filter. Null shows every order; [AdminOrderStatus.unknown] is
   /// never assigned a filter (see [loadOrders]).
   final AdminOrderStatus? statusFilter;
+
+  /// Raw `orders.payment_method` value to narrow the queue to, or null for
+  /// every method. The value comes from the loaded rows themselves (see
+  /// [paymentMethods]), so the menu can never list a method no order uses.
+  final String? paymentFilter;
+
+  /// Date window applied to [AdminOrder.placedAt] (local time).
+  final AdminOrderDateRange dateRange;
+
+  /// Free-text search over order id and customer name, normalized to lower
+  /// case. Empty means no search.
+  final String orderSearch;
+
   final String? errorMessage;
 
   /// App-authored failure code; drives localization at the render site.
   final String? errorCode;
+
+  /// Distinct payment methods present in the loaded queue, sorted so the
+  /// menu is stable between builds.
+  List<String> get paymentMethods {
+    final values = orders
+        .map((o) => o.paymentMethod)
+        .whereType<String>()
+        .where((m) => m.isNotEmpty)
+        .map(normalizeAdminPaymentMethod)
+        .toSet()
+        .toList()
+      ..sort();
+    return values;
+  }
 
   /// Memoized per instance via [Expando] — the same contract as
   /// `CatalogState`'s memo fields ("equal states always derive equal
@@ -42,24 +102,55 @@ final class AdminState extends Equatable {
   /// memo-field approach would have broken ~20 const construction sites
   /// for a ≤50-row queue).
   static final Expando<
-      ({
-        AdminOrderStatus filter,
-        List<AdminOrder> source,
-        List<AdminOrder> filtered
-      })> _filteredMemo = Expando('adminFilteredOrders');
+          ({Object key, List<AdminOrder> source, List<AdminOrder> filtered})>
+      _filteredMemo = Expando('adminFilteredOrders');
 
+  /// The loaded queue after status, payment, date and search filters.
+  ///
+  /// Memoized per state. The memo key carries the four filter inputs plus
+  /// today's date, so a state keeps returning the same list all day and a
+  /// new day re-derives the "today" window instead of serving yesterday's.
   List<AdminOrder> get filteredOrders {
-    final filter = statusFilter;
-    if (filter == null) return orders;
+    final query = orderSearch.trim().toLowerCase();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    if (statusFilter == null &&
+        paymentFilter == null &&
+        dateRange == AdminOrderDateRange.all &&
+        query.isEmpty) {
+      return orders;
+    }
+    final key = (statusFilter, paymentFilter, dateRange, query, today);
     final cached = _filteredMemo[this];
     if (cached != null &&
-        cached.filter == filter &&
+        cached.key == key &&
         identical(cached.source, orders)) {
       return cached.filtered;
     }
-    final filtered = orders.where((o) => o.status == filter).toList();
-    _filteredMemo[this] = (filter: filter, source: orders, filtered: filtered);
+    final filtered = orders.where((o) => _matches(o, query, today)).toList();
+    _filteredMemo[this] = (key: key, source: orders, filtered: filtered);
     return filtered;
+  }
+
+  bool _matches(AdminOrder order, String query, DateTime today) {
+    if (statusFilter != null && order.status != statusFilter) return false;
+    if (paymentFilter != null) {
+      final method = order.paymentMethod;
+      if (method == null ||
+          normalizeAdminPaymentMethod(method) != paymentFilter) {
+        return false;
+      }
+    }
+    final days = dateRange.days;
+    if (days != null) {
+      // Day-based windows, local time: "today" starts at midnight and
+      // "last 7 days" reaches six days back, matching the label's count.
+      final boundary = today.subtract(Duration(days: days - 1));
+      if (order.placedAt.toLocal().isBefore(boundary)) return false;
+    }
+    if (query.isEmpty) return true;
+    final haystack = '${order.id} ${order.customerName ?? ''}'.toLowerCase();
+    return haystack.contains(query);
   }
 
   AdminState copyWith({
@@ -68,10 +159,14 @@ final class AdminState extends Equatable {
     List<LowStockVariant>? lowStockProducts,
     AdminOrder? selectedOrder,
     AdminOrderStatus? statusFilter,
+    String? paymentFilter,
+    AdminOrderDateRange? dateRange,
+    String? orderSearch,
     String? errorMessage,
     String? errorCode,
     bool clearSelectedOrder = false,
     bool clearStatusFilter = false,
+    bool clearPaymentFilter = false,
   }) =>
       AdminState(
         status: status ?? this.status,
@@ -81,6 +176,10 @@ final class AdminState extends Equatable {
             clearSelectedOrder ? null : (selectedOrder ?? this.selectedOrder),
         statusFilter:
             clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
+        paymentFilter:
+            clearPaymentFilter ? null : (paymentFilter ?? this.paymentFilter),
+        dateRange: dateRange ?? this.dateRange,
+        orderSearch: orderSearch ?? this.orderSearch,
         errorMessage: errorMessage,
         errorCode: errorCode,
       );
@@ -92,6 +191,9 @@ final class AdminState extends Equatable {
         lowStockProducts,
         selectedOrder,
         statusFilter,
+        paymentFilter,
+        dateRange,
+        orderSearch,
         errorMessage,
         errorCode,
       ];
@@ -152,6 +254,27 @@ class AdminCubit extends Cubit<AdminState> {
           errorCode: error.code,
         ));
     }
+  }
+
+  /// Narrows the loaded queue without a server round-trip. The three
+  /// setters below are view-only: they never call the repository, because
+  /// the status filter already fetched the queue they operate on.
+  void setOrderSearch(String value) {
+    if (state.orderSearch == value) return;
+    emit(state.copyWith(orderSearch: value));
+  }
+
+  void setPaymentFilter(String? method) {
+    if (state.paymentFilter == method) return;
+    emit(state.copyWith(
+      paymentFilter: method,
+      clearPaymentFilter: method == null,
+    ));
+  }
+
+  void setDateRange(AdminOrderDateRange range) {
+    if (state.dateRange == range) return;
+    emit(state.copyWith(dateRange: range));
   }
 
   /// Load order details.

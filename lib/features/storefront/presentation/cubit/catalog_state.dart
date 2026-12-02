@@ -49,6 +49,8 @@ final class CatalogState extends Equatable {
     this.suggestions = const [],
     this.flashProduct,
     this.facets,
+    this.pageIndex = 0,
+    this.totalPages = 0,
   });
 
   final CatalogStatus status;
@@ -105,6 +107,11 @@ final class CatalogState extends Equatable {
   /// "use the loaded pages" — pre-085, an offline failure, or a repository
   /// without the capability.
   final CatalogFacets? facets;
+
+  /// Zero-based index of the currently rendered catalog page and the total
+  /// number of pages derived from the filter-aware facet count.
+  final int pageIndex;
+  final int totalPages;
 
   /// Discount label for the first active flash sale (the one the
   /// storefront renders), or the legacy `'-15%'` placeholder when no
@@ -277,6 +284,12 @@ final class CatalogState extends Equatable {
   CatalogState copyWith({
     CatalogStatus? status,
     List<Product>? allProducts,
+
+    /// Products appended by a later keyset page. The resulting list is a
+    /// new object, so filter/sort memos are correctly recomputed; the
+    /// id→product memo is extended instead, which is provably equivalent
+    /// to rebuilding it from the full list (last write wins on duplicates).
+    List<Product>? appendProducts,
     List<String>? categories,
     CatalogFilters? filters,
     int? carouselIndex,
@@ -294,8 +307,13 @@ final class CatalogState extends Equatable {
     bool clearFlashProduct = false,
     CatalogFacets? facets,
     bool clearFacets = false,
+    int? pageIndex,
+    int? totalPages,
   }) {
-    final resolvedProducts = allProducts ?? this.allProducts;
+    final baseProducts = allProducts ?? this.allProducts;
+    final resolvedProducts = appendProducts == null
+        ? baseProducts
+        : [...baseProducts, ...appendProducts];
     final resolvedFilters = filters ?? this.filters;
     final next = CatalogState(
       status: status ?? this.status,
@@ -315,6 +333,8 @@ final class CatalogState extends Equatable {
       flashProduct:
           clearFlashProduct ? null : (flashProduct ?? this.flashProduct),
       facets: clearFacets ? null : (facets ?? this.facets),
+      pageIndex: pageIndex ?? this.pageIndex,
+      totalPages: totalPages ?? this.totalPages,
     );
     // Data-only emits (e.g. a refreshed sales list over the same catalog)
     // leave the underlying products/filters untouched — carry the
@@ -322,6 +342,15 @@ final class CatalogState extends Equatable {
     if (identical(resolvedProducts, this.allProducts) &&
         resolvedFilters == this.filters) {
       next._m.adopt(_m);
+    } else if (appendProducts != null && appendProducts.isNotEmpty) {
+      final previousById = _m.byId;
+      if (previousById != null) {
+        final extended = Map<String, Product>.from(previousById);
+        for (final product in appendProducts) {
+          extended[product.id] = product;
+        }
+        next._m.byId = extended;
+      }
     }
     return next;
   }
@@ -344,6 +373,8 @@ final class CatalogState extends Equatable {
         suggestions,
         flashProduct,
         facets,
+        pageIndex,
+        totalPages,
       ];
 }
 

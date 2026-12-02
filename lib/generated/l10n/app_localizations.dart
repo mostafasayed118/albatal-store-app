@@ -464,6 +464,30 @@ abstract class AppLocalizations {
   /// **'Shipping Address'**
   String get shippingAddress;
 
+  /// No description provided for @checkoutStepAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get checkoutStepAddress;
+
+  /// No description provided for @checkoutStepSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get checkoutStepSummary;
+
+  /// No description provided for @estimatedDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated delivery'**
+  String get estimatedDelivery;
+
+  /// No description provided for @estimatedDeliveryWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'1-3 business days after dispatch'**
+  String get estimatedDeliveryWindow;
+
   /// No description provided for @paymentMethod.
   ///
   /// In en, this message translates to:
@@ -565,6 +589,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivered'**
   String get delivered;
+
+  /// No description provided for @orderFilterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get orderFilterAll;
+
+  /// No description provided for @trackOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Track Order'**
+  String get trackOrder;
 
   /// No description provided for @confirmed.
   ///
@@ -860,6 +896,12 @@ abstract class AppLocalizations {
   /// **'Sort products'**
   String get sortProducts;
 
+  /// No description provided for @sortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get sortLabel;
+
   /// No description provided for @sortFeatured.
   ///
   /// In en, this message translates to:
@@ -955,6 +997,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Other'**
   String get colorOther;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextPage;
+
+  /// No description provided for @curatedQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Curated Quality'**
+  String get curatedQuality;
+
+  /// Catalog results range and total
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {start}-{end} of {total} results'**
+  String showingResults(int start, int end, int total);
 
   /// Number of fabrics found
   ///
@@ -1093,6 +1153,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear'**
   String get clearRecent;
+
+  /// No description provided for @promoCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Promo code'**
+  String get promoCodeLabel;
 
   /// No description provided for @couponFieldLabel.
   ///
@@ -1418,6 +1484,24 @@ abstract class AppLocalizations {
   /// **'Save invoice'**
   String get invoiceSave;
 
+  /// No description provided for @customerInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get customerInvoice;
+
+  /// No description provided for @customerInvoiceShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share invoice'**
+  String get customerInvoiceShare;
+
+  /// No description provided for @customerInvoiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This invoice is not available on this device.'**
+  String get customerInvoiceUnavailable;
+
   /// No description provided for @signInWithGoogle.
   ///
   /// In en, this message translates to:
@@ -1483,6 +1567,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delivered within 24–48 hours'**
   String get expressDeliveryBody;
+
+  /// No description provided for @authenticComoLoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentic Como Loom'**
+  String get authenticComoLoom;
+
+  /// No description provided for @gradeAAA.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade AAA'**
+  String get gradeAAA;
+
+  /// No description provided for @loomAuthenticityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Loom Authenticity Guarantee'**
+  String get loomAuthenticityTitle;
+
+  /// No description provided for @loomAuthenticityBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Every metre is woven on an authenticated loom and inspected before dispatch.'**
+  String get loomAuthenticityBody;
 
   /// No description provided for @description.
   ///
@@ -2245,6 +2353,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Admin Dashboard'**
   String get adminDashboard;
+
+  /// No description provided for @adminSuite.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Suite'**
+  String get adminSuite;
+
+  /// No description provided for @adminNavOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get adminNavOverview;
+
+  /// No description provided for @adminNavOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get adminNavOperations;
+
+  /// No description provided for @adminNavCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get adminNavCatalog;
+
+  /// No description provided for @adminNavPromotions.
+  ///
+  /// In en, this message translates to:
+  /// **'Promotions'**
+  String get adminNavPromotions;
+
+  /// No description provided for @adminNavPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get adminNavPeople;
+
+  /// No description provided for @adminAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get adminAll;
+
+  /// No description provided for @adminToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get adminToday;
+
+  /// No description provided for @adminLast7Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get adminLast7Days;
+
+  /// No description provided for @adminLast30Days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get adminLast30Days;
+
+  /// No description provided for @adminSearchOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Search order or customer'**
+  String get adminSearchOrders;
+
+  /// No description provided for @adminPaymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get adminPaymentMethod;
+
+  /// No description provided for @adminDateRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get adminDateRange;
+
+  /// No description provided for @adminSearchProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Search products'**
+  String get adminSearchProducts;
+
+  /// No description provided for @adminSearchInventory.
+  ///
+  /// In en, this message translates to:
+  /// **'Search inventory'**
+  String get adminSearchInventory;
+
+  /// No description provided for @adminPublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published'**
+  String get adminPublished;
+
+  /// No description provided for @adminDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft'**
+  String get adminDraft;
+
+  /// No description provided for @adminSortDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default order'**
+  String get adminSortDefault;
+
+  /// No description provided for @adminKpiOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get adminKpiOrders;
+
+  /// No description provided for @adminKpiAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get adminKpiAwaitingPayment;
+
+  /// No description provided for @adminKpiRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get adminKpiRevenue;
+
+  /// No description provided for @adminActiveCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Active coupons'**
+  String get adminActiveCoupons;
+
+  /// No description provided for @adminInactiveCoupons.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive coupons'**
+  String get adminInactiveCoupons;
+
+  /// No description provided for @exportProductsCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export products as CSV'**
+  String get exportProductsCsv;
+
+  /// No description provided for @exportCategoriesCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export categories as CSV'**
+  String get exportCategoriesCsv;
+
+  /// No description provided for @exportWholesalePricesCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Export wholesale prices as CSV'**
+  String get exportWholesalePricesCsv;
+
+  /// No description provided for @adminAddCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get adminAddCategory;
+
+  /// No description provided for @adminEditCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit category'**
+  String get adminEditCategory;
+
+  /// No description provided for @adminCategoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get adminCategoryName;
+
+  /// No description provided for @adminCategorySlug.
+  ///
+  /// In en, this message translates to:
+  /// **'Slug'**
+  String get adminCategorySlug;
+
+  /// No description provided for @adminCategorySlugHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated from the name if left empty'**
+  String get adminCategorySlugHint;
+
+  /// No description provided for @adminCategorySortOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Display order'**
+  String get adminCategorySortOrder;
+
+  /// No description provided for @adminCategorySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Category saved'**
+  String get adminCategorySaved;
+
+  /// No description provided for @adminCategoryNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get adminCategoryNameRequired;
+
+  /// No description provided for @adminFailureCategorySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the category. Please try again.'**
+  String get adminFailureCategorySave;
 
   /// No description provided for @totalOrders.
   ///
@@ -3049,6 +3367,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App lock isn\'t available on this device'**
   String get appLockUnavailable;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsSecurityAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Security & Alerts'**
+  String get settingsSecurityAlerts;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @biometricLockLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric Lock'**
+  String get biometricLockLabel;
+
+  /// No description provided for @notificationsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsLabel;
+
+  /// Settings footer version line
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsVersion(String version);
 
   /// No description provided for @salesDashboard.
   ///
@@ -3889,6 +4243,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Thobe'**
   String get garmentThobe;
+
+  /// No description provided for @orLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'OR'**
+  String get orLabel;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @accountRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Account Recovery'**
+  String get accountRecovery;
+
+  /// No description provided for @backToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Sign In'**
+  String get backToSignIn;
+
+  /// No description provided for @passwordStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength:'**
+  String get passwordStrength;
+
+  /// No description provided for @passwordStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Strong'**
+  String get passwordStrong;
+
+  /// No description provided for @createAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the premier destination for high-end textiles'**
+  String get createAccountSubtitle;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get security;
+
+  /// No description provided for @resetPasswordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a secure new password for your account'**
+  String get resetPasswordSubtitle;
+
+  /// No description provided for @emailAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Email Address'**
+  String get emailAddress;
 }
 
 class _AppLocalizationsDelegate

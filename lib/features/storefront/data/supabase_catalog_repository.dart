@@ -176,6 +176,30 @@ final class SupabaseCatalogRepository
     _facetsCache.clear();
   }
 
+  /// Adds products learned from a later page or an id lookup to the offline
+  /// snapshot without replacing the current UI page or its cache entries.
+  ///
+  /// The id index is the synchronous hydration path, so it must know every
+  /// product the app has seen, not just the first keyset page. The persisted
+  /// snapshot grows with browsing instead of being reset to page one.
+  void _rememberProducts(List<Product> products, {bool persist = false}) {
+    if (products.isEmpty) return;
+    final additions = <Product>[];
+    for (final product in products) {
+      if (_productsById.containsKey(product.id)) continue;
+      _productsById[product.id] = product;
+      additions.add(product);
+    }
+    if (additions.isEmpty) return;
+    final base = _cache;
+    if (base == null) {
+      if (persist) unawaited(persistCatalogCache(_preferences, additions));
+      return;
+    }
+    _cache = [...base, ...additions];
+    if (persist) unawaited(persistCatalogCache(_preferences, _cache!));
+  }
+
   /// Loads the active product catalog.
   ///
   /// The network query is bounded to [limit] rows (audit Task 11) so a
@@ -373,9 +397,12 @@ final class SupabaseCatalogRepository
         storageService: _storageService,
       );
       for (final product in fetched) {
-        _productsById[product.id] = product;
         cached[product.id] = product;
       }
+      // Keep the synchronous index and the offline snapshot in step with
+      // what was actually fetched. During the first-page fetch `_cache` is
+      // still null and `_setCache` will persist the page itself.
+      _rememberProducts(fetched, persist: _cache != null);
       return Success(
           orderedIds.map((id) => cached[id]).whereType<Product>().toList());
     } on Exception catch (e) {
@@ -493,9 +520,10 @@ final class SupabaseCatalogRepository
         return const Failure(
             AppError('Failed to load product', code: kFailureLoad));
       }
-      // Keep the id index warm: cart hydration, wishlist and reorder may
-      // resolve this product later without another round-trip.
-      _productsById[product.id] = product;
+      // Keep the id index and offline snapshot warm: cart hydration,
+      // wishlist and a deep link to a page-one miss may resolve this
+      // product later without another round-trip.
+      _rememberProducts([product], persist: true);
       return Success(product);
     } on PostgrestException catch (e) {
       // single() throws PostgrestException (PGRST116) when no row matches.

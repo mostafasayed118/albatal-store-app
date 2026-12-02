@@ -121,22 +121,20 @@ void main() {
       expect(cubit.state.locale, const Locale('ar'));
     });
 
-    testWidgets('radio group changes persist too', (tester) async {
+    testWidgets('segmented theme and language changes persist too',
+        (tester) async {
       await tester.pumpWidget(harness());
       await tester.pumpAndSettle();
 
-      final themeGroup = tester
-          .widget<RadioGroup<ThemeMode>>(find.byType(RadioGroup<ThemeMode>));
-      themeGroup.onChanged(ThemeMode.dark);
+      await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
-
-      final localeGroup =
-          tester.widget<RadioGroup<Locale>>(find.byType(RadioGroup<Locale>));
-      localeGroup.onChanged(const Locale('en'));
-      await tester.pumpAndSettle();
-
       expect(repo.savedThemes, contains(AppThemeMode.dark));
       expect(cubit.state.themeMode, ThemeMode.dark);
+
+      await tester.tap(find.text('Arabic'));
+      await tester.pumpAndSettle();
+      expect(repo.savedLocales, contains(AppLocale.arabic));
+      expect(cubit.state.locale, const Locale('ar'));
     });
 
     testWidgets('save failure renders localized coded copy', (tester) async {

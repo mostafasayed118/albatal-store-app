@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/entities/money.dart';
+import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/components/stitch/stitch_category_chips.dart';
 import '../../../../shared/components/stitch/stitch_product_grid_card.dart';
@@ -12,11 +13,13 @@ import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/theme/grid_delegate.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../catalog_status_guard.dart';
+import '../cubit/cart_cubit.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/recent_searches_cubit.dart';
 import '../cubit/wishlist_cubit.dart';
 import '../widgets/active_filters_bar.dart';
 import '../widgets/catalog_empty_state.dart';
+import '../widgets/catalog_pagination.dart';
 import '../widgets/catalog_sort_bar.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/search_suggestions_bar.dart';
@@ -34,13 +37,14 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   late final TextEditingController _searchController;
-  late final ScrollController _scrollController;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController(text: widget.initialQuery ?? '');
-    _scrollController = ScrollController()..addListener(_onScroll);
+    // Screen 12 uses the frame's 12-result page size. HomePage keeps the
+    // cubit's 24 default because it never calls setPageSize.
+    context.read<CatalogCubit>().setPageSize(12);
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -50,20 +54,8 @@ class _CatalogPageState extends State<CatalogPage> {
     }
   }
 
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    // Prefetch one screenful before the end so the spinner is rarely seen.
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 400) {
-      context.read<CatalogCubit>().loadMore();
-    }
-  }
-
   @override
   void dispose() {
-    _scrollController
-      ..removeListener(_onScroll)
-      ..dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -113,7 +105,6 @@ class _CatalogPageState extends State<CatalogPage> {
           return ResponsiveShell(
             child: LayoutBuilder(
               builder: (context, constraints) => CustomScrollView(
-                controller: _scrollController,
                 slivers: [
                   SliverToBoxAdapter(
                     child:
@@ -187,7 +178,13 @@ class _CatalogPageState extends State<CatalogPage> {
                         ),
                       ),
                     ),
-                  SliverToBoxAdapter(child: CatalogSortBar(state: state)),
+                  SliverToBoxAdapter(
+                    child: CatalogSortBar(
+                      state: state,
+                      activeFilterCount: _activeFilterCount(state),
+                      onFilterTap: () => _showFilterSheet(context, state),
+                    ),
+                  ),
                   if (state.visible.isEmpty)
                     SliverPadding(
                       padding: const EdgeInsetsDirectional.all(16),
@@ -231,6 +228,10 @@ class _CatalogPageState extends State<CatalogPage> {
                                     .read<WishlistCubit>()
                                     .toggle(product.id),
                                 isWishlisted: isWishlisted,
+                                onAddToCart: () {
+                                  context.read<CartCubit>().add(product);
+                                  showConfirmation(context, l.addedToCart);
+                                },
                               ),
                             );
                           },
@@ -238,14 +239,12 @@ class _CatalogPageState extends State<CatalogPage> {
                         ),
                       ),
                     ),
-                  if (state.hasMore ||
-                      state.isLoadingMore ||
-                      state.loadMoreError)
+                  if (state.totalPages > 1)
                     SliverToBoxAdapter(
-                      child: _CatalogPageFooter(
-                        isLoading: state.isLoadingMore,
-                        hasError: state.loadMoreError,
-                        onRetry: catalog.loadMore,
+                      child: CatalogPagination(
+                        pageIndex: state.pageIndex,
+                        totalPages: state.totalPages,
+                        onPage: (page) => catalog.loadPage(page),
                       ),
                     ),
                 ],
@@ -328,47 +327,8 @@ class _CatalogPageState extends State<CatalogPage> {
             minRating: minRating,
             remnantsOnly: remnantsOnly,
           ));
-          if (_scrollController.hasClients) {
-            _scrollController.jumpTo(0);
-          }
+          // The filtered reload renders page 1 at the top of the list.
         },
-      ),
-    );
-  }
-}
-
-/// Fixed-height pagination footer: keeps the scroll extent stable while a
-/// page is loading or a failed page offers Retry.
-class _CatalogPageFooter extends StatelessWidget {
-  const _CatalogPageFooter({
-    required this.isLoading,
-    required this.hasError,
-    required this.onRetry,
-  });
-
-  final bool isLoading;
-  final bool hasError;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return SizedBox(
-      height: 72,
-      child: Center(
-        child: isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              )
-            : hasError
-                ? TextButton.icon(
-                    onPressed: onRetry,
-                    icon: const Icon(Icons.refresh),
-                    label: Text(l.retry),
-                  )
-                : const SizedBox.shrink(),
       ),
     );
   }

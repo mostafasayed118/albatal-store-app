@@ -64,10 +64,48 @@ final class SupabaseAdminCatalog implements AdminCatalogPort {
       Result.guard(() async {
         final rows = await _client
             .from('categories')
-            .select('id, name, is_active')
+            .select('id, name, slug, sort_order, is_active')
             .order('sort_order');
         return AdminMappers.categoriesFromRows(rows);
       }, 'Failed to load categories', code: kAdminCategoriesLoadFailed);
+
+  @override
+  Future<Result<String>> adminCreateCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  }) =>
+      Result.guard<String>(() async {
+        final res = await _client.rpc('admin_create_category', params: {
+          'p_name': name,
+          'p_slug': slug,
+          'p_sort_order': sortOrder,
+        });
+        if (res is! String || res.isEmpty) {
+          // Protocol violation, same shape as the product upsert: the RPC
+          // contract is "returns the new id".
+          throw StateError('admin_create_category returned no category id');
+        }
+        return res;
+      }, 'Failed to create category', code: kAdminCategorySaveFailed);
+
+  @override
+  Future<Result<void>> adminUpdateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  }) =>
+      Result.guard<void>(() async {
+        await _client.rpc('admin_update_category', params: {
+          'p_id': id,
+          'p_name': name,
+          'p_slug': slug,
+          'p_is_active': isActive,
+          'p_sort_order': sortOrder,
+        });
+      }, 'Failed to save category', code: kAdminCategorySaveFailed);
 
   @override
   Future<Result<String>> adminUpsertProduct({

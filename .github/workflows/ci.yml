@@ -22,7 +22,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.x"
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 
@@ -48,7 +48,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.x"
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 
@@ -83,7 +83,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.x"
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 
@@ -141,6 +141,11 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The scan's exit code is the gate; its SARIF upload is not.
+          # Account artifact-storage quotas were failing this step with
+          # "no leaks found" (artifact upload refused), which then skipped
+          # Deployment Readiness and the Android build.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
         # Custom rules live at repo root .gitleaks.toml (extends defaults;
         # allowlists only triaged false positives — see that file).
 
@@ -297,7 +302,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.47.x"
+          flutter-version: "3.47.5"
           channel: stable
           cache: true
 

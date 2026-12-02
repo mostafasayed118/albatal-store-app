@@ -21,6 +21,8 @@ import 'package:al_batal_elite/features/storefront/presentation/widgets/cart_sum
 import 'package:al_batal_elite/features/storefront/presentation/widgets/checkout/shipping_address_card.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/safe_bottom_bar.dart';
+import 'package:al_batal_elite/shared/components/stitch/stitch_primary_cta.dart';
+import 'package:al_batal_elite/shared/theme/app_colors.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -168,9 +170,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Stepper labels appear once (Stitch "Checkout (Updated)" parity).
-      expect(find.text('Shipping Address'), findsWidgets);
+      expect(find.text('Address'), findsOneWidget);
       expect(find.text('Payment'), findsOneWidget);
-      expect(find.text('Review Order'), findsOneWidget);
+      expect(find.text('Summary'), findsOneWidget);
 
       // The payment page pins the stepper at stage 2 (Payment).
       final cubit = PaymentCubit(_StubPayService())
@@ -294,16 +296,11 @@ void main() {
       final scheme = Theme.of(scaffoldCtx).colorScheme;
       expect(bar.color, scheme.surface);
 
-      // FilledButton inside should be secondary #904D00 and controlRadius 8.
-      final button =
-          tester.widget<FilledButton>(find.byType(FilledButton).last);
-      expect(button.style?.backgroundColor?.resolve(const {}),
-          const Color(0xFF904D00));
-      final shape =
-          button.style?.shape?.resolve(const {}) as RoundedRectangleBorder?;
-      expect(shape?.borderRadius, const BorderRadius.all(Radius.circular(8)));
-      // DESIGN CTA contract: 50px minimum touch height.
-      expect(button.style?.minimumSize?.resolve(const {})?.height, 50);
+      // Checkpoint B: the checkout CTA is the Stitch gold-gradient pill.
+      expect(find.byType(StitchPrimaryCta), findsOneWidget);
+      final cta =
+          tester.widget<StitchPrimaryCta>(find.byType(StitchPrimaryCta));
+      expect(cta.label, isNotEmpty);
 
       // Guard: onPressed disabled when no address? In this harness we have address, so should be enabled initially (before creating).
       // Now test guard after clearing address.
@@ -336,7 +333,7 @@ void main() {
       expect(leftX, lessThan(100));
     });
 
-    testWidgets('PaymentMethodPage CTA uses secondary #904D00 if present',
+    testWidgets('PaymentMethodPage CTA uses the Stitch gold gradient',
         (tester) async {
       final cubit = PaymentCubit(_StubPayService())
         ..initPayment(amount: const Money.egp(100), orderId: 'ord-123');
@@ -359,12 +356,15 @@ void main() {
       ));
       await tester.pump();
 
-      final buttons = find.byType(FilledButton);
-      expect(buttons, findsOneWidget);
-      final btn = tester.widget<FilledButton>(buttons.first);
-      final bg = btn.style?.backgroundColor?.resolve(const {});
-      expect(bg, const Color(0xFF904D00),
-          reason: 'PaymentMethodPage CTA should use secondary #904D00');
+      final cta = find.byKey(const ValueKey('stitchPrimaryCta'));
+      expect(cta, findsOneWidget);
+      final box = tester.widget<DecoratedBox>(cta);
+      final gradient = (box.decoration as BoxDecoration).gradient;
+      expect(gradient, isA<LinearGradient>());
+      expect((gradient as LinearGradient).colors, contains(AppColors.gold));
+      final btn = tester.widget<FilledButton>(find.byType(FilledButton));
+      expect(
+          btn.style?.backgroundColor?.resolve(const {}), AppColors.transparent);
       await cubit.close();
       await cart.close();
     });

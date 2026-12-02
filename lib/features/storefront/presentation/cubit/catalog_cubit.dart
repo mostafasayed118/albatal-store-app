@@ -11,6 +11,7 @@ import '../../domain/entities/catalog_filters.dart';
 import '../../domain/entities/catalog_page.dart';
 import '../../domain/entities/flash_sale.dart';
 import '../../domain/repositories/catalog_repository.dart';
+import 'catalog_filter_controller.dart';
 import 'catalog_state.dart';
 import 'flash_sale_ticker.dart';
 
@@ -36,7 +37,9 @@ final class CatalogCubit extends Cubit<CatalogState> {
     this.gate,
     CatalogPagingRepository? paging,
     CatalogFacetsRepository? facets,
-  })  : _now = now ?? DateTime.now,
+    int? pageSize,
+  })  : _pageSize = pageSize ?? CatalogCubit.pageSize,
+        _now = now ?? DateTime.now,
         _paging = paging ??
             (_repository is CatalogPagingRepository
                 ? _repository as CatalogPagingRepository
@@ -55,6 +58,15 @@ final class CatalogCubit extends Cubit<CatalogState> {
   }
 
   final CatalogRepository _repository;
+
+  /// Instance page size. Defaults to the legacy 24 for HomePage; the catalog
+  /// screen switches it to 12 through [setPageSize].
+  int _pageSize;
+  int get pageSizeInUse => _pageSize;
+
+  /// Keyset pages already fetched, keyed by zero-based page index. Page jumps
+  /// reuse these instead of refetching earlier pages.
+  final Map<int, List<Product>> _pages = {};
 
   /// Keyset capability. Null for legacy fakes; the cubit then uses the
   /// [CatalogPaging] extension (first page via `fetchProducts`).
@@ -77,11 +89,28 @@ final class CatalogCubit extends Cubit<CatalogState> {
   late final FlashSaleTicker _flashTicker;
   Timer? _queryDebounce;
 
+  /// Pure filter computation (Task 5.10). No state, no emits, no I/O.
+  final CatalogFilterController _filterController =
+      const CatalogFilterController();
+
   /// Monotonic token for [load]. A response is applied only while its
   /// generation is still the latest, so two overlapping loads can never
   /// land in reverse order and a stale slow response cannot clobber a
   /// fresher one.
   int _loadGeneration = 0;
+
+  /// Categories are static reference data. Cached on the first successful
+  /// read so a debounced search or filter Apply does not re-query them.
+  /// Stays null on failure, so the next load retries instead of freezing
+  /// the fallback `['All']` into a permanent "valid" cache.
+  List<String>? _categoriesCache;
+
+  /// Explicit refresh: drops the cached categories and reloads the page so
+  /// an operator-added category becomes visible without a cold start.
+  Future<void> refreshCategories() async {
+    _categoriesCache = null;
+    await loadFirstPage();
+  }
 
   /// Search-suggestion generation: a slow response for an older query can
   /// never overwrite the newest suggestion list.
@@ -148,8 +177,66 @@ final class CatalogCubit extends Cubit<CatalogState> {
     return _repository.fetchSearchSuggestions(query);
   }
 
+  /// Switch the page size (the catalog screen uses 12, HomePage keeps 24)
+  /// and reload the first page for the new size.
+  void setPageSize(int size) {
+    if (size <= 0 || size == _pageSize) return;
+    _pageSize = size;
+    _pages.clear();
+    unawaited(loadFirstPage());
+  }
+
+  /// Load a zero-based page. Keyset paging has no random access, so earlier
+  /// pages are walked with the cursor and cached; the requested page becomes
+  /// the visible [CatalogState.allProducts].
+  Future<void> loadPage(int target) async {
+    if (isClosed || state.status != CatalogStatus.ready) return;
+    final total = state.totalPages;
+    final page =
+        target < 0 ? 0 : (total > 0 && target >= total ? total - 1 : target);
+    final cached = _pages[page];
+    if (cached != null) {
+      emit(state.copyWith(allProducts: cached, pageIndex: page));
+      return;
+    }
+    final generation = _loadGeneration;
+    emit(state.copyWith(isLoadingMore: true, loadMoreError: false));
+    final loaded = <List<Product>>[];
+    CatalogCursor? cursor;
+    for (var i = 0; i <= page; i++) {
+      final result = await _fetchPage(
+        filters: state.filters,
+        cursor: cursor,
+        limit: _pageSize,
+      );
+      if (isClosed || generation != _loadGeneration) return;
+      final ok = result.when(
+        success: (p) {
+          loaded.add(p.products);
+          cursor = p.nextCursor;
+          return true;
+        },
+        failure: (_) => false,
+      );
+      if (!ok) {
+        emit(state.copyWith(isLoadingMore: false, loadMoreError: true));
+        return;
+      }
+    }
+    for (var i = 0; i < loaded.length; i++) {
+      _pages[i] = loaded[i];
+    }
+    emit(state.copyWith(
+      allProducts: loaded.last,
+      pageIndex: page,
+      isLoadingMore: false,
+      loadMoreError: false,
+    ));
+  }
+
   Future<void> loadFirstPage({bool startFlash = false}) async {
     final generation = ++_loadGeneration;
+    _pages.clear();
     // Offline truth is sampled once per load (Task #8): an offline load
     // that succeeds comes from the persistent cache; an offline failure
     // is "cold cache while offline", not a real server error.
@@ -161,12 +248,17 @@ final class CatalogCubit extends Cubit<CatalogState> {
       loadMoreError: false,
     ));
     // Parallel fetch: the page and categories are independent queries.
+    // Only the first successful category read touches the network.
     late final Result<CatalogPage> pageResult;
     late final Result<List<String>> categoryResult;
+    final cachedCategories = _categoriesCache;
     await Future.wait([
-      _fetchPage(filters: state.filters, limit: pageSize)
+      _fetchPage(filters: state.filters, limit: _pageSize)
           .then((r) => pageResult = r),
-      _repository.fetchCategories().then((r) => categoryResult = r),
+      cachedCategories != null
+          ? Future<Result<List<String>>>.value(Success(cachedCategories))
+              .then((r) => categoryResult = r)
+          : _repository.fetchCategories().then((r) => categoryResult = r),
     ]);
     // Only the newest load may apply. A superseded load resolving late
     // (out-of-order network) must not overwrite fresher state.
@@ -174,12 +266,16 @@ final class CatalogCubit extends Cubit<CatalogState> {
     pageResult.when(
       success: (page) {
         final cats = categoryResult.when(
-          success: (c) => c,
+          success: (c) {
+            _categoriesCache = c;
+            return c;
+          },
           failure: (_) => <String>['All'],
         );
         emit(state.copyWith(
           status: CatalogStatus.ready,
           allProducts: page.products,
+          pageIndex: 0,
           categories: cats,
           isOffline: offline,
           isTruncated: false,
@@ -194,13 +290,11 @@ final class CatalogCubit extends Cubit<CatalogState> {
         // pending poll timer in a widget test).
         if (startFlash && !_flashStarted) {
           _flashStarted = true;
-          // ignore: discarded_futures
-          loadFlashSales();
+          unawaited(loadFlashSales());
         }
         // 085: refresh server facets for this filter set. Fire-and-forget:
         // a missing RPC falls back to page-derived values, never an error.
-        // ignore: discarded_futures
-        _loadFacets();
+        unawaited(_loadFacets());
       },
       failure: (_) => emit(state.copyWith(
         status: CatalogStatus.error,
@@ -216,7 +310,11 @@ final class CatalogCubit extends Cubit<CatalogState> {
     if (isClosed ||
         state.status != CatalogStatus.ready ||
         !state.hasMore ||
-        state.isLoadingMore) {
+        state.isLoadingMore ||
+        state.loadMoreError) {
+      // A failed page stays failed until the user asks again. Scroll
+      // notifications are not retries: without this guard, jitter in the
+      // prefetch zone reissues the page-ids + rows RPC pair on every event.
       return;
     }
     final cursor = state.nextCursor;
@@ -226,18 +324,16 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final result = await _fetchPage(
       filters: state.filters,
       cursor: cursor,
-      limit: pageSize,
+      limit: _pageSize,
     );
     if (isClosed || generation != _loadGeneration) return;
     result.when(
       success: (page) {
         final existing = {for (final p in state.allProducts) p.id};
-        final appended = <Product>[
-          ...state.allProducts,
-          ...page.products.where((p) => !existing.contains(p.id)),
-        ];
+        final additions =
+            page.products.where((p) => !existing.contains(p.id)).toList();
         emit(state.copyWith(
-          allProducts: appended,
+          appendProducts: additions,
           hasMore: page.hasMore,
           isLoadingMore: false,
           loadMoreError: false,
@@ -252,6 +348,16 @@ final class CatalogCubit extends Cubit<CatalogState> {
     );
   }
 
+  /// Explicit user-triggered retry after a failed page fetch. There is no
+  /// automatic retry and no backoff loop: the footer button is the only
+  /// path that clears [CatalogState.loadMoreError] and reissues the fetch.
+  Future<void> retryLoadMore() async {
+    if (isClosed || state.status != CatalogStatus.ready) return;
+    if (!state.loadMoreError || state.isLoadingMore) return;
+    emit(state.copyWith(loadMoreError: false));
+    await loadMore();
+  }
+
   /// Commits a full filter set and resets the cursor. The filter sheet
   /// calls this once on Apply, so ten field changes are one request, not
   /// ten.
@@ -261,8 +367,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     // Drop the previous filter set's facets immediately; stale bounds must
     // not drive the slider while the new facet request is in flight.
     emit(state.copyWith(filters: filters, clearFacets: true));
-    // ignore: discarded_futures
-    loadFirstPage();
+    unawaited(loadFirstPage());
   }
 
   Future<void> _loadFacets() async {
@@ -273,7 +378,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final result = await repository.fetchCatalogFacets(filters: filters);
     if (isClosed || generation != _facetsGeneration) return;
     result.when(
-      success: (facets) => emit(state.copyWith(facets: facets)),
+      success: (facets) => emit(state.copyWith(
+        facets: facets,
+        totalPages: facets.total == 0 ? 0 : (facets.total / _pageSize).ceil(),
+      )),
       // Pre-085 or offline: clear so the UI derives from the loaded pages.
       failure: (_) => emit(state.copyWith(clearFacets: true)),
     );
@@ -338,8 +446,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
       (_) {
         // Fire-and-forget: a tick is a refresh, not a state machine
         // transition; loadFlashSales already guards empty/failed loads.
-        // ignore: discarded_futures
-        loadFlashSales();
+        unawaited(loadFlashSales());
       },
     );
     final result = await _repository.getActiveFlashSales();
@@ -382,8 +489,8 @@ final class CatalogCubit extends Cubit<CatalogState> {
 
   /// Draft setter: the page commits with [applyFilters]. Kept emit-only so
   /// existing filter-sheet tests pin the old single-emission contract.
-  void select(String category) =>
-      emit(state.copyWith(filters: state.filters.copyWith(category: category)));
+  void select(String category) => emit(state.copyWith(
+      filters: _filterController.withCategory(state.filters, category)));
 
   /// Live search with a 300ms debounce. The query change resets the
   /// cursor and loads a fresh server page; suggestions are fetched with
@@ -400,62 +507,54 @@ final class CatalogCubit extends Cubit<CatalogState> {
               .take(5)
               .toList();
       emit(state.copyWith(
-        filters: state.filters.copyWith(query: query),
+        filters: _filterController.withQuery(state.filters, query),
         recentQueries: recents,
       ));
-      // ignore: discarded_futures
-      loadFirstPage();
-      // ignore: discarded_futures
-      _loadSuggestions(trimmed);
+      unawaited(loadFirstPage());
+      unawaited(_loadSuggestions(trimmed));
     });
   }
 
-  void selectSort(CatalogSort sort) =>
-      emit(state.copyWith(filters: state.filters.copyWith(sort: sort)));
+  void selectSort(CatalogSort sort) => emit(
+      state.copyWith(filters: _filterController.withSort(state.filters, sort)));
 
-  void setColorFilter(String color) {
-    if (color == state.filters.colorFilter) {
-      emit(state.copyWith(
-          filters: state.filters.copyWith(clearColorFilter: true)));
-    } else {
-      emit(state.copyWith(filters: state.filters.copyWith(colorFilter: color)));
-    }
-  }
+  void setColorFilter(String color) => emit(state.copyWith(
+      filters: _filterController.withColorFilter(state.filters, color)));
 
   void setPriceRange(Money min, Money max) => emit(state.copyWith(
-      filters: state.filters.copyWith(priceMin: min, priceMax: max)));
+      filters: _filterController.withPriceRange(state.filters, min, max)));
 
   /// Attribute-finder facets (Batch 3 #4). Draft setters; the filter sheet
   /// commits the whole set once through [applyFilters].
-  void setFabricWeight(FabricWeight weight) =>
-      emit(state.copyWith(filters: state.filters.copyWith(weight: weight)));
+  void setFabricWeight(FabricWeight weight) => emit(state.copyWith(
+      filters: _filterController.withFabricWeight(state.filters, weight)));
 
-  void setFabricWidth(FabricWidth width) =>
-      emit(state.copyWith(filters: state.filters.copyWith(width: width)));
+  void setFabricWidth(FabricWidth width) => emit(state.copyWith(
+      filters: _filterController.withFabricWidth(state.filters, width)));
 
-  void setFabricKeyword(String keyword) => emit(
-      state.copyWith(filters: state.filters.copyWith(fabricKeyword: keyword)));
+  void setFabricKeyword(String keyword) => emit(state.copyWith(
+      filters: _filterController.withFabricKeyword(state.filters, keyword)));
 
-  void setInStockOnly(bool value) =>
-      emit(state.copyWith(filters: state.filters.copyWith(inStockOnly: value)));
+  void setInStockOnly(bool value) => emit(state.copyWith(
+      filters: _filterController.withInStockOnly(state.filters, value)));
 
-  void setSellByLengthOnly(bool value) => emit(
-      state.copyWith(filters: state.filters.copyWith(sellByLengthOnly: value)));
+  void setSellByLengthOnly(bool value) => emit(state.copyWith(
+      filters: _filterController.withSellByLengthOnly(state.filters, value)));
 
-  void setMinRating(double value) =>
-      emit(state.copyWith(filters: state.filters.copyWith(minRating: value)));
+  void setMinRating(double value) => emit(state.copyWith(
+      filters: _filterController.withMinRating(state.filters, value)));
 
   void clearFabricFilters() => emit(state.copyWith(
-      filters: state.filters.copyWith(clearFabricFilters: true)));
+      filters: _filterController.clearedFabricFilters(state.filters)));
 
   /// Remnants only (Batch 3 #3).
-  void setRemnantsOnly(bool value) => emit(
-      state.copyWith(filters: state.filters.copyWith(remnantsOnly: value)));
+  void setRemnantsOnly(bool value) => emit(state.copyWith(
+      filters: _filterController.withRemnantsOnly(state.filters, value)));
 
   /// Draft reset. Pages that need a server reload call [applyFilters].
   void clearFilters() {
     _queryDebounce?.cancel();
-    emit(state.copyWith(filters: const CatalogFilters()));
+    emit(state.copyWith(filters: _filterController.cleared()));
   }
 
   /// Resolves one product by id, using the loaded pages first. Exposed for
@@ -504,8 +603,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     _flashTicker.cancel();
     _queryDebounce?.cancel();
     _flashPollTimer?.cancel();
-    // ignore: discarded_futures
-    _flashCountdown.close();
+    unawaited(_flashCountdown.close());
     return super.close();
   }
 

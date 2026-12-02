@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -90,11 +92,33 @@ class CheckoutBodyState extends State<CheckoutBody> {
     final controller = _controller;
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l10n.completePayment),
+        // Stitch frame 18: browser-style secure-checkout chrome. The URL
+        // label is static — the guard below remains the only trust boundary.
+        titleSpacing: 0,
+        title: const Row(
+          children: [
+            Icon(Icons.lock, size: 18),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'paymob.com/checkout/secure',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.close),
         ),
+        actions: [
+          IconButton(
+            onPressed: controller == null
+                ? null
+                : () => unawaited(controller.reload()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
       body: controller == null
           ? Center(

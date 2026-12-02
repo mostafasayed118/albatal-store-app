@@ -33,6 +33,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
     for (final notifier in _dialogErrors) {
       notifier.dispose();
     }
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -41,6 +42,11 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
   /// [ValueNotifier] because the dialog is a separate route that does not
   /// rebuild when the page's setState runs.
   final List<ValueNotifier<String?>> _dialogErrors = [];
+
+  /// Local filter over the loaded low-stock rows. The RPC returns the whole
+  /// alert list, so narrowing it needs no second query.
+  final _searchController = TextEditingController();
+  String _query = '';
 
   ValueNotifier<String?> _newDialogError() {
     final notifier = ValueNotifier<String?>(null);
@@ -109,13 +115,55 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
                 ),
               );
             }
-            return ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: products.length,
-              itemBuilder: (_, i) => AdminStockTile(
-                product: products[i],
-                onEditRequested: () => _showStockDialog(products[i]),
-              ),
+            final query = _query.trim().toLowerCase();
+            final visible = query.isEmpty
+                ? products
+                : products
+                    .where((p) =>
+                        p.productName.toLowerCase().contains(query) ||
+                        p.variantLabel.toLowerCase().contains(query))
+                    .toList();
+            final totalStock = visible.fold<int>(0, (sum, p) => sum + p.stock);
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                  child: TextField(
+                    key: const ValueKey('adminInventorySearch'),
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    decoration: InputDecoration(
+                      hintText: l10n.adminSearchInventory,
+                      prefixIcon: const Icon(Icons.search),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 0),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      '${l10n.variants}: ${visible.length} • '
+                      '${l10n.adminVariantStock(totalStock)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Expanded(
+                  child: visible.isEmpty
+                      ? Center(child: Text(l10n.noResultsFound))
+                      : ListView.builder(
+                          padding: const EdgeInsets.all(16),
+                          itemCount: visible.length,
+                          itemBuilder: (_, i) => AdminStockTile(
+                            product: visible[i],
+                            onEditRequested: () => _showStockDialog(visible[i]),
+                          ),
+                        ),
+                ),
+              ],
             );
           },
         ),
@@ -140,6 +188,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
         content: ValueListenableBuilder<String?>(
           valueListenable: entryError,
           builder: (context, error, _) => TextField(
+            key: const ValueKey('adminStockField'),
             controller: ctrl,
             keyboardType: TextInputType.number,
             onChanged: (_) {

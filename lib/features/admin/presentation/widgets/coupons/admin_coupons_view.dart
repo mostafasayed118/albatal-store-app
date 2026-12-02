@@ -10,6 +10,7 @@ import '../../../../../shared/components/responsive_scaffold.dart';
 import '../../../../../shared/extensions/build_context_x.dart';
 import '../../cubit/admin_coupons_cubit.dart';
 import '../admin_error_feedback.dart';
+import '../dashboard/admin_kpi_strip.dart';
 
 /// Admin coupon list + create sheet — extracted from
 /// `admin_coupons_page.dart` verbatim (was private `_AdminCouponsView`).
@@ -48,23 +49,65 @@ final class AdminCouponsView extends StatelessWidget {
               body: l.adminAddCoupon,
             );
           }
-          return ListView.separated(
-            padding: const EdgeInsetsDirectional.all(16),
-            itemCount: state.coupons.length,
-            separatorBuilder: (context, i) => const SizedBox(height: 8),
-            itemBuilder: (context, i) {
-              final coupon = state.coupons[i];
-              return AppCard(
-                child: SwitchListTile(
-                  title: Text(coupon.code),
-                  subtitle: Text(safeMinorToEgpLabel(coupon.discountMinor)),
-                  value: coupon.active,
-                  onChanged: (active) => context
-                      .read<AdminCouponsCubit>()
-                      .setActive(coupon.id, active),
+          return Column(
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 700) {
+                    return const SizedBox.shrink();
+                  }
+                  final active =
+                      state.coupons.where((coupon) => coupon.active).length;
+                  final scheme = Theme.of(context).colorScheme;
+                  return Padding(
+                    padding:
+                        const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                    child: AdminKpiStrip(items: [
+                      AdminKpi(
+                        label: l.adminCoupons,
+                        value: '${state.coupons.length}',
+                        icon: Icons.local_offer_outlined,
+                        color: scheme.primary,
+                      ),
+                      AdminKpi(
+                        label: l.adminActiveCoupons,
+                        value: '$active',
+                        icon: Icons.check_circle_outline,
+                        color: scheme.secondary,
+                      ),
+                      AdminKpi(
+                        label: l.adminInactiveCoupons,
+                        value: '${state.coupons.length - active}',
+                        icon: Icons.block,
+                        color: scheme.tertiary,
+                      ),
+                    ]),
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsetsDirectional.all(16),
+                  itemCount: state.coupons.length,
+                  separatorBuilder: (context, i) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final coupon = state.coupons[i];
+                    return AppCard(
+                      child: SwitchListTile(
+                        title: Text(coupon.code),
+                        subtitle:
+                            Text(safeMinorToEgpLabel(coupon.discountMinor)),
+                        value: coupon.active,
+                        onChanged: (active) => context
+                            .read<AdminCouponsCubit>()
+                            .setActive(coupon.id, active),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),

@@ -4,15 +4,20 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/entities/money.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../domain/entities/admin_order.dart';
 import '../../domain/orders_csv_exporter.dart';
+import '../admin_order_status_label.dart';
 import '../cubit/admin_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
+import '../widgets/dashboard/admin_kpi_strip.dart';
 import '../widgets/dashboard/admin_order_tile.dart';
+import '../widgets/orders/admin_order_filter_bar.dart';
 
 /// Admin order queue — filter by status, export the view as CSV.
 class AdminOrdersPage extends StatefulWidget {
@@ -68,26 +73,27 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
               icon: const Icon(Icons.share_outlined),
             ),
           ),
-          PopupMenuButton<AdminOrderStatus?>(
+          PopupMenuButton<String>(
+            key: const ValueKey('adminOrderStatusFilter'),
             icon: const Icon(Icons.filter_list),
-            onSelected: (status) {
-              context.read<AdminCubit>().loadOrders(status: status);
+            onSelected: (value) {
+              context.read<AdminCubit>().loadOrders(
+                    status: value == _allStatuses ? null : _statusByName(value),
+                  );
             },
             itemBuilder: (_) => [
-              PopupMenuItem(value: null, child: Text(l10n.allOrders)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.placed, child: Text(l10n.placed)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.processing,
-                  child: Text(l10n.processing)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.shipped, child: Text(l10n.shipped)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.delivered,
-                  child: Text(l10n.delivered)),
-              PopupMenuItem(
-                  value: AdminOrderStatus.cancelled,
-                  child: Text(l10n.cancelled)),
+              PopupMenuItem(value: _allStatuses, child: Text(l10n.allOrders)),
+              for (final status in const [
+                AdminOrderStatus.placed,
+                AdminOrderStatus.processing,
+                AdminOrderStatus.shipped,
+                AdminOrderStatus.delivered,
+                AdminOrderStatus.cancelled,
+              ])
+                PopupMenuItem(
+                  value: status.name,
+                  child: Text(adminOrderStatusLabel(l10n, status)),
+                ),
             ],
           ),
         ],
@@ -99,6 +105,9 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         buildWhen: (a, b) =>
             a.status != b.status ||
             a.statusFilter != b.statusFilter ||
+            a.paymentFilter != b.paymentFilter ||
+            a.dateRange != b.dateRange ||
+            a.orderSearch != b.orderSearch ||
             !identical(a.orders, b.orders),
         builder: (context, state) {
           if (state.status == AdminStatus.loading) {
@@ -113,21 +122,86 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
             );
           }
           final orders = state.filteredOrders;
-          if (orders.isEmpty) {
-            return FeedbackView(
-              type: FeedbackViewType.empty,
-              icon: Icons.receipt_long_outlined,
-              title: l10n.noOrdersFound,
-              body: l10n.noOrdersFoundBody,
-            );
-          }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: orders.length,
-            itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
+          // KPIs describe the loaded queue, not the filtered view — they are
+          // the frame's header, not a readout of the controls below them.
+          final awaiting = state.orders
+              .where((o) =>
+                  o.status == AdminOrderStatus.pending ||
+                  o.status == AdminOrderStatus.placed)
+              .length;
+          // Money that was cancelled or refunded is not revenue.
+          final revenueMinor = state.orders
+              .where((o) =>
+                  o.status != AdminOrderStatus.cancelled &&
+                  o.status != AdminOrderStatus.refunded)
+              .fold<int>(0, (sum, o) => sum + o.total.minorUnits);
+          final scheme = Theme.of(context).colorScheme;
+          // Distinguish "nothing ordered yet" from "the filters hid
+          // everything": the second one is fixed by changing a filter, not
+          // by refreshing.
+          final filteredOut = state.orders.isNotEmpty && orders.isEmpty;
+          final content = orders.isEmpty
+              ? FeedbackView(
+                  type: FeedbackViewType.empty,
+                  icon: Icons.receipt_long_outlined,
+                  title: filteredOut ? l10n.noResultsFound : l10n.noOrdersFound,
+                  body: filteredOut ? null : l10n.noOrdersFoundBody,
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  itemCount: orders.length,
+                  itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
+                );
+          return Column(
+            children: [
+              // Desktop-only: the strip is the frame's header, but stacking
+              // three cards above a phone list costs more than it explains.
+              LayoutBuilder(
+                builder: (context, constraints) => constraints.maxWidth >= 700
+                    ? Padding(
+                        padding:
+                            const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
+                        child: AdminKpiStrip(items: [
+                          AdminKpi(
+                            label: l10n.adminKpiOrders,
+                            value: '${state.orders.length}',
+                            icon: Icons.receipt_long,
+                            color: scheme.primary,
+                          ),
+                          AdminKpi(
+                            label: l10n.adminKpiAwaitingPayment,
+                            value: '$awaiting',
+                            icon: Icons.pending_actions,
+                            color: scheme.secondary,
+                          ),
+                          AdminKpi(
+                            label: l10n.adminKpiRevenue,
+                            value: moneyText(l10n, Money(revenueMinor)),
+                            icon: Icons.payments_outlined,
+                            color: scheme.tertiary,
+                          ),
+                        ]),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              AdminOrderFilterBar(state: state),
+              const SizedBox(height: 4),
+              Expanded(child: content),
+            ],
           );
         },
       ),
     );
   }
+}
+
+/// Sentinel for "all statuses": a null menu value means the menu was
+/// dismissed, so it cannot also mean "clear the filter".
+const _allStatuses = '*';
+
+AdminOrderStatus? _statusByName(String name) {
+  for (final status in AdminOrderStatus.values) {
+    if (status.name == name) return status;
+  }
+  return null;
 }

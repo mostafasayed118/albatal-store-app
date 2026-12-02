@@ -198,6 +198,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get shippingAddress => 'Shipping Address';
 
   @override
+  String get checkoutStepAddress => 'Address';
+
+  @override
+  String get checkoutStepSummary => 'Summary';
+
+  @override
+  String get estimatedDelivery => 'Estimated delivery';
+
+  @override
+  String get estimatedDeliveryWindow => '1-3 business days after dispatch';
+
+  @override
   String get paymentMethod => 'Payment Method';
 
   @override
@@ -247,6 +259,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get delivered => 'Delivered';
+
+  @override
+  String get orderFilterAll => 'All';
+
+  @override
+  String get trackOrder => 'Track Order';
 
   @override
   String get confirmed => 'Confirmed';
@@ -399,6 +417,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortProducts => 'Sort products';
 
   @override
+  String get sortLabel => 'Sort';
+
+  @override
   String get sortFeatured => 'Featured';
 
   @override
@@ -445,6 +466,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colorOther => 'Other';
+
+  @override
+  String get nextPage => 'Next';
+
+  @override
+  String get curatedQuality => 'Curated Quality';
+
+  @override
+  String showingResults(int start, int end, int total) {
+    return 'Showing $start-$end of $total results';
+  }
 
   @override
   String fabricsFound(int count) {
@@ -538,6 +570,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearRecent => 'Clear';
+
+  @override
+  String get promoCodeLabel => 'Promo code';
 
   @override
   String get couponFieldLabel => 'Coupon code';
@@ -725,6 +760,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invoiceSave => 'Save invoice';
 
   @override
+  String get customerInvoice => 'Invoice';
+
+  @override
+  String get customerInvoiceShare => 'Share invoice';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'This invoice is not available on this device.';
+
+  @override
   String get signInWithGoogle => 'Google';
 
   @override
@@ -777,6 +822,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get expressDeliveryBody => 'Delivered within 24–48 hours';
+
+  @override
+  String get authenticComoLoom => 'Authentic Como Loom';
+
+  @override
+  String get gradeAAA => 'Grade AAA';
+
+  @override
+  String get loomAuthenticityTitle => 'Loom Authenticity Guarantee';
+
+  @override
+  String get loomAuthenticityBody =>
+      'Every metre is woven on an authenticated loom and inspected before dispatch.';
 
   @override
   String get description => 'Description';
@@ -1184,6 +1242,112 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminDashboard => 'Admin Dashboard';
+
+  @override
+  String get adminSuite => 'Admin Suite';
+
+  @override
+  String get adminNavOverview => 'Overview';
+
+  @override
+  String get adminNavOperations => 'Operations';
+
+  @override
+  String get adminNavCatalog => 'Catalog';
+
+  @override
+  String get adminNavPromotions => 'Promotions';
+
+  @override
+  String get adminNavPeople => 'People';
+
+  @override
+  String get adminAll => 'All';
+
+  @override
+  String get adminToday => 'Today';
+
+  @override
+  String get adminLast7Days => 'Last 7 days';
+
+  @override
+  String get adminLast30Days => 'Last 30 days';
+
+  @override
+  String get adminSearchOrders => 'Search order or customer';
+
+  @override
+  String get adminPaymentMethod => 'Payment';
+
+  @override
+  String get adminDateRange => 'Date';
+
+  @override
+  String get adminSearchProducts => 'Search products';
+
+  @override
+  String get adminSearchInventory => 'Search inventory';
+
+  @override
+  String get adminPublished => 'Published';
+
+  @override
+  String get adminDraft => 'Draft';
+
+  @override
+  String get adminSortDefault => 'Default order';
+
+  @override
+  String get adminKpiOrders => 'Orders';
+
+  @override
+  String get adminKpiAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get adminKpiRevenue => 'Revenue';
+
+  @override
+  String get adminActiveCoupons => 'Active coupons';
+
+  @override
+  String get adminInactiveCoupons => 'Inactive coupons';
+
+  @override
+  String get exportProductsCsv => 'Export products as CSV';
+
+  @override
+  String get exportCategoriesCsv => 'Export categories as CSV';
+
+  @override
+  String get exportWholesalePricesCsv => 'Export wholesale prices as CSV';
+
+  @override
+  String get adminAddCategory => 'Add category';
+
+  @override
+  String get adminEditCategory => 'Edit category';
+
+  @override
+  String get adminCategoryName => 'Name';
+
+  @override
+  String get adminCategorySlug => 'Slug';
+
+  @override
+  String get adminCategorySlugHint => 'Generated from the name if left empty';
+
+  @override
+  String get adminCategorySortOrder => 'Display order';
+
+  @override
+  String get adminCategorySaved => 'Category saved';
+
+  @override
+  String get adminCategoryNameRequired => 'Name is required';
+
+  @override
+  String get adminFailureCategorySave =>
+      'Couldn\'t save the category. Please try again.';
 
   @override
   String get totalOrders => 'Total Orders';
@@ -1621,6 +1785,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appLockUnavailable => 'App lock isn\'t available on this device';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsSecurityAlerts => 'Security & Alerts';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get biometricLockLabel => 'Biometric Lock';
+
+  @override
+  String get notificationsLabel => 'Notifications';
+
+  @override
+  String settingsVersion(String version) {
+    return 'Version $version';
+  }
 
   @override
   String get salesDashboard => 'Sales Dashboard';
@@ -2112,4 +2296,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get garmentThobe => 'Thobe';
+
+  @override
+  String get orLabel => 'OR';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get accountRecovery => 'Account Recovery';
+
+  @override
+  String get backToSignIn => 'Back to Sign In';
+
+  @override
+  String get passwordStrength => 'Strength:';
+
+  @override
+  String get passwordStrong => 'Strong';
+
+  @override
+  String get createAccountSubtitle =>
+      'Join the premier destination for high-end textiles';
+
+  @override
+  String get security => 'Security';
+
+  @override
+  String get resetPasswordSubtitle =>
+      'Set a secure new password for your account';
+
+  @override
+  String get emailAddress => 'Email Address';
 }

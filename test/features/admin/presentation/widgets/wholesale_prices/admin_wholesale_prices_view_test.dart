@@ -11,6 +11,7 @@ import 'package:al_batal_elite/features/admin/presentation/cubit/admin_wholesale
 import 'package:al_batal_elite/features/admin/presentation/widgets/wholesale_prices/admin_wholesale_prices_view.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/feedback_view.dart';
+import 'package:al_batal_elite/shared/services/share_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,15 +36,31 @@ const _silk = AdminWholesalePriceEntry(
 const _linen = AdminWholesalePriceEntry(
     productId: 'p2', productName: 'Linen', priceMinor: 9000);
 
-Widget _harness(AdminWholesalePricesCubit cubit) =>
+Widget _harness(AdminWholesalePricesCubit cubit,
+        {ShareService? shareService}) =>
     BlocProvider<AdminWholesalePricesCubit>.value(
       value: cubit,
-      child: const MaterialApp(
+      child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AdminWholesalePricesView(),
+        home: AdminWholesalePricesView(shareService: shareService),
       ),
     );
+
+class _RecordingShareService implements ShareService {
+  final List<({String fileName, String content, String mimeType})> files = [];
+
+  @override
+  Future<void> shareText(String message) async {}
+
+  @override
+  Future<void> shareFile({
+    required String fileName,
+    required String content,
+    required String mimeType,
+  }) async =>
+      files.add((fileName: fileName, content: content, mimeType: mimeType));
+}
 
 Future<void> _openAddSheet(WidgetTester tester) async {
   await tester.tap(find.byType(FloatingActionButton));
@@ -81,6 +98,21 @@ void main() {
         Success([_product('p1', 'Silk'), _product('p2', 'Linen')]));
     when(() => repository.fetchWholesalePrices())
         .thenAnswer((_) async => const Success([_silk, _linen]));
+  });
+
+  testWidgets('exports the loaded price list as CSV', (tester) async {
+    final share = _RecordingShareService();
+    await cubit.load();
+    await tester.pumpWidget(_harness(cubit, shareService: share));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Export wholesale prices as CSV'));
+    await tester.pump();
+
+    expect(share.files, hasLength(1));
+    expect(share.files.single.fileName, startsWith('wholesale-prices-'));
+    expect(share.files.single.content, contains('Silk'));
+    expect(share.files.single.content, contains('15000'));
   });
 
   testWidgets('renders the shared loading state while both reads are pending',
@@ -123,11 +155,21 @@ void main() {
     when(() => repository.fetchWholesalePrices())
         .thenAnswer((_) async => const Success([]));
     await cubit.load();
-    await tester.pumpWidget(_harness(cubit));
+    await tester
+        .pumpWidget(_harness(cubit, shareService: _RecordingShareService()));
 
     final empty = tester.widget<FeedbackView>(find.byType(FeedbackView));
     expect(empty.type, FeedbackViewType.empty);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+    // The export action disables like the other admin exports instead of
+    // accepting a tap that silently returns.
+    expect(
+      tester
+          .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.share_outlined))
+          .onPressed,
+      isNull,
+    );
     expect(find.text('Add wholesale price'), findsNWidgets(2),
         reason: 'FAB label plus the empty-state body');
   });

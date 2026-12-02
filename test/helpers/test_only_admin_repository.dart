@@ -107,6 +107,26 @@ class TestOnlyAdminRepository implements AdminRepository {
     return categoriesResult;
   }
 
+  /// Category writes are not exercised by the shared branch tests; they
+  /// fail closed instead of pretending to save.
+  @override
+  Future<Result<String>> adminCreateCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  }) async =>
+      const Failure(AppError('category writes unavailable in this fake'));
+
+  @override
+  Future<Result<void>> adminUpdateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  }) async =>
+      const Failure(AppError('category writes unavailable in this fake'));
+
   @override
   Future<Result<void>> updateStock(String variantId, int newStock) async =>
       updateStockResult;

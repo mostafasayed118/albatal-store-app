@@ -16,6 +16,10 @@ import 'package:al_batal_elite/features/auth/domain/repositories/order_snapshot_
 import 'package:al_batal_elite/features/auth/domain/repositories/profile_repository.dart';
 import 'package:al_batal_elite/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:al_batal_elite/features/settings/domain/repositories/settings_repository.dart';
+import 'package:al_batal_elite/features/storefront/data/local_cart_repository.dart';
+import 'package:al_batal_elite/features/storefront/data/storefront_persistence.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_filters.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/cart_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
@@ -35,6 +39,7 @@ import 'package:al_batal_elite/shared/services/whatsapp_share_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/memory_storefront_persistence.dart';
 import '../helpers/recently_viewed_store_stub.dart';
@@ -61,10 +66,79 @@ final class _Catalog extends Fake implements CatalogRepository {
       const Success([]);
 }
 
-final class _Auth implements AuthRepository {
+/// Paginated catalog fake that records the app's batch hydration call.
+final class _BatchCatalog
+    implements CatalogRepository, CatalogPagingRepository {
+  final batchIds = <String>[];
+
+  Product get product => const Product(
+        id: 'fabric-77',
+        name: 'Batch Silk',
+        category: 'Silk',
+        price: Money(10000),
+        imageColor: 0xFF176B57,
+      );
+
   @override
-  Future<Result<void>> completeOAuthCallback(Uri uri) async =>
-      const Success(null);
+  Future<Result<List<Product>>> fetchProducts() async => Success([product]);
+
+  @override
+  Future<Result<List<String>>> fetchCategories() async =>
+      const Success(['Silk']);
+
+  @override
+  Future<Result<Product>> fetchProductById(String id) async =>
+      const Failure(AppError('not found'));
+
+  @override
+  Future<Result<List<Product>>> fetchProductsByIds(Iterable<String> ids) async {
+    batchIds.addAll(ids);
+    return Success([product]);
+  }
+
+  @override
+  Future<Result<CatalogPage>> fetchCatalogPage({
+    CatalogFilters filters = const CatalogFilters(),
+    CatalogCursor? cursor,
+    int limit = 24,
+  }) async =>
+      Success(CatalogPage(products: [product], hasMore: false));
+
+  @override
+  Future<Result<List<String>>> fetchSearchSuggestions(
+    String query, {
+    int limit = 5,
+  }) async =>
+      const Success([]);
+
+  @override
+  Future<Result<List<Product>>> fetchRelated(
+    String category, {
+    String? excludeId,
+    int limit = 8,
+  }) async =>
+      const Success([]);
+
+  @override
+  Product? findProductById(String id) => null;
+
+  @override
+  List<String> get defaultCategories => const ['Silk'];
+
+  @override
+  Future<Result<List<FlashSale>>> getActiveFlashSales() async =>
+      const Success([]);
+}
+
+final class _Auth implements AuthRepository {
+  _Auth({this.oauthFails = false});
+
+  final bool oauthFails;
+
+  @override
+  Future<Result<void>> completeOAuthCallback(Uri uri) async => oauthFails
+      ? const Failure(AppError('oauth callback failed'))
+      : const Success(null);
 
   final controller = StreamController<Authenticated?>.broadcast();
 
@@ -348,6 +422,68 @@ void main() {
 
     expect(find.byType(DetailsPage), findsOneWidget,
         reason: 'the splash destination must not replace the deep link');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await deepLinks.controller.close();
+    await authRepo.controller.close();
+    await getIt.reset();
+  });
+
+  testWidgets('app batch-hydrates a persisted cart line through the catalog',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final persistence = LocalStorefrontPersistence(prefs);
+    final catalog = _BatchCatalog();
+    await persistence.writeCart([
+      CartItem(
+        product: catalog.product,
+        color: 'Emerald',
+        length: '2m',
+        quantity: 1,
+      ),
+    ]);
+    final cartRepository = LocalCartRepository(persistence);
+    final authRepo = _Auth(oauthFails: true);
+    final deepLinks = _DeepLinks();
+    final push = _Push();
+    final storefrontPersistence = MemoryStorefrontPersistence();
+
+    getIt
+      ..registerSingleton<CartRepository>(cartRepository)
+      ..registerSingleton<CatalogRepository>(catalog)
+      ..registerSingleton<WholesalePriceSource>(_Wholesale())
+      ..registerSingleton<AuthRepository>(authRepo)
+      ..registerSingleton<ProfileRepository>(_Profile())
+      ..registerSingleton<AddressRepository>(_Addresses())
+      ..registerSingleton<OrderSnapshotPort>(_Snapshots())
+      ..registerSingleton<WishlistRepository>(storefrontPersistence)
+      ..registerSingleton<OrdersRepository>(storefrontPersistence)
+      ..registerSingleton<RecentSearchesStore>(_Searches())
+      ..registerSingleton<RecentlyViewedStore>(MemoryRecentlyViewedStore())
+      ..registerSingleton<OnboardingRepository>(_Onboarding())
+      ..registerSingleton<SettingsRepository>(_Settings())
+      ..registerSingleton<DeepLinkService>(deepLinks)
+      ..registerSingleton<PushService>(push)
+      ..registerSingleton<WhatsAppShareService>(_WhatsApp())
+      ..registerSingleton<ShareService>(_Share())
+      ..registerSingleton<ConnectivityGate>(ConnectivityGate())
+      ..registerSingleton<AdminRepository>(_AdminFake());
+
+    await tester.pumpWidget(const AlBatalApp());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The app resolver batched the persisted line instead of per-id lookups.
+    expect(catalog.batchIds, contains('fabric-77'));
+
+    // Failure branch of the OAuth callback handler.
+    deepLinks.controller
+        .add(Uri.parse('https://albatal.app/login-callback?code=single-use'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();

@@ -134,6 +134,34 @@ final class SupabaseAdminRepository implements AdminRepository {
       _catalog.getAllCategories();
 
   @override
+  Future<Result<String>> adminCreateCategory({
+    required String name,
+    String? slug,
+    int sortOrder = 0,
+  }) =>
+      _catalog.adminCreateCategory(
+        name: name,
+        slug: slug,
+        sortOrder: sortOrder,
+      );
+
+  @override
+  Future<Result<void>> adminUpdateCategory({
+    required String id,
+    required String name,
+    required String slug,
+    required bool isActive,
+    required int sortOrder,
+  }) =>
+      _catalog.adminUpdateCategory(
+        id: id,
+        name: name,
+        slug: slug,
+        isActive: isActive,
+        sortOrder: sortOrder,
+      );
+
+  @override
   Future<Result<String>> adminUpsertProduct({
     String? id,
     required String name,

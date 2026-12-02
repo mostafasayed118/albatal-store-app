@@ -275,6 +275,19 @@ void main() {
       expect(error.code, kOAuthCallbackFailed);
     });
 
+    test('maps a generic callback exception to the stable failure code',
+        () async {
+      when(() => auth.getSessionFromUrl(callback))
+          .thenThrow(StateError('transport down'));
+      when(() => auth.currentSession).thenReturn(null);
+
+      final result = await repository.completeOAuthCallback(callback);
+
+      final error =
+          result.when(success: (_) => fail('unexpected'), failure: (e) => e);
+      expect(error.code, kOAuthCallbackFailed);
+    });
+
     test('treats an already-exchanged callback as success (SDK won the race)',
         () async {
       // supabase_flutter's URI detector can consume the single-use code

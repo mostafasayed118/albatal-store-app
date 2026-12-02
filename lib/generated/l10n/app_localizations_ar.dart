@@ -199,6 +199,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shippingAddress => 'عنوان الشحن';
 
   @override
+  String get checkoutStepAddress => 'العنوان';
+
+  @override
+  String get checkoutStepSummary => 'الملخص';
+
+  @override
+  String get estimatedDelivery => 'التوصيل المتوقع';
+
+  @override
+  String get estimatedDeliveryWindow => '١-٣ أيام عمل بعد الشحن';
+
+  @override
   String get paymentMethod => 'طريقة الدفع';
 
   @override
@@ -248,6 +260,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get delivered => 'تم التوصيل';
+
+  @override
+  String get orderFilterAll => 'الكل';
+
+  @override
+  String get trackOrder => 'تتبع الطلب';
 
   @override
   String get confirmed => 'تم التأكيد';
@@ -399,6 +417,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sortProducts => 'ترتيب المنتجات';
 
   @override
+  String get sortLabel => 'ترتيب';
+
+  @override
   String get sortFeatured => 'مميز';
 
   @override
@@ -445,6 +466,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get colorOther => 'أخرى';
+
+  @override
+  String get nextPage => 'التالي';
+
+  @override
+  String get curatedQuality => 'جودة مختارة';
+
+  @override
+  String showingResults(int start, int end, int total) {
+    return 'عرض $start-$end من أصل $total نتيجة';
+  }
 
   @override
   String fabricsFound(int count) {
@@ -544,6 +576,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get clearRecent => 'مسح';
+
+  @override
+  String get promoCodeLabel => 'كود الخصم';
 
   @override
   String get couponFieldLabel => 'كود الخصم';
@@ -731,6 +766,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get invoiceSave => 'حفظ الفاتورة';
 
   @override
+  String get customerInvoice => 'فاتورة';
+
+  @override
+  String get customerInvoiceShare => 'مشاركة الفاتورة';
+
+  @override
+  String get customerInvoiceUnavailable =>
+      'هذه الفاتورة غير متاحة على هذا الجهاز.';
+
+  @override
   String get signInWithGoogle => 'جوجل';
 
   @override
@@ -783,6 +828,19 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get expressDeliveryBody => 'يتم التوصيل خلال 24-48 ساعة';
+
+  @override
+  String get authenticComoLoom => 'نسيج كومو الأصلي';
+
+  @override
+  String get gradeAAA => 'درجة AAA';
+
+  @override
+  String get loomAuthenticityTitle => 'ضمان أصالة النسيج';
+
+  @override
+  String get loomAuthenticityBody =>
+      'كل متر يُنسج على نول معتمد ويُفحص قبل الشحن.';
 
   @override
   String get description => 'الوصف';
@@ -1192,6 +1250,111 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminDashboard => 'لوحة التحكم';
+
+  @override
+  String get adminSuite => 'إدارة المتجر';
+
+  @override
+  String get adminNavOverview => 'نظرة عامة';
+
+  @override
+  String get adminNavOperations => 'العمليات';
+
+  @override
+  String get adminNavCatalog => 'الكتالوج';
+
+  @override
+  String get adminNavPromotions => 'العروض';
+
+  @override
+  String get adminNavPeople => 'الأشخاص';
+
+  @override
+  String get adminAll => 'الكل';
+
+  @override
+  String get adminToday => 'اليوم';
+
+  @override
+  String get adminLast7Days => 'آخر 7 أيام';
+
+  @override
+  String get adminLast30Days => 'آخر 30 يوم';
+
+  @override
+  String get adminSearchOrders => 'ابحث برقم الطلب أو العميل';
+
+  @override
+  String get adminPaymentMethod => 'الدفع';
+
+  @override
+  String get adminDateRange => 'التاريخ';
+
+  @override
+  String get adminSearchProducts => 'ابحث في المنتجات';
+
+  @override
+  String get adminSearchInventory => 'ابحث في المخزون';
+
+  @override
+  String get adminPublished => 'منشور';
+
+  @override
+  String get adminDraft => 'مسودة';
+
+  @override
+  String get adminSortDefault => 'الترتيب الافتراضي';
+
+  @override
+  String get adminKpiOrders => 'الطلبات';
+
+  @override
+  String get adminKpiAwaitingPayment => 'في انتظار الدفع';
+
+  @override
+  String get adminKpiRevenue => 'الإيرادات';
+
+  @override
+  String get adminActiveCoupons => 'كوبونات نشطة';
+
+  @override
+  String get adminInactiveCoupons => 'كوبونات متوقفة';
+
+  @override
+  String get exportProductsCsv => 'تصدير المنتجات كـ CSV';
+
+  @override
+  String get exportCategoriesCsv => 'تصدير التصنيفات كـ CSV';
+
+  @override
+  String get exportWholesalePricesCsv => 'تصدير أسعار الجملة كـ CSV';
+
+  @override
+  String get adminAddCategory => 'إضافة تصنيف';
+
+  @override
+  String get adminEditCategory => 'تعديل التصنيف';
+
+  @override
+  String get adminCategoryName => 'الاسم';
+
+  @override
+  String get adminCategorySlug => 'المعرّف';
+
+  @override
+  String get adminCategorySlugHint => 'يُولَّد من الاسم إن تُرك فارغًا';
+
+  @override
+  String get adminCategorySortOrder => 'ترتيب العرض';
+
+  @override
+  String get adminCategorySaved => 'تم حفظ التصنيف';
+
+  @override
+  String get adminCategoryNameRequired => 'الاسم مطلوب';
+
+  @override
+  String get adminFailureCategorySave => 'تعذر حفظ التصنيف. حاول مرة أخرى.';
 
   @override
   String get totalOrders => 'إجمالي الطلبات';
@@ -1622,6 +1785,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appLockUnavailable => 'قفل التطبيق غير متاح على هذا الجهاز';
+
+  @override
+  String get settingsPreferences => 'التفضيلات';
+
+  @override
+  String get settingsSecurityAlerts => 'الأمان والتنبيهات';
+
+  @override
+  String get settingsAccount => 'الحساب';
+
+  @override
+  String get biometricLockLabel => 'القفل الحيوي';
+
+  @override
+  String get notificationsLabel => 'الإشعارات';
+
+  @override
+  String settingsVersion(String version) {
+    return 'الإصدار $version';
+  }
 
   @override
   String get salesDashboard => 'لوحة المبيعات';
@@ -2101,4 +2284,34 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get garmentThobe => 'ثوب';
+
+  @override
+  String get orLabel => 'أو';
+
+  @override
+  String get continueWithGoogle => 'المتابعة عبر Google';
+
+  @override
+  String get accountRecovery => 'استعادة الحساب';
+
+  @override
+  String get backToSignIn => 'العودة إلى تسجيل الدخول';
+
+  @override
+  String get passwordStrength => 'قوة كلمة المرور:';
+
+  @override
+  String get passwordStrong => 'قوية';
+
+  @override
+  String get createAccountSubtitle => 'انضم إلى الوجهة الرائدة للأقمشة الفاخرة';
+
+  @override
+  String get security => 'الأمان';
+
+  @override
+  String get resetPasswordSubtitle => 'تعيين كلمة مرور جديدة آمنة لحسابك';
+
+  @override
+  String get emailAddress => 'البريد الإلكتروني';
 }

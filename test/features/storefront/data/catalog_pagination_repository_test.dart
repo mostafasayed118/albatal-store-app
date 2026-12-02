@@ -590,5 +590,24 @@ void main() {
 
       expect(result, isA<Failure<List<Product>>>());
     });
+
+    test('a later id fetch extends the snapshot without dropping page one',
+        () async {
+      await repo.fetchProducts();
+      const laterId = '99999999-9999-9999-9999-999999999999';
+      when(() => client.from(any())).thenAnswer((_) => _ProductsBuilder([
+            _row(laterId, 'Later', 5000, '2026-01-03T00:00:00Z'),
+          ]));
+
+      final result = await repo.fetchProductsByIds([laterId]);
+      final products = (result as Success<List<Product>>).value;
+
+      expect(products.single.name, 'Later');
+      expect(repo.findProductById(laterId)?.name, 'Later');
+      expect(
+        repo.cacheForTest?.map((p) => p.id),
+        contains('11111111-1111-1111-1111-111111111111'),
+      );
+    });
   });
 }

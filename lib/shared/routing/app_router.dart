@@ -76,6 +76,9 @@ final _routes = <RouteBase>[
   GoRoute(
       path: Routes.orderSuccess, builder: (_, s) => RoutePages.orderSuccess(s)),
   GoRoute(path: Routes.orders, builder: (_, __) => RoutePages.orders()),
+  GoRoute(
+      path: Routes.orderInvoice, builder: (_, s) => RoutePages.orderInvoice(s)),
+  GoRoute(path: Routes.reviews, builder: (_, s) => RoutePages.reviews(s)),
   GoRoute(path: Routes.addresses, builder: (_, __) => RoutePages.addresses()),
   GoRoute(
     path: Routes.settings,
@@ -108,9 +111,9 @@ final _routes = <RouteBase>[
       path: Routes.maintenance,
       builder: (_, state) => RoutePages.maintenance(state)),
   ShellRoute(
-    builder: (_, __, child) => BlocProvider(
+    builder: (_, state, child) => BlocProvider(
       create: (_) => AdminCubit(getIt<AdminRepository>()),
-      child: child,
+      child: RoutePages.adminShell(child, state.uri.path),
     ),
     routes: [
       GoRoute(

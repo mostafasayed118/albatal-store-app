@@ -4,8 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../generated/l10n/app_localizations.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/safe_bottom_bar.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/l10n/money_copy.dart';
-import '../../../../shared/theme/app_theme.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../cubit/cart_cubit.dart';
 import '../cubit/product_details_cubit.dart';
@@ -68,17 +68,9 @@ class AddToCartButton extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor:
-                  state.inStock ? scheme.secondary : scheme.outline,
-              foregroundColor:
-                  state.inStock ? scheme.onSecondary : scheme.onSurfaceVariant,
-              // DESIGN CTA contract: 50px minimum touch height.
-              minimumSize: const Size.fromHeight(50),
-              shape: const RoundedRectangleBorder(
-                  borderRadius: AppTheme.controlRadius),
-            ),
+          StitchPrimaryCta(
+            label: label,
+            showArrow: false,
             onPressed: state.inStock
                 ? () {
                     context.read<CartCubit>().add(p,
@@ -90,24 +82,6 @@ class AddToCartButton extends StatelessWidget {
                     showConfirmation(context, l.addedToCart);
                   }
                 : null,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.shopping_bag_outlined),
-                const SizedBox(width: 8),
-                // Flexible + ellipsis: at large text scales (1.4×) the live
-                // line total yields width to the icon instead of overflowing
-                // the CTA row; unchanged at the default scale.
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

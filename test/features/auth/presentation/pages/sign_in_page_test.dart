@@ -93,7 +93,7 @@ void main() {
 
       expect(find.text('Welcome Back'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(find.text('Google'), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Sign In'), findsOneWidget);
       expect(find.text('Continue as Guest'), findsOneWidget);
     });
@@ -238,7 +238,7 @@ void main() {
 
       await tester.pumpWidget(_app(router));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Google'));
+      await tester.tap(find.text('Continue with Google'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sign-in with this provider is unavailable.'),
@@ -260,6 +260,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Apple'), findsOneWidget);
+        await tester.ensureVisible(find.text('Apple'));
         await tester.tap(find.text('Apple'));
         await tester.pumpAndSettle();
 
@@ -280,7 +281,7 @@ void main() {
 
       await tester.pumpWidget(_app(router));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Google'));
+      await tester.tap(find.text('Continue with Google'));
       await tester.pumpAndSettle();
 
       expect(oauth.calls, [OAuthProvider.google]);
@@ -301,7 +302,7 @@ void main() {
 
       await tester.pumpWidget(_app(router));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Google'));
+      await tester.tap(find.text('Continue with Google'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sign-in was cancelled.'), findsOneWidget);
@@ -318,7 +319,7 @@ void main() {
 
       await tester.pumpWidget(_app(router));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Google'));
+      await tester.tap(find.text('Continue with Google'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sign-in with this provider is unavailable.'),

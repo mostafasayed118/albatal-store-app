@@ -212,10 +212,13 @@ class AdminMappers {
   ///
   /// Same id precondition as [productFromRow].
   static AdminCategory categoryFromRow(Map<String, dynamic> row) {
+    final sortRaw = row['sort_order'];
     return AdminCategory(
       id: optString(row, 'id') ?? '',
       name: optString(row, 'name') ?? '',
       isActive: safeBool(row, 'is_active'),
+      slug: optString(row, 'slug') ?? '',
+      sortOrder: sortRaw is int ? sortRaw : int.tryParse('$sortRaw') ?? 0,
     );
   }
 

@@ -192,7 +192,7 @@ void main() {
         result.when(success: (value) => value, failure: (error) => null);
     expect(categories, hasLength(1));
     expect(categories!.single.name, 'Silk');
-    expect(builder.selects.single, 'id, name, is_active');
+    expect(builder.selects.single, 'id, name, slug, sort_order, is_active');
     expect(chain.calls, ['order:sort_order']);
   });
 

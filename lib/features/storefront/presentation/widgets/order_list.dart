@@ -22,6 +22,8 @@ class OrderList extends StatelessWidget {
     required this.scheme,
     this.onCancel,
     this.cancellingOrderId,
+    this.pillFilter,
+    this.onInvoice,
   });
   final List<Order> orders;
   final String emptyMessage;
@@ -30,9 +32,18 @@ class OrderList extends StatelessWidget {
   final Future<Result<void>> Function(Order order)? onCancel;
   final String? cancellingOrderId;
 
+  /// Status selected in the Stitch filter pill row. Null means All.
+  final OrderStatus? pillFilter;
+
+  /// Customer invoice entry point (design screen 22).
+  final void Function(Order order)? onInvoice;
+
   @override
   Widget build(BuildContext context) {
-    if (orders.isEmpty) {
+    final visible = pillFilter == null
+        ? orders
+        : orders.where((o) => o.status == pillFilter).toList();
+    if (visible.isEmpty) {
       // The finish line for a first-time user: invite them to fill the
       // list instead of confirming it is empty. Outline style matches
       // the empty-state CTA contract (FeedbackView UX-039).
@@ -47,13 +58,14 @@ class OrderList extends StatelessWidget {
     }
     return ListView.builder(
       padding: const EdgeInsetsDirectional.all(16),
-      itemCount: orders.length,
+      itemCount: visible.length,
       itemBuilder: (_, i) => OrderCard(
-        order: orders[i],
+        order: visible[i],
         isCompleted: isCompleted,
         scheme: scheme,
         onCancel: onCancel,
-        isCancelling: cancellingOrderId == orders[i].id,
+        isCancelling: cancellingOrderId == visible[i].id,
+        onInvoice: onInvoice,
       ),
     );
   }

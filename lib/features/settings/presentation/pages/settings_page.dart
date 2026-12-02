@@ -9,6 +9,7 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../domain/account_deletion_port.dart';
+import '../app_version.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
 import '../widgets/settings/analytics_toggle_tile.dart';
@@ -44,91 +45,69 @@ final class SettingsPage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  const NotificationToggleTile(),
-                  const AnalyticsToggleTile(),
-                  const AppLockToggleTile(),
-
-                  Text(context.l10n.appearance,
-                      style: Theme.of(context).textTheme.titleLarge),
+                  _SettingsGroup(title: context.l10n.settingsPreferences),
                   const SizedBox(height: 8),
-                  RadioGroup<ThemeMode>(
-                    groupValue: state.themeMode,
-                    onChanged: (value) => value == null
-                        ? null
-                        : context.read<SettingsCubit>().changeThemeMode(value),
-                    child: Column(
-                      children: ThemeMode.values
-                          .map((mode) => ListTile(
-                                leading: Radio<ThemeMode>(
-                                  value: mode,
-                                  groupRegistry:
-                                      RadioGroup.maybeOf<ThemeMode>(context),
-                                ),
-                                onTap: () {
-                                  hapticTap();
-                                  context
-                                      .read<SettingsCubit>()
-                                      .changeThemeMode(mode);
-                                },
-                                title: Text(switch (mode) {
-                                  ThemeMode.system => context.l10n.themeSystem,
-                                  ThemeMode.light => context.l10n.themeLight,
-                                  ThemeMode.dark => context.l10n.themeDark,
-                                }),
-                              ))
-                          .toList(),
+                  Text(context.l10n.appearance,
+                      style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<ThemeMode>(
+                      key: const ValueKey('settingsThemeSegments'),
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                            value: ThemeMode.system,
+                            label: Text(context.l10n.themeSystem)),
+                        ButtonSegment(
+                            value: ThemeMode.light,
+                            label: Text(context.l10n.themeLight)),
+                        ButtonSegment(
+                            value: ThemeMode.dark,
+                            label: Text(context.l10n.themeDark)),
+                      ],
+                      selected: {state.themeMode},
+                      onSelectionChanged: (value) {
+                        hapticTap();
+                        context
+                            .read<SettingsCubit>()
+                            .changeThemeMode(value.first);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(context.l10n.language,
+                      style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 8),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<Locale>(
+                      key: const ValueKey('settingsLanguageSegments'),
+                      showSelectedIcon: false,
+                      segments: [
+                        ButtonSegment(
+                            value: const Locale('en'),
+                            label: Text(context.l10n.english)),
+                        ButtonSegment(
+                            value: const Locale('ar'),
+                            label: Text(context.l10n.arabic)),
+                      ],
+                      selected: {state.locale},
+                      onSelectionChanged: (value) {
+                        hapticTap();
+                        context.read<SettingsCubit>().changeLocale(value.first);
+                      },
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(context.l10n.language,
-                      style: Theme.of(context).textTheme.titleLarge),
+                  _SettingsGroup(title: context.l10n.settingsSecurityAlerts),
                   const SizedBox(height: 8),
-                  RadioGroup<Locale>(
-                    groupValue: state.locale,
-                    onChanged: (value) => value == null
-                        ? null
-                        : context.read<SettingsCubit>().changeLocale(value),
-                    child: Column(children: [
-                      ListTile(
-                        leading: Radio<Locale>(
-                          value: const Locale('en'),
-                          groupRegistry: RadioGroup.maybeOf<Locale>(context),
-                        ),
-                        onTap: () {
-                          hapticTap();
-                          context
-                              .read<SettingsCubit>()
-                              .changeLocale(const Locale('en'));
-                        },
-                        title: Text(context.l10n.english),
-                      ),
-                      ListTile(
-                        leading: Radio<Locale>(
-                          value: const Locale('ar'),
-                          groupRegistry: RadioGroup.maybeOf<Locale>(context),
-                        ),
-                        onTap: () {
-                          hapticTap();
-                          context
-                              .read<SettingsCubit>()
-                              .changeLocale(const Locale('ar'));
-                        },
-                        title: Text(context.l10n.arabic),
-                      ),
-                    ]),
-                  ),
-                  if (state.status == SettingsStatus.failure) ...[
-                    const SizedBox(height: 16),
-                    // Code-first copy (audit 2026-09-19, sweep part 32).
-                    Text(
-                        failureText(context.l10n,
-                            code: state.errorCode,
-                            message: state.errorMessage,
-                            fallback: context.l10n.errorTitle),
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)),
-                  ],
+                  const NotificationToggleTile(),
+                  const AppLockToggleTile(),
+                  const AnalyticsToggleTile(),
                   const SizedBox(height: 24),
+                  _SettingsGroup(title: context.l10n.settingsAccount),
+                  const SizedBox(height: 8),
                   ListTile(
                     leading: const Icon(Icons.support_agent_outlined),
                     title: Text(context.l10n.customerSupport),
@@ -140,15 +119,47 @@ final class SettingsPage extends StatelessWidget {
                   // user; guests see nothing here. Auth state arrives through
                   // the injected port — no cross-feature presentation imports.
                   if (accountDeletion.isAuthenticated) ...[
-                    const SizedBox(height: 32),
-                    const Divider(),
                     const SizedBox(height: 8),
                     DeleteAccountTile(accountDeletion: accountDeletion),
                   ],
+                  if (state.status == SettingsStatus.failure) ...[
+                    const SizedBox(height: 16),
+                    // Code-first copy (audit 2026-09-19, sweep part 32).
+                    Text(
+                        failureText(context.l10n,
+                            code: state.errorCode,
+                            message: state.errorMessage,
+                            fallback: context.l10n.errorTitle),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error)),
+                  ],
+                  const SizedBox(height: 32),
+                  Center(
+                    child: Text(
+                      context.l10n.settingsVersion(AppVersion.display),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
                 ],
               ),
             ),
           );
         },
+      );
+}
+
+/// Group header for the Stitch Settings frame (Preferences, Security &
+/// Alerts, Account). No new setting is added by this grouping.
+final class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge,
       );
 }

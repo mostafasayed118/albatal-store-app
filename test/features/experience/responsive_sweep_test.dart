@@ -3,7 +3,6 @@ import 'package:al_batal_elite/features/auth/presentation/pages/profile_page.dar
 import 'package:al_batal_elite/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:al_batal_elite/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/order_success_page.dart';
-import 'package:al_batal_elite/shared/components/app_button.dart';
 import 'package:al_batal_elite/shared/components/responsive_scaffold.dart';
 import 'package:al_batal_elite/shared/components/responsive_shell.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +21,7 @@ class _Screen {
 
 final _screens = <_Screen>[
   _Screen('cart', (l, s) => experienceCartApp(locale: l, textScale: s),
-      () => find.byType(AppButton).first),
+      () => find.byType(OutlinedButton).first),
   _Screen(
       'profile',
       (l, s) => experienceAuthApp(const ProfilePage(), locale: l, textScale: s),
@@ -44,7 +43,7 @@ final _screens = <_Screen>[
       'order success',
       (l, s) => experienceApp(const OrderSuccessPage(orderId: 'ORD-1'),
           locale: l, textScale: s),
-      () => find.byType(AppButton).first),
+      () => find.byType(FilledButton).first),
   _Screen('checkout', (l, s) => experienceCheckoutApp(locale: l, textScale: s),
       () => find.byType(FilledButton).first),
   _Screen('orders', (l, s) => experienceOrdersApp(locale: l, textScale: s),

@@ -77,4 +77,27 @@ void main() {
     );
     expect(() => resolver.build(captured), throwsAssertionError);
   });
+
+  testWidgets('local asset error builder renders the texture fallback',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: ProductImageResolver(
+          imageColor: 0xFF176B57,
+          asset: 'assets/images/missing-fabric.png',
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    final image = tester.widget<Image>(find.byType(Image));
+    final context = tester.element(find.byType(ProductImageResolver));
+    final fallback = image.errorBuilder!(
+      context,
+      FlutterError('asset missing'),
+      StackTrace.empty,
+    );
+    expect(fallback, isA<Widget>());
+    expect(find.byIcon(Icons.texture), findsOneWidget);
+  });
 }

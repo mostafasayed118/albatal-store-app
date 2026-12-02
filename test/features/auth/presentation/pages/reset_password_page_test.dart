@@ -55,7 +55,7 @@ Future<void> _enterPasswords(
 }
 
 Future<void> _tapUpdate(WidgetTester tester) async {
-  await tester.tap(find.widgetWithText(FilledButton, 'Update Password'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Reset Password'));
   await tester.pumpAndSettle();
 }
 
@@ -74,7 +74,7 @@ void main() {
       expect(find.text('New Password'), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
       expect(
-          find.widgetWithText(FilledButton, 'Update Password'), findsOneWidget);
+          find.widgetWithText(FilledButton, 'Reset Password'), findsOneWidget);
     });
 
     testWidgets('the visibility toggle reveals both password fields',
@@ -204,7 +204,7 @@ void main() {
       await tester.pumpAndSettle();
       await _enterPasswords(tester);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Update Password'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Reset Password'));
       await tester.pump();
 
       expect(cubit.state.status, AuthStatus.authenticating);

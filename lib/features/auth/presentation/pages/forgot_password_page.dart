@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/utils/email_validator.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
+import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../auth_failure_listener.dart';
@@ -31,7 +32,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l.forgotPassword)),
+      maxWidth: 560,
       body: BlocListener<AuthCubit, AuthState>(
         listener: (context, state) {
           if (state.status == AuthStatus.passwordRecovery) {
@@ -50,15 +51,34 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 32),
-                Text(l.forgotPasswordTitle,
-                    style: Theme.of(context).textTheme.headlineMedium),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => context.go(Routes.signIn),
+                    icon: const Icon(Icons.arrow_back),
+                    label: Text(l.backToSignIn),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Center(child: Icon(Icons.lock_open, size: 48)),
+                const SizedBox(height: 16),
+                Text(l.accountRecovery,
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: Theme.of(context).colorScheme.primary),
+                    textAlign: TextAlign.center),
                 const SizedBox(height: 8),
-                Text(l.forgotPasswordBody),
+                Text(l.forgotPasswordTitle,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                    textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(l.forgotPasswordBody, textAlign: TextAlign.center),
                 const SizedBox(height: 32),
                 TextFormField(
                   controller: _emailCtrl,
-                  decoration: InputDecoration(labelText: l.email),
+                  decoration: InputDecoration(
+                    labelText: l.emailAddress,
+                    prefixIcon: const Icon(Icons.mail_outline),
+                  ),
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.done,
                   onFieldSubmitted: (_) => _submit(),
@@ -68,14 +88,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 const SizedBox(height: 24),
                 BlocBuilder<AuthCubit, AuthState>(
                   builder: (context, state) {
-                    return FilledButton(
-                      onPressed: state.isLoading ? null : _submit,
-                      child: state.isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : Text(l.sendResetLink),
+                    return StitchPrimaryCta(
+                      label: l.sendResetLink,
+                      loading: state.isLoading,
+                      onPressed: _submit,
                     );
                   },
                 ),

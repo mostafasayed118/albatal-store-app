@@ -84,7 +84,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Order notifications'), findsOneWidget);
+    expect(find.text('Notifications'), findsOneWidget);
     expect(find.text('Confirmations and status updates'), findsOneWidget);
 
     final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));

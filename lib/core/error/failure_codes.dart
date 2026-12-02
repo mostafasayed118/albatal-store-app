@@ -162,3 +162,4 @@ const kAdminWholesalePriceUpsertFailed = 'admin_wholesale_price_upsert_failed';
 
 /// A wholesale price delete failed (078 B2B).
 const kAdminWholesalePriceDeleteFailed = 'admin_wholesale_price_delete_failed';
+const kAdminCategorySaveFailed = 'admin_category_save_failed';

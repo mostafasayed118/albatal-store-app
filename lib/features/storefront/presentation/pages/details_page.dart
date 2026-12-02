@@ -10,6 +10,7 @@ import '../../../../core/entities/profile.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_shell.dart';
+import '../../../../shared/components/stitch/wishlist_heart.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
@@ -19,17 +20,18 @@ import '../../../../shared/services/image_compressor.dart';
 import '../../../../shared/services/product_share_service.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/services/whatsapp_share_service.dart';
-import '../../../../shared/theme/app_theme.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/auth.dart';
 import '../../domain/repositories/catalog_repository.dart';
 import '../../domain/repositories/recently_viewed_store.dart';
 import '../../domain/repositories/reviews_repository.dart';
 import '../../domain/repositories/wholesale_price_source.dart';
 import '../cubit/product_details_cubit.dart';
+import '../cubit/wishlist_cubit.dart';
 import '../widgets/add_to_cart_button.dart';
+import '../widgets/authenticity_note.dart';
 import '../widgets/back_in_stock_toggle.dart';
 import '../widgets/delivery_info.dart';
-import '../widgets/image_gallery.dart';
+import '../widgets/details_hero_gallery.dart';
 import '../widgets/name_and_price.dart';
 import '../widgets/offline_catalog_view.dart';
 import '../widgets/product_details_section.dart';
@@ -251,9 +253,35 @@ class _DetailsPageState extends State<DetailsPage> {
                 builder: (context, constraints) {
                   // Stitch gallery card (spec §4): media clipped to the 16dp
                   // card radius so page-view edges never escape the card.
-                  final gallery = ClipRRect(
-                    borderRadius: AppTheme.cardRadius,
-                    child: ImageGallery(product: p),
+                  // DetailsHeroGallery keeps the shared carousel untouched
+                  // and layers the frame's badge, counter and thumbnails.
+                  final gallery = Stack(
+                    children: [
+                      DetailsHeroGallery(product: p),
+                      PositionedDirectional(
+                        top: 12,
+                        end: 12,
+                        child: BlocBuilder<WishlistCubit, WishlistState>(
+                          builder: (context, wishlist) => Semantics(
+                            button: true,
+                            child: GestureDetector(
+                              onTap: () =>
+                                  context.read<WishlistCubit>().toggle(p.id),
+                              child: Container(
+                                padding: const EdgeInsetsDirectional.all(8),
+                                decoration: BoxDecoration(
+                                  color: scheme.surface.withValues(alpha: .85),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: WishlistHeart(
+                                  isWishlisted: wishlist.ids.contains(p.id),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   );
                   final info = <Widget>[
                     NameAndPrice(product: p),
@@ -296,6 +324,12 @@ class _DetailsPageState extends State<DetailsPage> {
                     ),
                     const SizedBox(height: 20),
                     DeliveryInfo(l: l, scheme: scheme),
+                    // Item 1: the Light frame shows the authenticity note;
+                    // the Dark frame omits it.
+                    if (Theme.of(context).brightness == Brightness.light) ...[
+                      const SizedBox(height: 8),
+                      AuthenticityNote(l: l, scheme: scheme),
+                    ],
                     if (p.description != null) ...[
                       const SizedBox(height: 20),
                       Text(l.description,

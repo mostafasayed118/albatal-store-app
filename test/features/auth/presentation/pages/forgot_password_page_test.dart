@@ -177,5 +177,20 @@ void main() {
       expect(find.text('provider prose'), findsNothing);
       expect(find.text('SIGN_IN_SCREEN'), findsNothing);
     });
+
+    testWidgets('the back button returns to sign in', (tester) async {
+      final cubit = _cubit(AuthPageFakeAuthRepository());
+      addTearDown(cubit.close);
+      await cubit.checkSession();
+      final router = _router(cubit);
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(_app(router));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(find.text('SIGN_IN_SCREEN'), findsOneWidget);
+    });
   });
 }

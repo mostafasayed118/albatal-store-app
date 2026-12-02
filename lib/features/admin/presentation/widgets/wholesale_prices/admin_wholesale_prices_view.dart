@@ -9,7 +9,9 @@ import '../../../../../shared/components/app_card.dart';
 import '../../../../../shared/components/feedback_view.dart';
 import '../../../../../shared/components/responsive_scaffold.dart';
 import '../../../../../shared/extensions/build_context_x.dart';
+import '../../../../../shared/services/share_service.dart';
 import '../../../domain/entities/admin_wholesale_price_entry.dart';
+import '../../../domain/wholesale_prices_csv_exporter.dart';
 import '../../cubit/admin_wholesale_prices_cubit.dart';
 import '../admin_error_feedback.dart';
 import '../coupons/admin_coupons_view.dart' show safeMinorToEgpLabel;
@@ -17,13 +19,44 @@ import '../coupons/admin_coupons_view.dart' show safeMinorToEgpLabel;
 /// Admin wholesale price-list screen (078 B2B): every negotiated price
 /// with add/edit (sheet) and delete (confirm dialog).
 final class AdminWholesalePricesView extends StatelessWidget {
-  const AdminWholesalePricesView({super.key});
+  const AdminWholesalePricesView({super.key, this.shareService});
+
+  /// CSV share sink; the router injects it, view tests may omit it.
+  final ShareService? shareService;
+
+  Future<void> _exportCsv(
+    BuildContext context,
+    List<AdminWholesalePriceEntry> entries,
+  ) async {
+    final service = shareService;
+    if (service == null) return;
+    await service.shareFile(
+      fileName: wholesalePricesCsvFileName(DateTime.now()),
+      content: buildWholesalePricesCsv(entries),
+      mimeType: 'text/csv',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return ResponsiveScaffold(
-      appBar: AppBar(title: Text(l.adminWholesalePrices)),
+      appBar: AppBar(
+        title: Text(l.adminWholesalePrices),
+        actions: [
+          if (shareService != null)
+            BlocBuilder<AdminWholesalePricesCubit, AdminWholesalePricesState>(
+              buildWhen: (a, b) => a.entries.isEmpty != b.entries.isEmpty,
+              builder: (context, state) => IconButton(
+                tooltip: l.exportWholesalePricesCsv,
+                onPressed: state.entries.isEmpty
+                    ? null
+                    : () => _exportCsv(context, state.entries),
+                icon: const Icon(Icons.share_outlined),
+              ),
+            ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showPriceSheet(context),
         icon: const Icon(Icons.add),
