@@ -196,7 +196,7 @@ void main() {
       expect(result, isA<Success<void>>());
     });
 
-    test('replyToReview calls the admin RPC with the raw text', () async {
+    test('replyToReview trims the text before the admin RPC', () async {
       final client = MockSupabaseClient();
       when(() => client.rpc('admin_reply_to_review', params: {
             'p_review_id': 'r1',
@@ -204,12 +204,30 @@ void main() {
           })).thenAnswer((_) => FakeRpcBuilder(null));
 
       final result = await SupabaseAdminReviews(client: client)
-          .replyToReview('r1', 'Thanks!');
+          .replyToReview('r1', '  Thanks!\n\t');
 
       expect(result, isA<Success<void>>());
       verify(() => client.rpc('admin_reply_to_review', params: {
             'p_review_id': 'r1',
             'p_reply': 'Thanks!',
+          })).called(1);
+    });
+
+    test('replyToReview sends an empty string for a whitespace-only reply',
+        () async {
+      final client = MockSupabaseClient();
+      when(() => client.rpc('admin_reply_to_review', params: {
+            'p_review_id': 'r1',
+            'p_reply': '',
+          })).thenAnswer((_) => FakeRpcBuilder(null));
+
+      final result = await SupabaseAdminReviews(client: client)
+          .replyToReview('r1', '\n\t ');
+
+      expect(result, isA<Success<void>>());
+      verify(() => client.rpc('admin_reply_to_review', params: {
+            'p_review_id': 'r1',
+            'p_reply': '',
           })).called(1);
     });
   });
