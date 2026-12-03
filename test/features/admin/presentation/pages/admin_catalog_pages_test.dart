@@ -42,12 +42,15 @@ class _FakeAdminRepository implements AdminRepository {
       const Success(null);
 
   @override
-  Future<Result<List<({String id, String product, String text, int rating})>>>
-      fetchPendingReviews() async => const Success(
-          <({String id, String product, String text, int rating})>[]);
+  Future<Result<List<PendingReviewRow>>> fetchPendingReviews() async =>
+      const Success(<PendingReviewRow>[]);
 
   @override
   Future<Result<void>> setReviewStatus(String id, String status) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> replyToReview(String id, String reply) async =>
       const Success(null);
 
   @override

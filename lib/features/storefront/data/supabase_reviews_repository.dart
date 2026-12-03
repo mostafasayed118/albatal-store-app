@@ -27,8 +27,8 @@ final class SupabaseReviewsRepository implements ReviewsRepository {
     try {
       final rows = await _client
           .from('product_reviews_public')
-          .select(
-              'id, product_id, rating, text, created_at, author_name, photo_url')
+          .select('id, product_id, rating, text, created_at, author_name, '
+              'photo_url, admin_reply, replied_at')
           .eq('product_id', productId)
           .order('created_at', ascending: false)
           .limit(50);
@@ -156,6 +156,8 @@ final class SupabaseReviewsRepository implements ReviewsRepository {
         text: review.text,
         createdAt: review.createdAt,
         photoUrl: signed,
+        adminReply: review.adminReply,
+        repliedAt: review.repliedAt,
       );
     } on Exception catch (e, st) {
       Log.e('review photo URL signing failed', error: e, stackTrace: st);
@@ -170,6 +172,8 @@ final class SupabaseReviewsRepository implements ReviewsRepository {
         rating: review.rating,
         text: review.text,
         createdAt: review.createdAt,
+        adminReply: review.adminReply,
+        repliedAt: review.repliedAt,
       );
 }
 

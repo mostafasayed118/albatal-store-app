@@ -33,6 +33,22 @@ void main() {
       expect(review.createdAt, DateTime.utc(2025, 9, 9));
     });
 
+    test('maps the shop reply and its timestamp', () {
+      final review = reviewFromRow({
+        ..._row(),
+        'admin_reply': 'Thanks!',
+        'replied_at': '2025-09-10T00:00:00.000Z',
+      });
+      expect(review!.adminReply, 'Thanks!');
+      expect(review.repliedAt, DateTime.utc(2025, 9, 10));
+    });
+
+    test('an empty reply is no reply', () {
+      final review = reviewFromRow({..._row(), 'admin_reply': ''});
+      expect(review!.adminReply, isNull);
+      expect(review.repliedAt, isNull);
+    });
+
     test('fails closed on out-of-range ratings', () {
       expect(reviewFromRow({..._row(), 'rating': 0}), isNull);
       expect(reviewFromRow({..._row(), 'rating': 6}), isNull);

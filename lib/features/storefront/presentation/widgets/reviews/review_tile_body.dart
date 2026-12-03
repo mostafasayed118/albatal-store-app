@@ -69,6 +69,32 @@ final class ReviewTileBody extends StatelessWidget {
                   ),
                 ),
               ),
+            if (review.adminReply != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 8),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsetsDirectional.all(8),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.reviewShopReply,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(review.adminReply!),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
       ),

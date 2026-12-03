@@ -514,6 +514,20 @@ void main() {
     ('unknown', en.unknown, ar.unknown, 'Unknown'),
     ('pending', en.pending, ar.pending, 'Pending'),
     ('refunded', en.refunded, ar.refunded, 'Refunded'),
+    (
+      'reviewReplyTitle',
+      en.reviewReplyTitle,
+      ar.reviewReplyTitle,
+      'Reply to review'
+    ),
+    (
+      'reviewReplyHint',
+      en.reviewReplyHint,
+      ar.reviewReplyHint,
+      'Write a reply (leave empty to remove it)'
+    ),
+    ('reviewReplySend', en.reviewReplySend, ar.reviewReplySend, 'Send reply'),
+    ('reviewShopReply', en.reviewShopReply, ar.reviewShopReply, 'Shop reply'),
   ];
 
   test('every admin key resolves to its exact English copy', () {

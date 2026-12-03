@@ -10,6 +10,8 @@ final class ProductReview extends Equatable {
     required this.text,
     required this.createdAt,
     this.photoUrl,
+    this.adminReply,
+    this.repliedAt,
   });
 
   final String id;
@@ -24,7 +26,22 @@ final class ProductReview extends Equatable {
   /// Public URL of the approved customer photo, when present.
   final String? photoUrl;
 
+  /// The shop's public reply, when the admin wrote one (migration 091).
+  final String? adminReply;
+
+  /// When [adminReply] was last written.
+  final DateTime? repliedAt;
+
   @override
-  List<Object?> get props =>
-      [id, productId, authorName, rating, text, createdAt, photoUrl];
+  List<Object?> get props => [
+        id,
+        productId,
+        authorName,
+        rating,
+        text,
+        createdAt,
+        photoUrl,
+        adminReply,
+        repliedAt,
+      ];
 }

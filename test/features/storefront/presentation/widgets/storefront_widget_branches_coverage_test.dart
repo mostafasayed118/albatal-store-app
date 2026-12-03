@@ -217,6 +217,25 @@ void main() {
       expect(find.byType(ClipRRect), findsOneWidget);
       expect(find.text('Lovely drape'), findsOneWidget);
     });
+
+    testWidgets('renders the shop reply under the review', (tester) async {
+      final review = ProductReview(
+        id: 'r1',
+        productId: 'silk-01',
+        authorName: 'Nour',
+        rating: 4,
+        text: 'Lovely drape',
+        createdAt: DateTime.utc(2026, 9, 1),
+        adminReply: 'Thank you, Nour!',
+        repliedAt: DateTime.utc(2026, 9, 2),
+      );
+
+      await tester.pumpWidget(_plain(ReviewTileBody(review: review)));
+      await tester.pump();
+
+      expect(find.text('Shop reply'), findsOneWidget);
+      expect(find.text('Thank you, Nour!'), findsOneWidget);
+    });
   });
 
   group('WishlistTile', () {

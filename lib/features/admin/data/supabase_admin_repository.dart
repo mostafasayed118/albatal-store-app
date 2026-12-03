@@ -288,12 +288,16 @@ final class SupabaseAdminRepository implements AdminRepository {
   // ─── Review moderation (feature-batch §9) ───────────────
 
   @override
-  Future<Result<List<({String id, String product, String text, int rating})>>>
-      fetchPendingReviews() => _reviews.fetchPendingReviews();
+  Future<Result<List<PendingReviewRow>>> fetchPendingReviews() =>
+      _reviews.fetchPendingReviews();
 
   @override
   Future<Result<void>> setReviewStatus(String id, String status) =>
       _reviews.setReviewStatus(id, status);
+
+  @override
+  Future<Result<void>> replyToReview(String id, String reply) =>
+      _reviews.replyToReview(id, reply);
 
   // ─── Wholesale price list (078 B2B) ─────────────────────
 

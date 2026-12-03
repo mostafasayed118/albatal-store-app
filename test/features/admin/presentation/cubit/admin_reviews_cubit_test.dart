@@ -62,7 +62,14 @@ void main() {
     });
     when(() => repository.fetchPendingReviews()).thenAnswer(
       (_) async => const Success(<PendingReview>[
-        (id: 'r1', product: 'Royal Silk', text: 'Lovely', rating: 5),
+        (
+          id: 'r1',
+          product: 'Royal Silk',
+          text: 'Lovely',
+          rating: 5,
+          adminReply: null,
+          repliedAt: null,
+        ),
       ]),
     );
     final cubit = AdminReviewsCubit(repository: repository);
@@ -75,5 +82,106 @@ void main() {
     expect(calls, 2, reason: 'the retry is not treated as a duplicate');
     expect(cubit.state.pending, isEmpty,
         reason: 'the successful retry removes the row');
+  });
+
+  test('reply saves the trimmed text and records the timestamp', () async {
+    when(() => repository.fetchPendingReviews()).thenAnswer(
+      (_) async => const Success(<PendingReview>[
+        (
+          id: 'r1',
+          product: 'Silk',
+          text: 'Nice',
+          rating: 5,
+          adminReply: null,
+          repliedAt: null,
+        ),
+      ]),
+    );
+    when(() => repository.replyToReview('r1', '  Thanks!  '))
+        .thenAnswer((_) async => const Success(null));
+    final cubit = AdminReviewsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    await cubit.reply('r1', '  Thanks!  ');
+
+    expect(cubit.state.pending.single.adminReply, 'Thanks!');
+    expect(cubit.state.pending.single.repliedAt, isNotNull);
+  });
+
+  test('an empty reply clears the saved text and its timestamp', () async {
+    when(() => repository.fetchPendingReviews()).thenAnswer(
+      (_) async => Success(<PendingReview>[
+        (
+          id: 'r1',
+          product: 'Silk',
+          text: 'Nice',
+          rating: 5,
+          adminReply: 'Old reply',
+          repliedAt: DateTime.utc(2026, 12, 3),
+        ),
+      ]),
+    );
+    when(() => repository.replyToReview('r1', '   '))
+        .thenAnswer((_) async => const Success(null));
+    final cubit = AdminReviewsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    await cubit.reply('r1', '   ');
+
+    expect(cubit.state.pending.single.adminReply, isNull);
+    expect(cubit.state.pending.single.repliedAt, isNull);
+  });
+
+  test('a double tap sends one reply write for the same review', () async {
+    final write = Completer<Result<void>>();
+    when(() => repository.replyToReview('r1', 'Hi'))
+        .thenAnswer((_) => write.future);
+    final cubit = AdminReviewsCubit(repository: repository);
+    addTearDown(cubit.close);
+
+    final first = cubit.reply('r1', 'Hi');
+    final second = cubit.reply('r1', 'Hi');
+
+    write.complete(const Success(null));
+    await Future.wait([first, second]);
+
+    verify(() => repository.replyToReview('r1', 'Hi')).called(1);
+  });
+
+  test('a failed reply write surfaces the error and can be retried', () async {
+    var calls = 0;
+    when(() => repository.replyToReview('r1', 'Hi')).thenAnswer((_) async {
+      calls++;
+      return calls == 1
+          ? const Failure(AppError('offline'))
+          : const Success(null);
+    });
+    when(() => repository.fetchPendingReviews()).thenAnswer(
+      (_) async => const Success(<PendingReview>[
+        (
+          id: 'r1',
+          product: 'Silk',
+          text: 'Nice',
+          rating: 5,
+          adminReply: null,
+          repliedAt: null,
+        ),
+      ]),
+    );
+    final cubit = AdminReviewsCubit(repository: repository);
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    await cubit.reply('r1', 'Hi');
+    expect(cubit.state.status, AdminReviewsStatus.error);
+    expect(cubit.state.errorMessage, 'offline');
+
+    await cubit.reply('r1', 'Hi');
+
+    expect(calls, 2, reason: 'the retry is not treated as a duplicate');
+    expect(cubit.state.status, AdminReviewsStatus.ready);
+    expect(cubit.state.pending.single.adminReply, 'Hi');
   });
 }

@@ -6,8 +6,8 @@ import '../../domain/repositories/admin_reviews_port.dart';
 
 enum AdminReviewsStatus { initial, loading, ready, error }
 
-/// One pending-review row: (id, product name, review text, rating).
-typedef PendingReview = ({String id, String product, String text, int rating});
+/// One pending-review row (id, product, text, rating, saved reply).
+typedef PendingReview = PendingReviewRow;
 
 final class AdminReviewsState extends Equatable {
   const AdminReviewsState({
@@ -56,6 +56,10 @@ class AdminReviewsCubit extends Cubit<AdminReviewsState> {
   /// and a late failure could error the queue after the row was removed.
   final Set<String> _pendingModerations = {};
 
+  /// Review ids with a reply write in flight (same re-entry rule as
+  /// moderation: a double tap sends one RPC).
+  final Set<String> _pendingReplies = {};
+
   Future<void> load() async {
     emit(state.copyWith(status: AdminReviewsStatus.loading));
     final result = await _repository.fetchPendingReviews();
@@ -91,6 +95,48 @@ class AdminReviewsCubit extends Cubit<AdminReviewsState> {
       }
     } finally {
       _pendingModerations.remove(id);
+    }
+  }
+
+  /// Saves the shop's reply to [id]. An empty [text] clears it.
+  ///
+  /// The server owns trim/timestamp on the write; the local row is updated
+  /// with the same normalization so the queue reflects the save without a
+  /// refetch.
+  Future<void> reply(String id, String text) async {
+    if (!_pendingReplies.add(id)) return;
+    try {
+      final result = await _repository.replyToReview(id, text);
+      if (isClosed) return;
+      switch (result) {
+        case Success():
+          final trimmed = text.trim();
+          final replyText = trimmed.isEmpty ? null : trimmed;
+          final repliedAt = replyText == null ? null : DateTime.now();
+          emit(state.copyWith(
+            status: AdminReviewsStatus.ready,
+            pending: state.pending
+                .map((r) => r.id == id
+                    ? (
+                        id: r.id,
+                        product: r.product,
+                        text: r.text,
+                        rating: r.rating,
+                        adminReply: replyText,
+                        repliedAt: repliedAt,
+                      )
+                    : r)
+                .toList(),
+          ));
+        case Failure(:final error):
+          emit(state.copyWith(
+            status: AdminReviewsStatus.error,
+            errorMessage: error.message,
+            errorCode: error.code,
+          ));
+      }
+    } finally {
+      _pendingReplies.remove(id);
     }
   }
 }
