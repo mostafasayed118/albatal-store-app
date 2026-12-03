@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/entities/collection.dart';
 import '../../../../core/entities/money.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/utils/safe_parse.dart';
@@ -15,6 +16,7 @@ import '../domain/entities/admin_wholesale_price_entry.dart';
 import '../domain/entities/low_stock_variant.dart';
 import '../domain/repositories/admin_repository.dart';
 import 'admin_catalog_store.dart';
+import 'admin_collections_store.dart';
 import 'admin_coupons_store.dart';
 import 'admin_customers_store.dart';
 import 'admin_orders_store.dart';
@@ -39,6 +41,7 @@ final class SupabaseAdminRepository implements AdminRepository {
         _sales = SupabaseAdminSales(client: client),
         _catalog = SupabaseAdminCatalog(client: client),
         _coupons = SupabaseAdminCoupons(client: client),
+        _collections = SupabaseAdminCollections(client: client),
         _customers = SupabaseAdminCustomers(client: client),
         _reviews = SupabaseAdminReviews(client: client),
         _wholesalePrices = SupabaseAdminWholesalePrices(client: client);
@@ -48,6 +51,7 @@ final class SupabaseAdminRepository implements AdminRepository {
   final SupabaseAdminSales _sales;
   final SupabaseAdminCatalog _catalog;
   final SupabaseAdminCoupons _coupons;
+  final SupabaseAdminCollections _collections;
   final SupabaseAdminCustomers _customers;
   final SupabaseAdminReviews _reviews;
   final SupabaseAdminWholesalePrices _wholesalePrices;
@@ -268,6 +272,45 @@ final class SupabaseAdminRepository implements AdminRepository {
   @override
   Future<Result<void>> setCouponActive(String id, bool active) =>
       _coupons.setCouponActive(id, active);
+
+  // ─── Collections (migration 092) ────────────────────────
+
+  @override
+  Future<Result<List<Collection>>> fetchCollections() =>
+      _collections.fetchCollections();
+
+  @override
+  Future<Result<String>> upsertCollection({
+    String? id,
+    required String name,
+    String? slug,
+    String? description,
+    String? imageUrl,
+    int sortOrder = 0,
+    bool isActive = true,
+  }) =>
+      _collections.upsertCollection(
+        id: id,
+        name: name,
+        slug: slug,
+        description: description,
+        imageUrl: imageUrl,
+        sortOrder: sortOrder,
+        isActive: isActive,
+      );
+
+  @override
+  Future<Result<void>> setCollectionActive(String id, bool active) =>
+      _collections.setCollectionActive(id, active);
+
+  @override
+  Future<Result<void>> setCollectionProducts(
+          String collectionId, List<String> productIds) =>
+      _collections.setCollectionProducts(collectionId, productIds);
+
+  @override
+  Future<Result<List<String>>> fetchCollectionProductIds(String collectionId) =>
+      _collections.fetchCollectionProductIds(collectionId);
 
   // ─── Customers (feature-batch §14) ─────────────────────
 

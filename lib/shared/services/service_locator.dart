@@ -9,6 +9,7 @@ import '../../features/addresses/domain/repositories/address_repository.dart';
 import '../../features/admin/data/admin_instapay_store.dart';
 import '../../features/admin/data/supabase_admin_repository.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
+import '../../features/admin/domain/repositories/admin_collections_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
 import '../../features/admin/domain/repositories/admin_customers_port.dart';
 import '../../features/admin/domain/repositories/admin_instapay_port.dart';
@@ -38,6 +39,7 @@ import '../../features/storefront/data/recent_searches_store.dart';
 import '../../features/storefront/data/recently_viewed_store.dart';
 import '../../features/storefront/data/storefront_persistence.dart';
 import '../../features/storefront/data/supabase_catalog_repository.dart';
+import '../../features/storefront/data/supabase_collections_repository.dart';
 import '../../features/storefront/data/supabase_coupons_repository.dart';
 import '../../features/storefront/data/supabase_orders_repository.dart';
 import '../../features/storefront/data/supabase_reviews_repository.dart';
@@ -48,6 +50,7 @@ import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/cart_repository.dart';
 import '../../features/storefront/domain/repositories/catalog_repository.dart';
 import '../../features/storefront/domain/repositories/checkout_repository.dart';
+import '../../features/storefront/domain/repositories/collections_port.dart';
 import '../../features/storefront/domain/repositories/coupons_repository.dart';
 import '../../features/storefront/domain/repositories/idempotency_store.dart';
 import '../../features/storefront/domain/repositories/orders_repository.dart';
@@ -128,6 +131,8 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<AdminCatalogPort>(() => getIt<AdminRepository>())
     ..registerLazySingleton<AdminWholesalePricesPort>(
         () => getIt<AdminRepository>())
+    ..registerLazySingleton<AdminCollectionsPort>(
+        () => getIt<AdminRepository>())
     // InstaPay proof review (082 + `instapay-review`) is a separate store:
     // the queue joins tables the facade's narrow ports never touch, and the
     // write goes through an edge function instead of PostgREST.
@@ -185,6 +190,13 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<CatalogRepository>(() => SupabaseCatalogRepository(
         client: getIt<SupabaseClient>(),
         preferences: getIt<SharedPreferences>()))
+    // Curated collections (migration 092): one nested read serves the
+    // home rails; the collection page reuses the same port.
+    ..registerLazySingleton<CollectionsPort>(
+        () => SupabaseCollectionsRepository(
+              client: getIt<SupabaseClient>(),
+              storageService: getIt<StorageService>(),
+            ))
     // Composition root (audit P1): the Supabase client is injected —
     // never resolved via the global inside the data/service layer.
     ..registerLazySingleton<StorageService>(

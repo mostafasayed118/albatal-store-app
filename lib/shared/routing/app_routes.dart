@@ -49,6 +49,8 @@ abstract final class Routes {
   static const adminInventory = '/admin/inventory';
   // Promo codes (§8): create and activate the coupons checkout redeems.
   static const adminCoupons = '/admin/coupons';
+  // Curated collections (migration 092).
+  static const adminCollections = '/admin/collections';
   static const adminWholesalePrices = '/admin/wholesale-prices';
   // Feature-batch §9/§14 + §13 surfaces (merged locally with the batch).
   static const adminReviews = '/admin/reviews';
@@ -68,6 +70,7 @@ abstract final class Routes {
   static const adminProductEdit = '/admin/products/:id';
   static const adminImages = '/admin/images/:id';
   static const productDetail = '/product/:id';
+  static const collectionDetail = '/collection/:id';
   static const adminOrderDetail = '/admin/orders/:id';
   static const adminVariantEdit = '/admin/variants/:id';
 
@@ -105,4 +108,8 @@ abstract final class Routes {
   /// Admin image manager for [id].
   static String adminImage(String id) =>
       '/admin/images/${Uri.encodeComponent(id)}';
+
+  /// Storefront collection page for [id].
+  static String collection(String id) =>
+      '/collection/${Uri.encodeComponent(id)}';
 }

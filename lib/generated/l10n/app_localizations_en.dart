@@ -2388,4 +2388,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailAddress => 'Email Address';
+
+  @override
+  String get collections => 'Collections';
+
+  @override
+  String get collectionEmpty => 'No products in this collection yet.';
+
+  @override
+  String get viewCollection => 'View all';
+
+  @override
+  String get adminCollections => 'Collections';
+
+  @override
+  String get adminCollectionsEmpty =>
+      'No collections yet. Create one to group products on the storefront.';
+
+  @override
+  String get adminCollectionNew => 'New collection';
+
+  @override
+  String get adminCollectionEdit => 'Edit collection';
+
+  @override
+  String get adminCollectionName => 'Name';
+
+  @override
+  String get adminCollectionSlug => 'Slug';
+
+  @override
+  String get adminCollectionSlugHint =>
+      'Leave blank to derive it from the name.';
+
+  @override
+  String get adminCollectionDescription => 'Description';
+
+  @override
+  String get adminCollectionImageUrl => 'Cover image URL';
+
+  @override
+  String get adminCollectionSortOrder => 'Sort order';
+
+  @override
+  String get adminCollectionPickProducts => 'Products';
 }

@@ -4417,6 +4417,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email Address'**
   String get emailAddress;
+
+  /// No description provided for @collections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get collections;
+
+  /// No description provided for @collectionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No products in this collection yet.'**
+  String get collectionEmpty;
+
+  /// No description provided for @viewCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewCollection;
+
+  /// No description provided for @adminCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get adminCollections;
+
+  /// No description provided for @adminCollectionsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No collections yet. Create one to group products on the storefront.'**
+  String get adminCollectionsEmpty;
+
+  /// No description provided for @adminCollectionNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get adminCollectionNew;
+
+  /// No description provided for @adminCollectionEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit collection'**
+  String get adminCollectionEdit;
+
+  /// No description provided for @adminCollectionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get adminCollectionName;
+
+  /// No description provided for @adminCollectionSlug.
+  ///
+  /// In en, this message translates to:
+  /// **'Slug'**
+  String get adminCollectionSlug;
+
+  /// No description provided for @adminCollectionSlugHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank to derive it from the name.'**
+  String get adminCollectionSlugHint;
+
+  /// No description provided for @adminCollectionDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get adminCollectionDescription;
+
+  /// No description provided for @adminCollectionImageUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover image URL'**
+  String get adminCollectionImageUrl;
+
+  /// No description provided for @adminCollectionSortOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort order'**
+  String get adminCollectionSortOrder;
+
+  /// No description provided for @adminCollectionPickProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products'**
+  String get adminCollectionPickProducts;
 }
 
 class _AppLocalizationsDelegate

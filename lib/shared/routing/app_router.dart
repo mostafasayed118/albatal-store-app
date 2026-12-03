@@ -72,6 +72,10 @@ final _routes = <RouteBase>[
     path: Routes.productDetail,
     builder: (_, s) => RoutePages.productDetail(s),
   ),
+  GoRoute(
+    path: Routes.collectionDetail,
+    builder: (_, s) => RoutePages.collection(s),
+  ),
   GoRoute(path: Routes.checkout, builder: (_, __) => RoutePages.checkout()),
   GoRoute(
       path: Routes.orderSuccess, builder: (_, s) => RoutePages.orderSuccess(s)),
@@ -133,6 +137,9 @@ final _routes = <RouteBase>[
       GoRoute(
           path: Routes.adminCoupons,
           builder: (_, __) => RoutePages.adminCoupons()),
+      GoRoute(
+          path: Routes.adminCollections,
+          builder: (_, __) => RoutePages.adminCollections()),
       GoRoute(
           path: Routes.adminWholesalePrices,
           builder: (_, __) => RoutePages.adminWholesalePrices()),

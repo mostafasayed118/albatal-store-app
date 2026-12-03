@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:go_router/go_router.dart';
 
@@ -6,6 +7,7 @@ import '../../core/entities/order.dart';
 
 import '../../features/addresses/presentation/pages/addresses_page.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
+import '../../features/admin/domain/repositories/admin_collections_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
 import '../../features/admin/domain/repositories/admin_customers_port.dart';
 import '../../features/admin/domain/repositories/admin_instapay_port.dart';
@@ -15,6 +17,7 @@ import '../../features/admin/domain/repositories/admin_sales_port.dart';
 import '../../features/admin/domain/repositories/admin_wholesale_prices_port.dart';
 import '../../features/admin/presentation/pages/admin_catalog_page.dart';
 import '../../features/admin/presentation/pages/admin_categories_page.dart';
+import '../../features/admin/presentation/pages/admin_collections_page.dart';
 import '../../features/admin/presentation/pages/admin_coupons_page.dart';
 import '../../features/admin/presentation/pages/admin_customers_page.dart';
 import '../../features/admin/presentation/pages/admin_dashboard_page.dart';
@@ -48,16 +51,19 @@ import '../../features/storefront/domain/entities/product_review.dart';
 import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/catalog_repository.dart';
 import '../../features/storefront/domain/repositories/checkout_repository.dart';
+import '../../features/storefront/domain/repositories/collections_port.dart';
 import '../../features/storefront/domain/repositories/coupons_repository.dart';
 import '../../features/storefront/domain/repositories/recently_viewed_store.dart';
 import '../../features/storefront/domain/repositories/reviews_repository.dart';
 import '../../features/storefront/domain/repositories/wholesale_price_source.dart';
 import '../../features/storefront/domain/usecases/place_checkout_order_usecase.dart';
+import '../../features/storefront/presentation/cubit/collection_cubit.dart';
 import '../../features/storefront/presentation/cubit/recently_viewed_cubit.dart';
 import '../../features/storefront/presentation/pages/cart_page.dart';
 import '../../features/storefront/presentation/pages/catalog_page.dart';
 import '../../features/storefront/presentation/pages/categories_page.dart';
 import '../../features/storefront/presentation/pages/checkout_page.dart';
+import '../../features/storefront/presentation/pages/collection_page.dart';
 import '../../features/storefront/presentation/pages/customer_invoice_page.dart';
 import '../../features/storefront/presentation/pages/details_page.dart';
 import '../../features/storefront/presentation/pages/home_page.dart';
@@ -99,7 +105,13 @@ abstract final class RoutePages {
   static Widget appShell(Widget child) =>
       AppShell(gate: getIt<ConnectivityGate>(), child: child);
 
-  static Widget home() => const HomePage();
+  static Widget home() => HomePage(
+        // Migration 092 rails are resolved at the composition root; the
+        // null keeps pre-DI widget tests that mount HomePage unchanged.
+        collectionsRepository: getIt.isRegistered<CollectionsPort>()
+            ? getIt<CollectionsPort>()
+            : null,
+      );
 
   static Widget categories() => const CategoriesPage();
 
@@ -145,6 +157,12 @@ abstract final class RoutePages {
         onViewed: getIt.isRegistered<RecentlyViewedCubit>()
             ? getIt<RecentlyViewedCubit>().record
             : null,
+      );
+
+  static Widget collection(GoRouterState s) => BlocProvider(
+        create: (_) => CollectionCubit(getIt<CollectionsPort>())
+          ..load(s.pathParameters['id']!),
+        child: const CollectionPage(),
       );
 
   static Widget checkout() => CheckoutPage(
@@ -270,6 +288,11 @@ abstract final class RoutePages {
   /// dependencies, like every other admin destination.
   static Widget adminCoupons() =>
       AdminCouponsPage(repository: getIt<AdminCouponsPort>());
+
+  static Widget adminCollections() => AdminCollectionsPage(
+        repository: getIt<AdminCollectionsPort>(),
+        catalogRepository: getIt<AdminCatalogPort>(),
+      );
 
   /// 078 B2B: the same facade instance satisfies both narrow ports
   /// (price-list reads/writes + catalog candidates for the picker).

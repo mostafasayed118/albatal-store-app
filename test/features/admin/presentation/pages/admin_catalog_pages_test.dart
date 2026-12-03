@@ -1,3 +1,4 @@
+import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -65,6 +66,36 @@ class _FakeAdminRepository implements AdminRepository {
   @override
   Future<Result<void>> deleteWholesalePrice(String productId) async =>
       const Success(null);
+
+  @override
+  Future<Result<List<Collection>>> fetchCollections() async =>
+      const Success(<Collection>[]);
+
+  @override
+  Future<Result<String>> upsertCollection({
+    String? id,
+    required String name,
+    String? slug,
+    String? description,
+    String? imageUrl,
+    int sortOrder = 0,
+    bool isActive = true,
+  }) async =>
+      const Failure(AppError('collection writes unavailable in this fake'));
+
+  @override
+  Future<Result<void>> setCollectionActive(String id, bool active) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> setCollectionProducts(
+          String collectionId, List<String> productIds) async =>
+      const Success(null);
+
+  @override
+  Future<Result<List<String>>> fetchCollectionProductIds(
+          String collectionId) async =>
+      const Success(<String>[]);
 
   @override
   Future<
