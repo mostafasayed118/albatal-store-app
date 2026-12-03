@@ -208,6 +208,10 @@ void main() {
     values['reviewModeration'] = l.reviewModeration;
     values['reviewApprove'] = l.reviewApprove;
     values['reviewReject'] = l.reviewReject;
+    values['reviewReplyTitle'] = l.reviewReplyTitle;
+    values['reviewReplyHint'] = l.reviewReplyHint;
+    values['reviewReplySend'] = l.reviewReplySend;
+    values['reviewShopReply'] = l.reviewShopReply;
     values['widthLabel'] = l.widthLabel;
     values['gsmLabel'] = l.gsmLabel;
     values['cutLength'] = l.cutLength;
@@ -891,6 +895,10 @@ void main() {
     values['reviewModeration'] = l.reviewModeration;
     values['reviewApprove'] = l.reviewApprove;
     values['reviewReject'] = l.reviewReject;
+    values['reviewReplyTitle'] = l.reviewReplyTitle;
+    values['reviewReplyHint'] = l.reviewReplyHint;
+    values['reviewReplySend'] = l.reviewReplySend;
+    values['reviewShopReply'] = l.reviewShopReply;
     values['widthLabel'] = l.widthLabel;
     values['gsmLabel'] = l.gsmLabel;
     values['cutLength'] = l.cutLength;

@@ -12,6 +12,11 @@ import 'admin_wholesale_prices_port.dart';
 export 'admin_customers_port.dart'
     show CustomerCursor, defaultCustomersPageSize;
 
+/// Pending-review row shape — canonical home is the narrow
+/// [AdminReviewsPort]; re-exported so the facade and its fakes share one
+/// record type.
+export 'admin_reviews_port.dart' show PendingReviewRow;
+
 /// Admin operations for order-queue and inventory management.
 ///
 /// Domain port for the admin feature. The data layer implements this

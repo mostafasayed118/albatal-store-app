@@ -272,6 +272,10 @@
   "reviewModeration": "Review moderation",
   "reviewApprove": "Approve",
   "reviewReject": "Reject",
+  "reviewReplyTitle": "Reply to review",
+  "reviewReplyHint": "Write a reply (leave empty to remove it)",
+  "reviewReplySend": "Send reply",
+  "reviewShopReply": "Shop reply",
   "widthLabel": "Width",
   "metersValue": "{value} m",
   "@metersValue": {

@@ -557,24 +557,35 @@ void main() {
     final client = MockSupabaseClient();
     final builder = MockSupabaseQueryBuilder();
     when(() => client.from('product_reviews')).thenAnswer((_) => builder);
-    when(() => builder.select('id, product_id, text, rating'))
+    when(() => builder
+            .select('id, product_id, text, rating, admin_reply, replied_at'))
         .thenAnswer((_) => FakeFilterBuilder<PostgrestList>([
               {
                 'id': 'r1',
                 'product_id': 'p1',
                 'text': 'Luxurious drape',
                 'rating': 5,
+                'admin_reply': 'Thanks for the kind words',
+                'replied_at': '2026-12-03T00:00:00Z',
               },
               'not-a-map', // mistyped row: degrade to skip, never throw
               {'id': 42, 'product_id': 'p2'}, // unusable id: skip
               {'id': 'r3', 'product_id': 7}, // unusable product: skip
-              {'id': 'r4', 'product_id': 'p3', 'text': null, 'rating': 'x'},
+              {
+                'id': 'r4',
+                'product_id': 'p3',
+                'text': null,
+                'rating': 'x',
+                'admin_reply': '', // empty reply degrades to null
+                'replied_at': null,
+              },
             ]));
     final repo = SupabaseAdminRepository(client: client);
 
     final result = await repo.fetchPendingReviews();
 
-    verify(() => builder.select('id, product_id, text, rating')).called(1);
+    verify(() => builder.select(
+        'id, product_id, text, rating, admin_reply, replied_at')).called(1);
     final reviews = result.when(success: (v) => v, failure: (_) => null);
     expect(reviews, isNotNull);
     expect(reviews!.length, 2);
@@ -582,9 +593,13 @@ void main() {
     expect(reviews[0].product, 'p1');
     expect(reviews[0].text, 'Luxurious drape');
     expect(reviews[0].rating, 5);
+    expect(reviews[0].adminReply, 'Thanks for the kind words');
+    expect(reviews[0].repliedAt, DateTime.utc(2026, 12, 3));
     expect(reviews[1].id, 'r4'); // text/rating degrade, row still usable
     expect(reviews[1].text, '');
     expect(reviews[1].rating, 0);
+    expect(reviews[1].adminReply, isNull);
+    expect(reviews[1].repliedAt, isNull);
   });
 
   test('fetchPendingReviews filters to pending status and maps failure',
@@ -592,7 +607,8 @@ void main() {
     final client = MockSupabaseClient();
     final builder = MockSupabaseQueryBuilder();
     when(() => client.from('product_reviews')).thenAnswer((_) => builder);
-    when(() => builder.select('id, product_id, text, rating'))
+    when(() => builder
+            .select('id, product_id, text, rating, admin_reply, replied_at'))
         .thenThrow(Exception('network'));
     final repo = SupabaseAdminRepository(client: client);
 
@@ -600,9 +616,26 @@ void main() {
 
     expect(
       result,
-      isA<
-          Failure<
-              List<({String id, String product, String text, int rating})>>>(),
+      isA<Failure<List<PendingReviewRow>>>(),
     );
+  });
+
+  test('replyToReview calls the admin RPC and maps its failure', () async {
+    final client = MockSupabaseClient();
+    when(() => client.rpc('admin_reply_to_review', params: {
+          'p_review_id': 'r1',
+          'p_reply': 'Thanks!',
+        })).thenAnswer((_) => FakeRpcBuilder(null));
+    final repo = SupabaseAdminRepository(client: client);
+
+    final ok = await repo.replyToReview('r1', 'Thanks!');
+    expect(ok, isA<Success<void>>());
+
+    when(() => client.rpc('admin_reply_to_review', params: {
+          'p_review_id': 'r2',
+          'p_reply': '',
+        })).thenThrow(Exception('not_admin'));
+    final failed = await repo.replyToReview('r2', '');
+    expect(failed, isA<Failure<void>>());
   });
 }

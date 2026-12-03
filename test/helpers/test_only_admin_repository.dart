@@ -57,10 +57,8 @@ class TestOnlyAdminRepository implements AdminRepository {
   Result<AdminOrder?> orderDetailsResult = const Success(null);
   Result<void> orderStatusResult = const Success(null);
   Result<void> tierResult = const Success(null);
-  Result<List<({String id, String product, String text, int rating})>>
-      pendingReviewsResult = const Success(
-    <({String id, String product, String text, int rating})>[],
-  );
+  Result<List<PendingReviewRow>> pendingReviewsResult =
+      const Success(<PendingReviewRow>[]);
   Result<void> reviewStatusResult = const Success(null);
 
   Object? setImagesError;
@@ -299,12 +297,16 @@ class TestOnlyAdminRepository implements AdminRepository {
       const Success(null);
 
   @override
-  Future<Result<List<({String id, String product, String text, int rating})>>>
-      fetchPendingReviews() async => pendingReviewsResult;
+  Future<Result<List<PendingReviewRow>>> fetchPendingReviews() async =>
+      pendingReviewsResult;
 
   @override
   Future<Result<void>> setReviewStatus(String id, String status) async =>
       reviewStatusResult;
+
+  @override
+  Future<Result<void>> replyToReview(String id, String reply) async =>
+      const Success(null);
 
   @override
   Future<Result<List<AdminWholesalePriceEntry>>> fetchWholesalePrices() async =>

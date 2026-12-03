@@ -195,6 +195,23 @@ void main() {
 
       expect(result, isA<Success<void>>());
     });
+
+    test('replyToReview calls the admin RPC with the raw text', () async {
+      final client = MockSupabaseClient();
+      when(() => client.rpc('admin_reply_to_review', params: {
+            'p_review_id': 'r1',
+            'p_reply': 'Thanks!',
+          })).thenAnswer((_) => FakeRpcBuilder(null));
+
+      final result = await SupabaseAdminReviews(client: client)
+          .replyToReview('r1', 'Thanks!');
+
+      expect(result, isA<Success<void>>());
+      verify(() => client.rpc('admin_reply_to_review', params: {
+            'p_review_id': 'r1',
+            'p_reply': 'Thanks!',
+          })).called(1);
+    });
   });
 
   group('SupabaseAdminCustomers', () {

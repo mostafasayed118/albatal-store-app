@@ -12,6 +12,7 @@ ProductReview? reviewFromRow(Map<String, dynamic> row) {
   }
   final createdAt = safeDateTime(row, 'created_at');
   if (createdAt == null) return null;
+  final reply = safeString(row, 'admin_reply');
   return ProductReview(
     id: id,
     productId: productId,
@@ -22,6 +23,8 @@ ProductReview? reviewFromRow(Map<String, dynamic> row) {
     photoUrl: safeString(row, 'photo_url').isEmpty
         ? null
         : safeString(row, 'photo_url'),
+    adminReply: reply.isEmpty ? null : reply,
+    repliedAt: safeDateTime(row, 'replied_at'),
   );
 }
 

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -681,6 +680,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reviewReject => 'Reject';
+
+  @override
+  String get reviewReplyTitle => 'Reply to review';
+
+  @override
+  String get reviewReplyHint => 'Write a reply (leave empty to remove it)';
+
+  @override
+  String get reviewReplySend => 'Send reply';
+
+  @override
+  String get reviewShopReply => 'Shop reply';
 
   @override
   String get widthLabel => 'Width';

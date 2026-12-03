@@ -48,10 +48,30 @@ final class AdminReviewsView extends StatelessWidget {
                       return AppCard(
                         child: ListTile(
                           title: Text(r.text),
-                          subtitle: Text('${r.product} · ${'★' * r.rating}'),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${r.product} · ${'★' * r.rating}'),
+                              if (r.adminReply != null)
+                                Padding(
+                                  padding:
+                                      const EdgeInsetsDirectional.only(top: 4),
+                                  child: Text(
+                                    '${l.reviewShopReply}: ${r.adminReply}',
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ),
+                            ],
+                          ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              IconButton(
+                                tooltip: l.reviewReplyTitle,
+                                onPressed: () => _reply(context, r),
+                                icon: const Icon(Icons.reply),
+                              ),
                               IconButton(
                                 tooltip: l.reviewApprove,
                                 onPressed: () => context
@@ -75,6 +95,69 @@ final class AdminReviewsView extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _reply(BuildContext context, PendingReview review) async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => _ReplyDialog(initial: review.adminReply ?? ''),
+    );
+    if (text == null || !context.mounted) return;
+    await context.read<AdminReviewsCubit>().reply(review.id, text);
+  }
+}
+
+/// Reply editor. Owns its controller: disposing it right after
+/// `showDialog` returns trips "used after being disposed" while the
+/// route is still animating out.
+final class _ReplyDialog extends StatefulWidget {
+  const _ReplyDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_ReplyDialog> createState() => _ReplyDialogState();
+}
+
+final class _ReplyDialogState extends State<_ReplyDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.reviewReplyTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 5,
+        maxLength: 1000,
+        decoration: InputDecoration(hintText: l.reviewReplyHint),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(l.reviewReplySend),
+        ),
+      ],
     );
   }
 }

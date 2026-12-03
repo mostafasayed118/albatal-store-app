@@ -6,12 +6,14 @@ import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-typedef _PendingRow = ({String id, String product, String text, int rating});
+typedef _PendingRow = PendingReviewRow;
 
 class _FakeReviewsPort implements AdminReviewsPort {
   Result<List<_PendingRow>> result = const Success(<_PendingRow>[]);
   int fetchCalls = 0;
   final List<(String, String)> statusWrites = [];
+  final List<(String, String)> replyWrites = [];
+  Result<void> replyResult = const Success(null);
 
   @override
   Future<Result<List<_PendingRow>>> fetchPendingReviews() async {
@@ -23,6 +25,12 @@ class _FakeReviewsPort implements AdminReviewsPort {
   Future<Result<void>> setReviewStatus(String id, String status) async {
     statusWrites.add((id, status));
     return const Success(null);
+  }
+
+  @override
+  Future<Result<void>> replyToReview(String id, String reply) async {
+    replyWrites.add((id, reply));
+    return replyResult;
   }
 }
 
@@ -42,8 +50,22 @@ void main() {
   testWidgets('renders the pending queue, then moderates rows out of it',
       (tester) async {
     port.result = const Success(<_PendingRow>[
-      (id: 'r-1', product: 'Royal Silk', text: 'Beautiful fabric', rating: 4),
-      (id: 'r-2', product: 'Linen', text: 'Fast delivery', rating: 5),
+      (
+        id: 'r-1',
+        product: 'Royal Silk',
+        text: 'Beautiful fabric',
+        rating: 4,
+        adminReply: null,
+        repliedAt: null,
+      ),
+      (
+        id: 'r-2',
+        product: 'Linen',
+        text: 'Fast delivery',
+        rating: 5,
+        adminReply: null,
+        repliedAt: null,
+      ),
     ]);
 
     await tester.pumpWidget(harness());
@@ -74,7 +96,14 @@ void main() {
 
   testWidgets('pull-to-refresh reloads the queue', (tester) async {
     port.result = const Success(<_PendingRow>[
-      (id: 'r-1', product: 'Silk', text: 'Nice', rating: 3),
+      (
+        id: 'r-1',
+        product: 'Silk',
+        text: 'Nice',
+        rating: 3,
+        adminReply: null,
+        repliedAt: null,
+      ),
     ]);
 
     await tester.pumpWidget(harness());
@@ -100,7 +129,14 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
 
     port.result = const Success(<_PendingRow>[
-      (id: 'r-1', product: 'Silk', text: 'Recovered', rating: 5),
+      (
+        id: 'r-1',
+        product: 'Silk',
+        text: 'Recovered',
+        rating: 5,
+        adminReply: null,
+        repliedAt: null,
+      ),
     ]);
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
@@ -116,5 +152,61 @@ void main() {
 
     expect(find.text('No reviews yet — be the first.'), findsOneWidget);
     expect(find.byType(RefreshIndicator), findsOneWidget);
+  });
+
+  testWidgets('the reply dialog prefills the saved reply and sends the edit',
+      (tester) async {
+    port.result = Success(<_PendingRow>[
+      (
+        id: 'r-1',
+        product: 'Silk',
+        text: 'Nice',
+        rating: 5,
+        adminReply: 'Thanks!',
+        repliedAt: DateTime.utc(2026, 12, 3),
+      ),
+    ]);
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shop reply: Thanks!'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Reply to review'));
+    await tester.pumpAndSettle();
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'Thanks!');
+
+    await tester.enterText(find.byType(TextField), '  Updated  ');
+    await tester.tap(find.text('Send reply'));
+    await tester.pumpAndSettle();
+
+    expect(port.replyWrites, [('r-1', '  Updated  ')]);
+    expect(find.text('Shop reply: Updated'), findsOneWidget);
+  });
+
+  testWidgets('cancelling the reply dialog writes nothing', (tester) async {
+    port.result = const Success(<_PendingRow>[
+      (
+        id: 'r-1',
+        product: 'Silk',
+        text: 'Nice',
+        rating: 5,
+        adminReply: null,
+        repliedAt: null,
+      ),
+    ]);
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Reply to review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(port.replyWrites, isEmpty);
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

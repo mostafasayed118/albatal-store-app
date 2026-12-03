@@ -95,6 +95,7 @@ Map<String, dynamic> _row({
   String text = 'Lovely fabric',
   String createdAt = '2026-09-01T10:00:00Z',
   String? photoUrl,
+  String? adminReply,
 }) =>
     {
       'id': id,
@@ -104,6 +105,10 @@ Map<String, dynamic> _row({
       'created_at': createdAt,
       'author_name': 'Nour',
       if (photoUrl != null) 'photo_url': photoUrl,
+      if (adminReply != null) ...{
+        'admin_reply': adminReply,
+        'replied_at': '2026-09-02T10:00:00Z',
+      },
     };
 
 void main() {
@@ -134,7 +139,11 @@ void main() {
         () async {
       final chain = _FakeRowsChain([
         _row(id: 'r1', photoUrl: 'https://cdn.example/approved.jpg'),
-        _row(id: 'r2', photoUrl: 'u1/p1/photo.jpg'),
+        _row(
+          id: 'r2',
+          photoUrl: 'u1/p1/photo.jpg',
+          adminReply: 'Thanks for the kind words',
+        ),
         _row(id: 'r3', photoUrl: ''),
         _row(id: 'bad-rating', rating: 9),
         _row(id: 'bad-date', createdAt: 'not-a-date'),
@@ -155,6 +164,9 @@ void main() {
       expect(reviews[0].photoUrl, 'https://cdn.example/approved.jpg');
       // Relative storage paths are exchanged for a signed URL.
       expect(reviews[1].photoUrl, 'https://signed.example/r2.jpg');
+      // The reply survives the signed-photo copy.
+      expect(reviews[1].adminReply, 'Thanks for the kind words');
+      expect(reviews[1].repliedAt, DateTime.utc(2026, 9, 2, 10));
       // Empty photo degrades to no photo, not an empty string.
       expect(reviews[2].photoUrl, isNull);
 
