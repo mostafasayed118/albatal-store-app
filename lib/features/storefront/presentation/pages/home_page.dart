@@ -14,12 +14,14 @@ import '../../../../shared/extensions/iterable_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/grid_delegate.dart';
+import '../../domain/repositories/collections_port.dart';
 import '../catalog_status_guard.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/wishlist_cubit.dart';
 import '../widgets/catalog_empty_state.dart';
 import '../widgets/home/flash_sale_card.dart';
 import '../widgets/home/greeting_title.dart';
+import '../widgets/home/home_collection_rails.dart';
 import '../widgets/home/home_helpers.dart';
 import '../widgets/home/popular_header.dart';
 import '../widgets/home/recent_queries.dart';
@@ -32,11 +34,16 @@ export '../widgets/home/home_helpers.dart' show homeBuildWhen, homeGreeting;
 /// pill search → 180dp gold hero → circular category chips →
 /// flash-sale row with live countdown → 2-col (.68) popular grid.
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.clock});
+  const HomePage({super.key, this.clock, this.collectionsRepository});
 
   /// Injectable time source so greeting tests (and previews) can pin an
   /// hour of day; defaults to the wall clock.
   final DateTime Function()? clock;
+
+  /// Curated collection rails (migration 092). Null keeps the home page
+  /// usable without the port (older harnesses that mount the page
+  /// directly); the router always supplies it.
+  final CollectionsPort? collectionsRepository;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -178,6 +185,16 @@ class _HomePageState extends State<HomePage> {
                     ],
                   ),
                 ),
+                if (widget.collectionsRepository != null)
+                  SliverPadding(
+                    padding:
+                        const EdgeInsetsDirectional.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: HomeCollectionRails(
+                        repository: widget.collectionsRepository!,
+                      ),
+                    ),
+                  ),
                 if (flashProduct != null) ...[
                   SliverPadding(
                     padding:

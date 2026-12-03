@@ -822,5 +822,19 @@
   "createAccountSubtitle": "انضم إلى الوجهة الرائدة للأقمشة الفاخرة",
   "security": "الأمان",
   "resetPasswordSubtitle": "تعيين كلمة مرور جديدة آمنة لحسابك",
-  "emailAddress": "البريد الإلكتروني"
+  "emailAddress": "البريد الإلكتروني",
+  "collections": "المجموعات",
+  "collectionEmpty": "لا توجد منتجات في هذه المجموعة بعد.",
+  "viewCollection": "عرض الكل",
+  "adminCollections": "المجموعات",
+  "adminCollectionsEmpty": "لا توجد مجموعات بعد. أنشئ مجموعة لتجميع المنتجات في المتجر.",
+  "adminCollectionNew": "مجموعة جديدة",
+  "adminCollectionEdit": "تعديل المجموعة",
+  "adminCollectionName": "الاسم",
+  "adminCollectionSlug": "المعرّف",
+  "adminCollectionSlugHint": "اتركه فارغًا ليُشتق من الاسم.",
+  "adminCollectionDescription": "الوصف",
+  "adminCollectionImageUrl": "رابط صورة الغلاف",
+  "adminCollectionSortOrder": "ترتيب العرض",
+  "adminCollectionPickProducts": "المنتجات"
 }

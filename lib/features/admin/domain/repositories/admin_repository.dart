@@ -1,4 +1,5 @@
 import 'admin_catalog_port.dart';
+import 'admin_collections_port.dart';
 import 'admin_coupons_port.dart';
 import 'admin_customers_port.dart';
 import 'admin_orders_port.dart';
@@ -41,7 +42,8 @@ abstract interface class AdminRepository
         AdminReviewsPort,
         AdminSalesPort,
         AdminCatalogPort,
-        AdminWholesalePricesPort {
+        AdminWholesalePricesPort,
+        AdminCollectionsPort {
   /// Check if the current user is an admin.
   Future<bool> isCurrentUserAdmin();
 }

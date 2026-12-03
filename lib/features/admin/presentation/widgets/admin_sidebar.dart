@@ -61,6 +61,11 @@ final class AdminSidebar extends StatelessWidget {
           (Icons.menu_book_outlined, l.catalog, Routes.adminCatalog),
           (Icons.checkroom, l.products, Routes.adminProducts),
           (Icons.category_outlined, l.categories, Routes.adminCategories),
+          (
+            Icons.collections_bookmark_outlined,
+            l.adminCollections,
+            Routes.adminCollections
+          ),
         ]
       ),
       (

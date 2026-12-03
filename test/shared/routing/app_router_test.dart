@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/order.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
@@ -16,6 +17,8 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_variant.dart
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_collections_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_coupons_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_customers_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
@@ -192,6 +195,7 @@ void main() {
       '/admin/customers',
       '/admin/sales',
       '/admin/coupons',
+      '/admin/collections',
       // InstaPay proof review queue (082): added with the route itself so
       // the walk above keeps covering every registered admin destination.
       '/admin/instapay',
@@ -392,6 +396,12 @@ Future<_RouterHarness> _pumpRouter(
     if (getIt.isRegistered<AdminCouponsPort>()) {
       getIt.unregister<AdminCouponsPort>();
     }
+    if (getIt.isRegistered<AdminCollectionsPort>()) {
+      getIt.unregister<AdminCollectionsPort>();
+    }
+    if (getIt.isRegistered<AdminCatalogPort>()) {
+      getIt.unregister<AdminCatalogPort>();
+    }
     if (getIt.isRegistered<AdminSalesPort>()) {
       getIt.unregister<AdminSalesPort>();
     }
@@ -427,6 +437,14 @@ Future<_RouterHarness> _pumpRouter(
     getIt.unregister<AdminCouponsPort>();
   }
   getIt.registerSingleton<AdminCouponsPort>(adminRepo);
+  if (getIt.isRegistered<AdminCollectionsPort>()) {
+    getIt.unregister<AdminCollectionsPort>();
+  }
+  getIt.registerSingleton<AdminCollectionsPort>(adminRepo);
+  if (getIt.isRegistered<AdminCatalogPort>()) {
+    getIt.unregister<AdminCatalogPort>();
+  }
+  getIt.registerSingleton<AdminCatalogPort>(adminRepo);
   if (getIt.isRegistered<AdminSalesPort>()) {
     getIt.unregister<AdminSalesPort>();
   }
@@ -691,6 +709,36 @@ final class _RouteProbeAdminRepository implements AdminRepository {
   @override
   Future<Result<void>> deleteWholesalePrice(String productId) async =>
       const Success(null);
+
+  @override
+  Future<Result<List<Collection>>> fetchCollections() async =>
+      const Success(<Collection>[]);
+
+  @override
+  Future<Result<String>> upsertCollection({
+    String? id,
+    required String name,
+    String? slug,
+    String? description,
+    String? imageUrl,
+    int sortOrder = 0,
+    bool isActive = true,
+  }) async =>
+      const Failure(AppError('collection writes unavailable in this fake'));
+
+  @override
+  Future<Result<void>> setCollectionActive(String id, bool active) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> setCollectionProducts(
+          String collectionId, List<String> productIds) async =>
+      const Success(null);
+
+  @override
+  Future<Result<List<String>>> fetchCollectionProductIds(
+          String collectionId) async =>
+      const Success(<String>[]);
 
   @override
   Future<

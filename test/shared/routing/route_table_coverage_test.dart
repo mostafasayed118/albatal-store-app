@@ -1,4 +1,5 @@
 import 'package:al_batal_elite/core/entities/address.dart';
+import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/entities/profile.dart';
@@ -11,6 +12,7 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_image_entry.
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_collections_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_wholesale_prices_port.dart';
@@ -29,6 +31,7 @@ import 'package:al_batal_elite/features/storefront/domain/entities/product_revie
 import 'package:al_batal_elite/features/storefront/domain/repositories/auth_session_port.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/checkout_repository.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/collections_port.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/coupons_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/idempotency_store.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/recent_searches_store.dart';
@@ -152,6 +155,22 @@ final class _AdminCatalogPort extends Fake implements AdminCatalogPort {
   @override
   Future<Result<List<AdminProduct>>> getAllProducts() async =>
       const Success([]);
+}
+
+final class _AdminCollectionsPort extends Fake implements AdminCollectionsPort {
+  @override
+  Future<Result<List<Collection>>> fetchCollections() async =>
+      const Success(<Collection>[]);
+}
+
+final class _StorefrontCollections extends Fake implements CollectionsPort {
+  @override
+  Future<Result<List<CollectionDetail>>> fetchActiveCollections() async =>
+      const Success(<CollectionDetail>[]);
+
+  @override
+  Future<Result<CollectionDetail>> fetchCollection(String collectionId) async =>
+      const Failure(AppError('collection unavailable in route probe'));
 }
 
 final class _AdminRepo extends Fake implements AdminRepository {
@@ -305,6 +324,8 @@ void main() {
           RemoteConfigService(fetcher: _RemoteFetcher()))
       ..registerSingleton<AdminWholesalePricesPort>(_WholesalePort())
       ..registerSingleton<AdminCatalogPort>(_AdminCatalogPort())
+      ..registerSingleton<AdminCollectionsPort>(_AdminCollectionsPort())
+      ..registerSingleton<CollectionsPort>(_StorefrontCollections())
       ..registerSingleton<AdminRepository>(_AdminRepo())
       ..registerSingleton<AdminInstapayPort>(_InstapayPort())
       ..registerSingleton<StorageService>(_Storage())
@@ -376,6 +397,7 @@ void main() {
       '/catalog?q=silk': null,
       '/profile': null,
       '/product/p-1': null,
+      '/collection/c-1': null,
       '/checkout': null,
       '/order-success': 'ORD-1',
       '/profile/orders': null,
@@ -396,6 +418,7 @@ void main() {
       },
       '/maintenance': null,
       '/admin/instapay': null,
+      '/admin/collections': null,
       '/admin/wholesale-prices': null,
       '/admin/images/p-1': null,
       '/support': null,

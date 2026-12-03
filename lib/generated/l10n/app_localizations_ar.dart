@@ -2372,4 +2372,47 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get emailAddress => 'البريد الإلكتروني';
+
+  @override
+  String get collections => 'المجموعات';
+
+  @override
+  String get collectionEmpty => 'لا توجد منتجات في هذه المجموعة بعد.';
+
+  @override
+  String get viewCollection => 'عرض الكل';
+
+  @override
+  String get adminCollections => 'المجموعات';
+
+  @override
+  String get adminCollectionsEmpty =>
+      'لا توجد مجموعات بعد. أنشئ مجموعة لتجميع المنتجات في المتجر.';
+
+  @override
+  String get adminCollectionNew => 'مجموعة جديدة';
+
+  @override
+  String get adminCollectionEdit => 'تعديل المجموعة';
+
+  @override
+  String get adminCollectionName => 'الاسم';
+
+  @override
+  String get adminCollectionSlug => 'المعرّف';
+
+  @override
+  String get adminCollectionSlugHint => 'اتركه فارغًا ليُشتق من الاسم.';
+
+  @override
+  String get adminCollectionDescription => 'الوصف';
+
+  @override
+  String get adminCollectionImageUrl => 'رابط صورة الغلاف';
+
+  @override
+  String get adminCollectionSortOrder => 'ترتيب العرض';
+
+  @override
+  String get adminCollectionPickProducts => 'المنتجات';
 }

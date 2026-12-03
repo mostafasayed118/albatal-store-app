@@ -528,6 +528,72 @@ void main() {
     ),
     ('reviewReplySend', en.reviewReplySend, ar.reviewReplySend, 'Send reply'),
     ('reviewShopReply', en.reviewShopReply, ar.reviewShopReply, 'Shop reply'),
+    (
+      'adminCollections',
+      en.adminCollections,
+      ar.adminCollections,
+      'Collections'
+    ),
+    (
+      'adminCollectionsEmpty',
+      en.adminCollectionsEmpty,
+      ar.adminCollectionsEmpty,
+      'No collections yet. Create one to group products on the storefront.'
+    ),
+    (
+      'adminCollectionNew',
+      en.adminCollectionNew,
+      ar.adminCollectionNew,
+      'New collection'
+    ),
+    (
+      'adminCollectionEdit',
+      en.adminCollectionEdit,
+      ar.adminCollectionEdit,
+      'Edit collection'
+    ),
+    (
+      'adminCollectionName',
+      en.adminCollectionName,
+      ar.adminCollectionName,
+      'Name'
+    ),
+    (
+      'adminCollectionSlug',
+      en.adminCollectionSlug,
+      ar.adminCollectionSlug,
+      'Slug'
+    ),
+    (
+      'adminCollectionSlugHint',
+      en.adminCollectionSlugHint,
+      ar.adminCollectionSlugHint,
+      'Leave blank to derive it from the name.'
+    ),
+    (
+      'adminCollectionDescription',
+      en.adminCollectionDescription,
+      ar.adminCollectionDescription,
+      'Description'
+    ),
+    (
+      'adminCollectionImageUrl',
+      en.adminCollectionImageUrl,
+      ar.adminCollectionImageUrl,
+      'Cover image URL'
+    ),
+    (
+      'adminCollectionSortOrder',
+      en.adminCollectionSortOrder,
+      ar.adminCollectionSortOrder,
+      'Sort order'
+    ),
+    (
+      'adminCollectionPickProducts',
+      en.adminCollectionPickProducts,
+      ar.adminCollectionPickProducts,
+      'Products'
+    ),
   ];
 
   test('every admin key resolves to its exact English copy', () {

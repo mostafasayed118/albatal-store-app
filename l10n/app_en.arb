@@ -1005,5 +1005,19 @@
   "createAccountSubtitle": "Join the premier destination for high-end textiles",
   "security": "Security",
   "resetPasswordSubtitle": "Set a secure new password for your account",
-  "emailAddress": "Email Address"
+  "emailAddress": "Email Address",
+  "collections": "Collections",
+  "collectionEmpty": "No products in this collection yet.",
+  "viewCollection": "View all",
+  "adminCollections": "Collections",
+  "adminCollectionsEmpty": "No collections yet. Create one to group products on the storefront.",
+  "adminCollectionNew": "New collection",
+  "adminCollectionEdit": "Edit collection",
+  "adminCollectionName": "Name",
+  "adminCollectionSlug": "Slug",
+  "adminCollectionSlugHint": "Leave blank to derive it from the name.",
+  "adminCollectionDescription": "Description",
+  "adminCollectionImageUrl": "Cover image URL",
+  "adminCollectionSortOrder": "Sort order",
+  "adminCollectionPickProducts": "Products"
 }
