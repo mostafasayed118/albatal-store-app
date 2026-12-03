@@ -29,6 +29,14 @@ class CollectionPage extends StatelessWidget {
             (CollectionStatus.loading, _) ||
             (CollectionStatus.initial, _) =>
               const FeedbackView(type: FeedbackViewType.loading),
+            (CollectionStatus.notFound, _) => FeedbackView(
+                type: FeedbackViewType.empty,
+                icon: Icons.search_off,
+                title: l.noResultsFound,
+                body: l.emptyBody,
+                actionLabel: l.returnHome,
+                onAction: () => context.go(Routes.home),
+              ),
             (CollectionStatus.error, _) => FeedbackView(
                 type: FeedbackViewType.error,
                 body: l.failureLoad,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
+import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/collections_port.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/collection_cubit.dart';
@@ -93,6 +94,22 @@ void main() {
 
     expect(repo.reads, 2);
     expect(find.byType(StitchProductGridCard), findsOneWidget);
+  });
+
+  testWidgets('a missing collection is terminal, with no retry',
+      (tester) async {
+    final repo = _FakeCollectionsPort([
+      Future.value(const Failure(AppError('missing', code: kFailureNotFound))),
+    ]);
+
+    await tester.pumpWidget(_harness(repo));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('No results found'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing,
+        reason: 'RLS hides the row, so a retry can never succeed');
+    expect(repo.reads, 1);
   });
 
   testWidgets('an empty collection renders its own empty copy', (tester) async {

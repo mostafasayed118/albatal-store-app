@@ -133,8 +133,13 @@ class AdminCollectionsCubit extends Cubit<AdminCollectionsState> {
   }
 
   /// Creates ([id] null) or updates a collection and replaces its ordered
-  /// membership. Returns whether the whole save landed.
-  Future<bool> save({
+  /// membership.
+  ///
+  /// Returns the row id that now exists plus whether the whole save landed.
+  /// A create whose membership write or trailing reload fails still returns
+  /// its id: the open editor adopts it and retries as an update instead of
+  /// re-inserting and dying on the collections.name unique constraint.
+  Future<({bool saved, String? id})> save({
     String? id,
     required String name,
     String? slug,
@@ -144,8 +149,8 @@ class AdminCollectionsCubit extends Cubit<AdminCollectionsState> {
     bool isActive = true,
     required List<String> productIds,
   }) async {
-    if (_saveInFlight) return false;
-    if (name.trim().isEmpty) return false;
+    if (_saveInFlight) return (saved: false, id: null);
+    if (name.trim().isEmpty) return (saved: false, id: null);
     _saveInFlight = true;
     emit(state.copyWith(saving: true, clearSaveError: true));
     try {
@@ -158,30 +163,34 @@ class AdminCollectionsCubit extends Cubit<AdminCollectionsState> {
         sortOrder: sortOrder,
         isActive: isActive,
       );
-      if (isClosed) return false;
+      if (isClosed) return (saved: false, id: null);
       switch (upsert) {
         case Failure(:final error):
           emit(state.copyWith(
             saveError: error.message,
             saveErrorCode: error.code,
           ));
-          return false;
+          return (saved: false, id: null);
         case Success(value: final collectionId):
           final membership = await _repository.setCollectionProducts(
             collectionId,
             productIds,
           );
-          if (isClosed) return false;
+          if (isClosed) return (saved: false, id: collectionId);
           switch (membership) {
             case Failure(:final error):
               emit(state.copyWith(
                 saveError: error.message,
                 saveErrorCode: error.code,
               ));
-              return false;
+              return (saved: false, id: collectionId);
             case Success():
               await load();
-              return !isClosed && state.status == AdminCollectionsStatus.ready;
+              return (
+                saved:
+                    !isClosed && state.status == AdminCollectionsStatus.ready,
+                id: collectionId,
+              );
           }
       }
     } finally {

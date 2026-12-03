@@ -2,10 +2,11 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/entities/collection.dart';
+import '../../../../core/error/failure_codes.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/repositories/collections_port.dart';
 
-enum CollectionStatus { initial, loading, ready, error }
+enum CollectionStatus { initial, loading, ready, notFound, error }
 
 final class CollectionState extends Equatable {
   const CollectionState({
@@ -42,8 +43,14 @@ final class CollectionCubit extends Cubit<CollectionState> {
             status: CollectionStatus.ready,
             detail: value,
           ));
-        case Failure():
-          emit(const CollectionState(status: CollectionStatus.error));
+        case Failure(:final error):
+          // RLS hides inactive/missing rows, so `not_found` is terminal:
+          // a stale shared link must not offer a Retry that can never work.
+          emit(CollectionState(
+            status: error.code == kFailureNotFound
+                ? CollectionStatus.notFound
+                : CollectionStatus.error,
+          ));
       }
     } catch (_) {
       if (isClosed || _collectionId != collectionId) return;
