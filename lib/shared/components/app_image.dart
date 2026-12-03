@@ -65,7 +65,7 @@ class AppImage extends StatelessWidget {
           : 1.0;
       int? defaultFor(double? extent) =>
           extent == null ? null : (extent * dpr).round().clamp(1, 1080);
-      return CachedNetworkImage(
+      final image = CachedNetworkImage(
         imageUrl: path,
         width: width,
         height: height,
@@ -75,6 +75,12 @@ class AppImage extends StatelessWidget {
         placeholder: (_, __) => _fallback(context),
         errorWidget: (_, __, ___) => _fallback(context),
       );
+      // CachedNetworkImage carries no semantics label, so an alt caption
+      // shipped by the CMS would never reach a screen reader. Only wrap
+      // when a label exists — unlabelled images keep their old tree.
+      final label = semanticsLabel;
+      if (label == null || label.isEmpty) return image;
+      return Semantics(image: true, label: label, child: image);
     }
 
     if (path.startsWith('http://')) {

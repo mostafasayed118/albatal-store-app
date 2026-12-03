@@ -53,6 +53,7 @@ class _DetailsHeroGalleryState extends State<DetailsHeroGallery> {
               for (final asset in images)
                 StitchHeroSlide(
                   imageAsset: asset.isEmpty ? null : asset,
+                  imageSemanticsLabel: widget.product.imageAltFor(asset),
                   swatchColor: swatch,
                   eyebrow: widget.product.category,
                   title: '',

@@ -103,4 +103,30 @@ void main() {
     await tester.pumpWidget(_host(error));
     expect(find.byIcon(Icons.texture), findsOneWidget);
   });
+
+  testWidgets('an https image exposes its alt text to the semantics tree',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(_host(const AppImage(
+      source: 'https://cdn.example.com/fabric.jpg',
+      semanticsLabel: 'Close-up of the hem',
+    )));
+
+    final node = tester.getSemantics(find.byType(CachedNetworkImage));
+    handle.dispose();
+    expect(node.label, 'Close-up of the hem');
+  });
+
+  testWidgets('an unlabelled https image adds no semantics label',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+
+    await tester.pumpWidget(
+        _host(const AppImage(source: 'https://cdn.example.com/fabric.jpg')));
+
+    final node = tester.getSemantics(find.byType(CachedNetworkImage));
+    handle.dispose();
+    expect(node.label, isEmpty);
+  });
 }

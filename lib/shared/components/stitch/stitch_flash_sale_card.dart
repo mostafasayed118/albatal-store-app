@@ -64,9 +64,10 @@ class StitchFlashSaleCard extends StatelessWidget {
                       fit: BoxFit.cover,
                       cacheWidth: 180,
                       cacheHeight: 180,
-                      // Product name as the image's accessible name — the
-                      // swatch-backed media has no text of its own.
-                      semanticsLabel: product.name,
+                      // CMS alt text when set; product name otherwise —
+                      // the swatch-backed media has no text of its own.
+                      semanticsLabel: product.imageAltFor(product.imageAsset) ??
+                          product.name,
                       placeholder: Icon(
                         Icons.texture,
                         color: onSwatchColor(Color(product.imageColor)),

@@ -97,6 +97,30 @@ void main() {
       'Could not load images'
     ),
     (
+      'adminImagePrimary',
+      en.adminImagePrimary,
+      ar.adminImagePrimary,
+      'Primary'
+    ),
+    (
+      'adminImageSetPrimary',
+      en.adminImageSetPrimary,
+      ar.adminImageSetPrimary,
+      'Set as primary'
+    ),
+    (
+      'adminImageAltTitle',
+      en.adminImageAltTitle,
+      ar.adminImageAltTitle,
+      'Alt text'
+    ),
+    (
+      'adminImageAltHint',
+      en.adminImageAltHint,
+      ar.adminImageAltHint,
+      'Describe the image for screen readers'
+    ),
+    (
       'adminUploadImage',
       en.adminUploadImage,
       ar.adminUploadImage,

@@ -145,17 +145,15 @@ void main() {
   testWidgets(
       'AdminImageGrid falls back to the stored path when URL lookup throws',
       (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: SizedBox(
-        height: 400,
-        child: AdminImageGrid(
-          paths: const ['assets/images/1.svg'],
-          storage: _BrokenStorage(),
-          onMove: (_, __) {},
-          onDelete: (_) {},
-        ),
+    await tester.pumpWidget(harness(SizedBox(
+      height: 400,
+      child: AdminImageGrid(
+        paths: const ['assets/images/1.svg'],
+        storage: _BrokenStorage(),
+        onMove: (_, __) {},
+        onDelete: (_) {},
       ),
-    ));
+    )));
     await tester.pump();
 
     expect(find.byType(AdminImageGrid), findsOneWidget);

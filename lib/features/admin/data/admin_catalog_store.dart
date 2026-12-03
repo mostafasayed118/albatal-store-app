@@ -5,6 +5,7 @@ import '../../../../core/error/app_error.dart';
 import '../../../../core/error/failure_codes.dart';
 import '../../../../core/error/result.dart';
 import '../domain/entities/admin_catalog.dart';
+import '../domain/entities/admin_image_entry.dart';
 import '../domain/entities/admin_variant.dart';
 import '../domain/repositories/admin_catalog_port.dart';
 import 'admin_mappers.dart';
@@ -225,4 +226,37 @@ final class SupabaseAdminCatalog implements AdminCatalogPort {
             .order('sort_order');
         return AdminMappers.imagePathsFromRows(res);
       }, 'Failed to load images', code: kAdminImagesLoadFailed);
+
+  @override
+  Future<Result<List<AdminImageEntry>>> getProductImageGallery(
+          String productId) =>
+      Result.guard(() async {
+        final res = await _client
+            .from('product_images')
+            .select('storage_path, alt_text')
+            .eq('product_id', productId)
+            .order('sort_order');
+        return AdminMappers.imageGalleryFromRows(res);
+      }, 'Failed to load images', code: kAdminImagesLoadFailed);
+
+  @override
+  Future<Result<void>> setProductImageAlt(
+          String productId, String storagePath, String? alt) =>
+      Result.guard<void>(() async {
+        await _client.rpc('admin_set_image_alt', params: {
+          'p_product_id': productId,
+          'p_storage_path': storagePath,
+          'p_alt': alt,
+        });
+      }, 'Failed to save alt text', code: kAdminImagesSaveFailed);
+
+  @override
+  Future<Result<void>> setProductImagePrimary(
+          String productId, String storagePath) =>
+      Result.guard<void>(() async {
+        await _client.rpc('admin_set_primary_image', params: {
+          'p_product_id': productId,
+          'p_storage_path': storagePath,
+        });
+      }, 'Failed to set the primary image', code: kAdminImagesSaveFailed);
 }

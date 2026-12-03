@@ -19,6 +19,7 @@ final class Product extends Equatable {
     this.oldPrice,
     this.imageAsset,
     this.images = const [],
+    this.imageAlts = const {},
     this.description,
     this.composition,
     this.care,
@@ -55,6 +56,12 @@ final class Product extends Equatable {
   final bool sellByLength;
   final double? minCutMeters;
   final List<String> images;
+
+  /// Alt text keyed by the same render URL strings as [imageAsset] /
+  /// [images] (`product_images.alt_text`, migration 090). Keyed by URL —
+  /// not by index — so a reorder never pairs a caption with the wrong
+  /// photo. Empty when no image carries alt text.
+  final Map<String, String> imageAlts;
   final List<String> sizes;
   final List<String> colors;
 
@@ -112,6 +119,7 @@ final class Product extends Equatable {
         imageColor: imageColor,
         imageAsset: imageAsset,
         images: images,
+        imageAlts: imageAlts,
         description: description,
         composition: composition,
         care: care,
@@ -175,6 +183,14 @@ final class Product extends Equatable {
     return (availableMeters / meters).floor();
   }
 
+  /// Alt text for a rendered image URL, or null when this product has
+  /// none (callers fall back to the product name).
+  String? imageAltFor(String? url) {
+    if (url == null) return null;
+    final alt = imageAlts[url];
+    return (alt == null || alt.isEmpty) ? null : alt;
+  }
+
   bool get inStock => stock.values.any((v) => v > 0);
 
   /// True when at least one flagged remnant variant still has stock.
@@ -191,6 +207,7 @@ final class Product extends Equatable {
         oldPrice,
         imageAsset,
         images,
+        imageAlts,
         description,
         composition,
         care,

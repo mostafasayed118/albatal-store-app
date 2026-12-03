@@ -2,6 +2,7 @@ import '../../../../core/entities/money.dart';
 import '../../../../core/utils/safe_parse.dart';
 import '../../../../shared/services/logger.dart';
 import '../domain/entities/admin_catalog.dart';
+import '../domain/entities/admin_image_entry.dart';
 import '../domain/entities/admin_order.dart';
 import '../domain/entities/admin_variant.dart';
 import '../domain/entities/low_stock_variant.dart';
@@ -147,6 +148,22 @@ class AdminMappers {
       .map((row) => optString(row, 'storage_path'))
       .whereType<String>()
       .where((path) => path.trim().isNotEmpty)
+      .toList();
+
+  /// Maps `product_images` rows (`storage_path`, `alt_text`) in query
+  /// order. A blank alt is decoded as "no caption", never as empty copy.
+  static List<AdminImageEntry> imageGalleryFromRows(List<dynamic> rows) => rows
+      .whereType<Map<String, dynamic>>()
+      .map((row) {
+        final path = optString(row, 'storage_path');
+        if (path == null || path.trim().isEmpty) return null;
+        final alt = optString(row, 'alt_text')?.trim();
+        return AdminImageEntry(
+          path: path,
+          alt: (alt == null || alt.isEmpty) ? null : alt,
+        );
+      })
+      .whereType<AdminImageEntry>()
       .toList();
 
   /// Maps one `products` row (with joined `categories(name)`) into an

@@ -56,4 +56,24 @@ void main() {
     await tester.tap(find.byType(HeroSlideCard));
     expect(taps, 1);
   });
+
+  testWidgets('a slide forwards its image alt text to AppImage',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: SizedBox(
+        height: 180,
+        child: HeroSlideCard(
+          slide: StitchHeroSlide(
+            imageAsset: 'https://cdn.example.com/fabric.jpg',
+            imageSemanticsLabel: 'Close-up of the hem',
+            eyebrow: 'Silk',
+            title: 'Royal Emerald Silk',
+          ),
+        ),
+      ),
+    ));
+
+    final image = tester.widget<AppImage>(find.byType(AppImage));
+    expect(image.semanticsLabel, 'Close-up of the hem');
+  });
 }

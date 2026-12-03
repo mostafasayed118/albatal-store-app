@@ -38,6 +38,7 @@ final class AdminImagesState extends Equatable {
   const AdminImagesState({
     this.status = AdminImagesStatus.initial,
     this.paths = const [],
+    this.alts = const {},
     this.uploading = false,
     this.errorMessage,
     this.errorCode,
@@ -46,6 +47,10 @@ final class AdminImagesState extends Equatable {
 
   final AdminImagesStatus status;
   final List<String> paths;
+
+  /// Alt text keyed by storage path. Keyed rather than indexed so a
+  /// reorder or a delete never shifts a caption onto the wrong image.
+  final Map<String, String> alts;
   final bool uploading;
   final String? errorMessage;
   final String? errorCode;
@@ -54,6 +59,7 @@ final class AdminImagesState extends Equatable {
   AdminImagesState copyWith({
     AdminImagesStatus? status,
     List<String>? paths,
+    Map<String, String>? alts,
     bool? uploading,
     String? errorMessage,
     String? errorCode,
@@ -63,6 +69,7 @@ final class AdminImagesState extends Equatable {
       AdminImagesState(
         status: status ?? this.status,
         paths: paths ?? this.paths,
+        alts: alts ?? this.alts,
         uploading: uploading ?? this.uploading,
         errorMessage: errorMessage,
         errorCode: errorCode,
@@ -71,7 +78,7 @@ final class AdminImagesState extends Equatable {
 
   @override
   List<Object?> get props =>
-      [status, paths, uploading, errorMessage, errorCode, action];
+      [status, paths, alts, uploading, errorMessage, errorCode, action];
 }
 
 /// Owns the image gallery state for one product. The previous page's
@@ -142,13 +149,17 @@ class AdminImagesCubit extends Cubit<AdminImagesState> {
       errorMessage: null,
       errorCode: null,
     ));
-    final result = await _repository.getProductImagePaths(productId);
+    final result = await _repository.getProductImageGallery(productId);
     if (isClosed) return;
     switch (result) {
       case Success(:final value):
         emit(state.copyWith(
           status: AdminImagesStatus.ready,
-          paths: value,
+          paths: value.map((entry) => entry.path).toList(growable: false),
+          alts: {
+            for (final entry in value)
+              if (entry.alt != null) entry.path: entry.alt!,
+          },
         ));
       case Failure(:final error):
         emit(state.copyWith(
@@ -177,6 +188,10 @@ class AdminImagesCubit extends Cubit<AdminImagesState> {
         case AdminUploadSuccess(:final paths):
           emit(state.copyWith(
             paths: paths,
+            alts: {
+              for (final path in paths)
+                if (state.alts[path] != null) path: state.alts[path]!,
+            },
             action: _nextAction(AdminImagesActionKind.uploaded),
           ));
         case AdminUploadError(:final l10nKey, :final error):
@@ -219,6 +234,61 @@ class AdminImagesCubit extends Cubit<AdminImagesState> {
     }));
   }
 
+  /// Saves one caption. The local map mirrors the server's trim/clear
+  /// contract so the tile never shows copy the database dropped.
+  Future<void> setAlt(String path, String? alt) async {
+    if (!state.paths.contains(path)) return;
+    final trimmed = alt?.trim() ?? '';
+    await _serialized(() async {
+      final result =
+          await _repository.setProductImageAlt(productId, path, trimmed);
+      if (isClosed) return;
+      switch (result) {
+        case Success():
+          final next = Map<String, String>.of(state.alts);
+          if (trimmed.isEmpty) {
+            next.remove(path);
+          } else {
+            next[path] = trimmed;
+          }
+          emit(state.copyWith(
+            alts: next,
+            action: _nextAction(AdminImagesActionKind.updated),
+          ));
+        case Failure(:final error):
+          emit(state.copyWith(
+            action: _nextAction(AdminImagesActionKind.failed, error: error),
+          ));
+      }
+    });
+  }
+
+  /// Promotes [path] to slot 0 through the dedicated RPC, then mirrors
+  /// the server order locally (the chosen image first, the rest in their
+  /// existing relative order).
+  void setPrimary(String path) {
+    if (!state.paths.contains(path)) return;
+    unawaited(_serialized(() async {
+      final current = state.paths.indexOf(path);
+      if (current <= 0) return;
+      final result = await _repository.setProductImagePrimary(productId, path);
+      if (isClosed) return;
+      switch (result) {
+        case Success():
+          final next = List<String>.of(state.paths)..removeAt(current);
+          next.insert(0, path);
+          emit(state.copyWith(
+            paths: next,
+            action: _nextAction(AdminImagesActionKind.updated),
+          ));
+        case Failure(:final error):
+          emit(state.copyWith(
+            action: _nextAction(AdminImagesActionKind.failed, error: error),
+          ));
+      }
+    }));
+  }
+
   Future<void> _persist(List<String> paths, AdminImagesActionKind kind) async {
     final result = await _repository.adminSetProductImages(productId, paths);
     if (isClosed) return;
@@ -226,6 +296,12 @@ class AdminImagesCubit extends Cubit<AdminImagesState> {
       case Success():
         emit(state.copyWith(
           paths: List.of(paths),
+          // Drop captions for paths the save removed; keep the rest by
+          // path so a reorder never moves a caption to another image.
+          alts: {
+            for (final path in paths)
+              if (state.alts[path] != null) path: state.alts[path]!,
+          },
           action: _nextAction(kind),
         ));
       case Failure(:final error):

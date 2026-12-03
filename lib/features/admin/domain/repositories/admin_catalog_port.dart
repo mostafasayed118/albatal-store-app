@@ -1,6 +1,7 @@
 import '../../../../core/entities/money.dart';
 import '../../../../core/error/result.dart';
 import '../entities/admin_catalog.dart';
+import '../entities/admin_image_entry.dart';
 import '../entities/admin_variant.dart';
 
 /// Narrow port for admin catalog management (ISP).
@@ -45,6 +46,20 @@ abstract interface class AdminCatalogPort {
 
   /// Get ordered storage paths for a product's images.
   Future<Result<List<String>>> getProductImagePaths(String productId);
+
+  /// Get the ordered gallery (path + alt text) for a product.
+  Future<Result<List<AdminImageEntry>>> getProductImageGallery(
+      String productId);
+
+  /// Set or clear one image's alt text. The server trims and caps at 200
+  /// characters; an empty or null [alt] clears the caption.
+  Future<Result<void>> setProductImageAlt(
+      String productId, String storagePath, String? alt);
+
+  /// Promote one image to primary (sort_order 0) without touching the
+  /// storage objects. The server keeps the rest in their relative order.
+  Future<Result<void>> setProductImagePrimary(
+      String productId, String storagePath);
 
   /// Get every product for the catalog management list — including
   /// inactive rows, which are exactly what an admin needs to see and

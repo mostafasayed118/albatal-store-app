@@ -7,6 +7,7 @@ import '../../../../shared/services/logger.dart';
 import '../domain/entities/admin_catalog.dart';
 import '../domain/entities/admin_coupon.dart';
 import '../domain/entities/admin_customer.dart';
+import '../domain/entities/admin_image_entry.dart';
 import '../domain/entities/admin_order.dart';
 import '../domain/entities/admin_sales.dart';
 import '../domain/entities/admin_variant.dart';
@@ -227,6 +228,21 @@ final class SupabaseAdminRepository implements AdminRepository {
   @override
   Future<Result<List<String>>> getProductImagePaths(String productId) =>
       _catalog.getProductImagePaths(productId);
+
+  @override
+  Future<Result<List<AdminImageEntry>>> getProductImageGallery(
+          String productId) =>
+      _catalog.getProductImageGallery(productId);
+
+  @override
+  Future<Result<void>> setProductImageAlt(
+          String productId, String storagePath, String? alt) =>
+      _catalog.setProductImageAlt(productId, storagePath, alt);
+
+  @override
+  Future<Result<void>> setProductImagePrimary(
+          String productId, String storagePath) =>
+      _catalog.setProductImagePrimary(productId, storagePath);
 
   @override
   Future<Result<void>> setMembershipTier(String profileId, String tier) =>

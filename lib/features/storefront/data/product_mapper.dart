@@ -29,7 +29,7 @@ extension ProductCodec on Product {
             base_price, old_price, rating, review_count,
             categories!inner(name),
             product_variants(product_id, size, color, stock, price_override, is_remnant),
-            product_images(storage_path, sort_order)
+            product_images(storage_path, sort_order, alt_text)
           ''';
 
   /// Builds a [Product] from a joined `products` row with `product_variants`
@@ -131,6 +131,21 @@ extension ProductCodec on Product {
             ))
         .where((u) => u.isNotEmpty)
         .toList();
+    // Alt text keyed by the exact render URL the gallery paints (090).
+    // Blank captions are omitted, never rendered as empty semantics.
+    final imageAlts = <String, String>{};
+    for (final m in imageRows) {
+      final path = m['storage_path'];
+      final alt = optString(m, 'alt_text')?.trim();
+      if (path is! String || path.isEmpty || alt == null || alt.isEmpty) {
+        continue;
+      }
+      final url = storageService.getProductImageUrlForWidth(
+        path,
+        StorageService.detailImageWidth,
+      );
+      if (url.isNotEmpty) imageAlts[url] = alt;
+    }
     // The list/card media source: the primary (lowest `sort_order`)
     // image at the DETAIL budget — the same URL string the gallery
     // resolves for this photo (audit 2026-09-21: minting the primary at
@@ -160,6 +175,7 @@ extension ProductCodec on Product {
       imageColor: _placeholderImageColor,
       imageAsset: primaryImage,
       images: imageUrls,
+      imageAlts: imageAlts,
       description: optString(row, 'description'),
       composition: optString(row, 'composition'),
       care: optString(row, 'care'),
@@ -192,6 +208,7 @@ extension ProductCodec on Product {
         'imageColor': p.imageColor,
         'imageAsset': p.imageAsset,
         'images': p.images,
+        'imageAlts': p.imageAlts,
         'description': p.description,
         'composition': p.composition,
         'care': p.care,
@@ -239,6 +256,10 @@ extension ProductCodec on Product {
             : _placeholderImageColor,
         imageAsset: optString(raw, 'imageAsset'),
         images: optStrList(raw['images']),
+        // Older caches predate alt text — missing key decodes to empty.
+        imageAlts: safeMap(raw['imageAlts']).map(
+          (k, v) => MapEntry(k, v is String ? v : ''),
+        )..removeWhere((_, alt) => alt.isEmpty),
         description: optString(raw, 'description'),
         composition: optString(raw, 'composition'),
         care: optString(raw, 'care'),

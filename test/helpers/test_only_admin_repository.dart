@@ -5,6 +5,7 @@ import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_coupon.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_customer.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/admin_image_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_sales.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_variant.dart';
@@ -40,6 +41,14 @@ class TestOnlyAdminRepository implements AdminRepository {
 
   Result<List<AdminVariant>> variantsResult = const Success(<AdminVariant>[]);
   Result<List<String>> imagePathsResult = const Success(<String>[]);
+  Result<List<AdminImageEntry>>? galleryResultOverride;
+  Map<String, String> imageAlts = const {};
+  Result<void> setAltResult = const Success(null);
+  Result<void> setPrimaryResult = const Success(null);
+  int galleryReads = 0;
+  String? lastAltStoragePath;
+  String? lastAltValue;
+  String? lastPrimaryStoragePath;
   Result<String> upsertProductResult = const Success('product-id');
   Result<String> upsertVariantResult = const Success('variant-id');
   Result<void> setImagesResult = const Success(null);
@@ -205,6 +214,40 @@ class TestOnlyAdminRepository implements AdminRepository {
   Future<Result<List<String>>> getProductImagePaths(String productId) async {
     imagePathReads++;
     return imagePathsResult;
+  }
+
+  @override
+  Future<Result<List<AdminImageEntry>>> getProductImageGallery(
+      String productId) async {
+    galleryReads++;
+    final override = galleryResultOverride;
+    if (override != null) return override;
+    // Keep the path fixture as the single source: a test that only sets
+    // imagePathsResult still gets a gallery, with captions from imageAlts.
+    switch (imagePathsResult) {
+      case Success(:final value):
+        return Success([
+          for (final path in value)
+            AdminImageEntry(path: path, alt: imageAlts[path]),
+        ]);
+      case Failure(:final error):
+        return Failure(error);
+    }
+  }
+
+  @override
+  Future<Result<void>> setProductImageAlt(
+      String productId, String storagePath, String? alt) async {
+    lastAltStoragePath = storagePath;
+    lastAltValue = alt;
+    return setAltResult;
+  }
+
+  @override
+  Future<Result<void>> setProductImagePrimary(
+      String productId, String storagePath) async {
+    lastPrimaryStoragePath = storagePath;
+    return setPrimaryResult;
   }
 
   @override

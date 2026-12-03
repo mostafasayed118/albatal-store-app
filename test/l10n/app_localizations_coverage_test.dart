@@ -518,6 +518,10 @@ void main() {
     values['adminDeleteImageTitle'] = l.adminDeleteImageTitle;
     values['adminDeleteImageBody'] = l.adminDeleteImageBody;
     values['adminImagesLoadFailed'] = l.adminImagesLoadFailed;
+    values['adminImagePrimary'] = l.adminImagePrimary;
+    values['adminImageSetPrimary'] = l.adminImageSetPrimary;
+    values['adminImageAltTitle'] = l.adminImageAltTitle;
+    values['adminImageAltHint'] = l.adminImageAltHint;
     values['adminUploadImage'] = l.adminUploadImage;
     values['adminNoImages'] = l.adminNoImages;
     values['adminNoImagesBody'] = l.adminNoImagesBody;
@@ -1197,6 +1201,10 @@ void main() {
     values['adminDeleteImageTitle'] = l.adminDeleteImageTitle;
     values['adminDeleteImageBody'] = l.adminDeleteImageBody;
     values['adminImagesLoadFailed'] = l.adminImagesLoadFailed;
+    values['adminImagePrimary'] = l.adminImagePrimary;
+    values['adminImageSetPrimary'] = l.adminImageSetPrimary;
+    values['adminImageAltTitle'] = l.adminImageAltTitle;
+    values['adminImageAltHint'] = l.adminImageAltHint;
     values['adminUploadImage'] = l.adminUploadImage;
     values['adminNoImages'] = l.adminNoImages;
     values['adminNoImagesBody'] = l.adminNoImagesBody;

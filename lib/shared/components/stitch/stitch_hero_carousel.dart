@@ -30,6 +30,7 @@ class StitchHeroSlide {
     this.subtitle,
     this.ctaLabel,
     this.onTap,
+    this.imageSemanticsLabel,
   });
 
   /// Local asset or remote URL; `null` renders the mockup's primary
@@ -43,6 +44,10 @@ class StitchHeroSlide {
   /// Pill CTA label. When null, the whole slide is the tap target.
   final String? ctaLabel;
   final VoidCallback? onTap;
+
+  /// Alt text for [imageAsset] (CMS `product_images.alt_text`); null
+  /// keeps the image unlabelled as before.
+  final String? imageSemanticsLabel;
 
   /// Builds the promo slide exactly as the Splash/Onboarding/Home mockup:
   /// "New Arrival" eyebrow, "New Silk Collection" headline, "20% Off", and

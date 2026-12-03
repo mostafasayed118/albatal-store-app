@@ -121,7 +121,8 @@ else
         SCHEDULER_SECRET \
         NOTIFICATIONS_INTERNAL_KEY \
         PUSH_ORDER_STATUS_INTERNAL_KEY \
-        INSTAPAY_MERCHANT_ADDRESS; do
+        INSTAPAY_MERCHANT_ADDRESS \
+        OCR_SPACE_API_KEY; do
         if ! printf '%s\n' "$SECRETS_OUTPUT" | grep -Eq "(^|[[:space:]])${secret}([[:space:]]|$)"; then
             echo "ERROR: missing required Edge Function secret: $secret"
             exit 1

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../shared/components/app_image.dart';
+import '../../../../../shared/extensions/build_context_x.dart';
 import '../../../../../shared/services/logger.dart';
 import '../../../../../shared/services/storage_service.dart';
 import 'admin_image_icon_btn.dart';
@@ -15,11 +16,22 @@ class AdminImageGrid extends StatelessWidget {
     required this.storage,
     required this.onMove,
     required this.onDelete,
+    this.alts = const {},
+    this.onSetPrimary,
+    this.onEditAlt,
   });
   final List<String> paths;
   final StorageService storage;
   final void Function(int from, int to) onMove;
   final void Function(int index) onDelete;
+
+  /// Alt text keyed by storage path — a reorder must not move a caption.
+  final Map<String, String> alts;
+
+  /// Promote the tile at this index to primary. Null hides the action
+  /// (tests and the upload flow that do not own a caption editor).
+  final void Function(int index)? onSetPrimary;
+  final void Function(int index)? onEditAlt;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +57,7 @@ class AdminImageGrid extends StatelessWidget {
           itemCount: paths.length,
           itemBuilder: (ctx, i) {
             final path = paths[i];
+            final alt = alts[path];
             // Ask for the budget the tile decodes at (see the AppImage below):
             // this page was the last surface still pulling the full upload
             // (audit P0-4). Falls back to the stored path when the client is
@@ -94,6 +107,34 @@ class AdminImageGrid extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (i == 0)
+                    // Physical left: the reorder/delete controls sit at
+                    // physical right in both directions, so a directional
+                    // anchor would collide with them in RTL.
+                    Positioned(
+                      top: 4,
+                      left: 4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          child: Text(
+                            context.l10n.adminImagePrimary,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.onPrimary,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     top: 4,
                     right: 4,
@@ -117,6 +158,28 @@ class AdminImageGrid extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (onSetPrimary != null || onEditAlt != null)
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (onSetPrimary != null && i != 0)
+                            AdminImageIconBtn(
+                              icon: Icons.star_border,
+                              tooltip: context.l10n.adminImageSetPrimary,
+                              onTap: () => onSetPrimary!(i),
+                            ),
+                          if (onEditAlt != null)
+                            AdminImageIconBtn(
+                              icon: Icons.text_fields,
+                              tooltip: alt ?? context.l10n.adminImageAltTitle,
+                              onTap: () => onEditAlt!(i),
+                            ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             );

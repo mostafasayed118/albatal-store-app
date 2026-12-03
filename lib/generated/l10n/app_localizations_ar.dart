@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1871,6 +1872,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminImagesLoadFailed => 'تعذّر تحميل الصور';
+
+  @override
+  String get adminImagePrimary => 'الرئيسية';
+
+  @override
+  String get adminImageSetPrimary => 'اجعلها الرئيسية';
+
+  @override
+  String get adminImageAltTitle => 'النص البديل';
+
+  @override
+  String get adminImageAltHint => 'وصف الصورة لقارئات الشاشة';
 
   @override
   String get adminUploadImage => 'رفع صورة';
