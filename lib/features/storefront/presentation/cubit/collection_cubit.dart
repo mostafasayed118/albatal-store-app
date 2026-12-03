@@ -27,10 +27,16 @@ final class CollectionCubit extends Cubit<CollectionState> {
   String? _collectionId;
 
   Future<void> load(String collectionId) async {
+    if (isClosed) return;
     _collectionId = collectionId;
     emit(const CollectionState(status: CollectionStatus.loading));
     try {
-      switch (await _repository.fetchCollection(collectionId)) {
+      final result = await _repository.fetchCollection(collectionId);
+      // The route can be popped while the read is in flight (emitting then
+      // throws), and a late answer for an older id must not replace the
+      // collection that is now on screen.
+      if (isClosed || _collectionId != collectionId) return;
+      switch (result) {
         case Success(:final value):
           emit(CollectionState(
             status: CollectionStatus.ready,
@@ -40,6 +46,7 @@ final class CollectionCubit extends Cubit<CollectionState> {
           emit(const CollectionState(status: CollectionStatus.error));
       }
     } catch (_) {
+      if (isClosed || _collectionId != collectionId) return;
       emit(const CollectionState(status: CollectionStatus.error));
     }
   }
