@@ -62,7 +62,9 @@ final class SupabaseAdminReviews implements AdminReviewsPort {
       Result.guard<void>(() async {
         await _client.rpc('admin_reply_to_review', params: {
           'p_review_id': id,
-          'p_reply': reply,
+          // Postgres btrim() strips spaces only, so tabs/newlines sent raw
+          // would survive and publish an empty "Shop reply" block.
+          'p_reply': reply.trim(),
         });
       }, 'Failed to save the review reply', code: kAdminReviewUpdateFailed);
 }
