@@ -7,6 +7,7 @@ import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/addresses/domain/repositories/address_repository.dart';
 import 'package:al_batal_elite/features/addresses/presentation/cubit/addresses_cubit.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/admin_image_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
@@ -156,6 +157,11 @@ final class _AdminCatalogPort extends Fake implements AdminCatalogPort {
 final class _AdminRepo extends Fake implements AdminRepository {
   @override
   Future<Result<List<String>>> getProductImagePaths(String productId) async =>
+      const Success([]);
+
+  @override
+  Future<Result<List<AdminImageEntry>>> getProductImageGallery(
+          String productId) async =>
       const Success([]);
 }
 

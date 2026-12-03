@@ -10,6 +10,10 @@ void main() {
       ProductCodec.productSelect,
       contains('width_cm, gsm, sell_by_length, min_cut_meters, color_name'),
     );
+    expect(
+      ProductCodec.productSelect,
+      contains('product_images(storage_path, sort_order, alt_text)'),
+    );
   });
 
   test('encode/decode preserves every product field', () {
@@ -22,6 +26,7 @@ void main() {
       imageColor: 0xff123456,
       imageAsset: 'assets/images/silk.svg',
       images: ['https://example.test/1'],
+      imageAlts: {'https://example.test/1': 'Close-up of the hem'},
       description: 'description',
       composition: 'silk',
       care: 'dry clean',
@@ -156,6 +161,33 @@ void main() {
     );
     expect(product.category, 'Cotton');
     expect(product.price.minorUnits, 50000);
+  });
+
+  test('fromRow keys alt text by render URL and skips blank captions', () {
+    final product = ProductCodec.fromRow(
+      {
+        'id': 'p1',
+        'name': 'Cotton',
+        'base_price': 50000,
+        'categories': {'name': 'Cotton'},
+        'product_images': [
+          {
+            'storage_path': 'first.svg',
+            'sort_order': 0,
+            'alt_text': '  Close-up of the hem  ',
+          },
+          {'storage_path': 'second.svg', 'sort_order': 1, 'alt_text': '   '},
+          {'storage_path': 'third.svg', 'sort_order': 2, 'alt_text': null},
+        ],
+      },
+      const [],
+      storageService: _FakeStorageService(),
+    )!;
+
+    expect(product.imageAlts, {'cdn:first.svg': 'Close-up of the hem'});
+    expect(product.imageAltFor('cdn:first.svg'), 'Close-up of the hem');
+    expect(product.imageAltFor('cdn:second.svg'), isNull);
+    expect(product.imageAltFor(null), isNull);
   });
 
   test('fromRow maps products.color_name (AUD-011); absent degrades to null',

@@ -6,6 +6,7 @@ import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_coupon.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/admin_image_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
@@ -32,6 +33,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockAdminRepository extends Mock implements AdminRepository {}
+
+/// One gallery row — the image manager now reads the path and its caption
+/// in the same call.
+AdminImageEntry _image(String path, [String? alt]) =>
+    AdminImageEntry(path: path, alt: alt);
 
 /// Minimal fake that avoids Supabase client init (mirrors
 /// admin_catalog_navigation_test.dart).
@@ -815,8 +821,8 @@ void main() {
 
     testWidgets('empty gallery renders an inviting upload state',
         (tester) async {
-      when(() => repo.getProductImagePaths('pid'))
-          .thenAnswer((_) async => const Success([]));
+      when(() => repo.getProductImageGallery('pid'))
+          .thenAnswer((_) async => const Success(<AdminImageEntry>[]));
 
       await tester.pumpWidget(harness(
         AdminImageManagerPage(
@@ -836,7 +842,7 @@ void main() {
 
     testWidgets('load failure offers a retry that re-reads the gallery',
         (tester) async {
-      when(() => repo.getProductImagePaths('pid'))
+      when(() => repo.getProductImageGallery('pid'))
           .thenAnswer((_) async => const Failure(AppError('offline')));
 
       await tester.pumpWidget(harness(
@@ -851,13 +857,13 @@ void main() {
 
       // The retry must go back to the repository, not merely clear the
       // message: the second read has to land as a rendered tile.
-      when(() => repo.getProductImagePaths('pid'))
-          .thenAnswer((_) async => const Success(['product-images/pid/a.jpg']));
+      when(() => repo.getProductImageGallery('pid')).thenAnswer(
+          (_) async => Success([_image('product-images/pid/a.jpg')]));
       await tester.tap(find.text('Retry'));
       await tester.pump();
       await tester.pump();
 
-      verify(() => repo.getProductImagePaths('pid')).called(2);
+      verify(() => repo.getProductImageGallery('pid')).called(2);
       expect(find.byType(AppImage), findsOneWidget,
           reason: 'the retry re-reads the gallery instead of only clearing it');
       expect(find.text('offline'), findsNothing);
@@ -869,8 +875,8 @@ void main() {
       // for the full upload while decoding the tile at 420. Both halves are
       // pinned — a fix that bounded only the decode would look like a pass.
       final recording = _WidthRecordingStorageService();
-      when(() => repo.getProductImagePaths('pid'))
-          .thenAnswer((_) async => const Success(['product-images/pid/a.jpg']));
+      when(() => repo.getProductImageGallery('pid')).thenAnswer(
+          (_) async => Success([_image('product-images/pid/a.jpg')]));
 
       await tester.pumpWidget(harness(
         AdminImageManagerPage(
@@ -895,8 +901,8 @@ void main() {
 
     testWidgets('deleting an image confirms first, then confirms the outcome',
         (tester) async {
-      when(() => repo.getProductImagePaths('pid'))
-          .thenAnswer((_) async => const Success(['product-images/pid/a.jpg']));
+      when(() => repo.getProductImageGallery('pid')).thenAnswer(
+          (_) async => Success([_image('product-images/pid/a.jpg')]));
       when(() => repo.adminSetProductImages('pid', any()))
           .thenAnswer((_) async => const Success(null));
 
@@ -929,8 +935,11 @@ void main() {
     testWidgets('uploading picks, compresses, stores, and saves the gallery',
         (tester) async {
       // Audit 2026-09-13: the upload is real now — no dummy-bytes stub.
+      when(() => repo.getProductImageGallery('pid'))
+          .thenAnswer((_) async => const Success(<AdminImageEntry>[]));
+      // The upload path re-reads the stored paths before appending.
       when(() => repo.getProductImagePaths('pid'))
-          .thenAnswer((_) async => const Success([]));
+          .thenAnswer((_) async => const Success(<String>[]));
       when(() => repo.adminSetProductImages('pid', any()))
           .thenAnswer((_) async => const Success(null));
       final uploadedFileNames = <String>[];
@@ -966,15 +975,13 @@ void main() {
 
     testWidgets('upload fails closed when existing paths cannot be read',
         (tester) async {
-      var reads = 0;
+      when(() => repo.getProductImageGallery('pid'))
+          .thenAnswer((_) async => const Success(<AdminImageEntry>[]));
       when(() => repo.getProductImagePaths('pid')).thenAnswer((_) async {
-        reads++;
-        return reads == 1
-            ? const Success<List<String>>([])
-            : const Failure<List<String>>(AppError(
-                'gallery unavailable',
-                code: kAdminImagesLoadFailed,
-              ));
+        return const Failure<List<String>>(AppError(
+          'gallery unavailable',
+          code: kAdminImagesLoadFailed,
+        ));
       });
       final uploadedFileNames = <String>[];
       final deletedPaths = <String>[];
@@ -1012,11 +1019,11 @@ void main() {
 
     testWidgets('reorder writes are serialized against the latest path order',
         (tester) async {
-      when(() => repo.getProductImagePaths('pid')).thenAnswer(
-        (_) async => const Success([
-          'product-images/pid/a.jpg',
-          'product-images/pid/b.jpg',
-          'product-images/pid/c.jpg',
+      when(() => repo.getProductImageGallery('pid')).thenAnswer(
+        (_) async => Success([
+          _image('product-images/pid/a.jpg'),
+          _image('product-images/pid/b.jpg'),
+          _image('product-images/pid/c.jpg'),
         ]),
       );
       final calls = <List<String>>[];

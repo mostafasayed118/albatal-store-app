@@ -95,6 +95,31 @@ class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
     _cubit.move(from, to);
   }
 
+  void _setPrimary(int index) {
+    if (index <= 0 || index >= _cubit.state.paths.length) return;
+    hapticTap();
+    _cubit.setPrimary(_cubit.state.paths[index]);
+  }
+
+  /// Caption editor: prefilled, capped at the server's 200 characters,
+  /// and only written when the admin saves the dialog.
+  Future<void> _editAlt(int index) async {
+    if (index < 0 || index >= _cubit.state.paths.length) return;
+    final path = _cubit.state.paths[index];
+    // Let the tapped tile's frame finish rendering before pushing the
+    // dialog (same slow-device guard used by the delete confirmation).
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (_) => _AltTextDialog(
+        initialValue: _cubit.state.alts[path] ?? '',
+      ),
+    );
+    if (saved == null || !mounted) return;
+    await _cubit.setAlt(path, saved);
+  }
+
   /// A single tap on the small overlay icon must not delete an image:
   /// confirm first, then confirm the outcome.
   Future<void> _delete(int index) async {
@@ -208,8 +233,11 @@ class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
                           : AdminImageGrid(
                               paths: state.paths,
                               storage: widget.storage,
+                              alts: state.alts,
                               onMove: _move,
                               onDelete: _delete,
+                              onSetPrimary: _setPrimary,
+                              onEditAlt: _editAlt,
                             ),
                     ),
                   ],
@@ -222,6 +250,57 @@ class _AdminImageManagerPageState extends State<AdminImageManagerPage> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Owns its controller: disposing one right after `showDialog` returns
+/// trips "used after being disposed" while the route's exit animation is
+/// still rebuilding the field.
+class _AltTextDialog extends StatefulWidget {
+  const _AltTextDialog({required this.initialValue});
+
+  final String initialValue;
+
+  @override
+  State<_AltTextDialog> createState() => _AltTextDialogState();
+}
+
+class _AltTextDialogState extends State<_AltTextDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialValue);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.adminImageAltTitle),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        minLines: 1,
+        maxLines: 3,
+        maxLength: 200,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(
+          hintText: context.l10n.adminImageAltHint,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(context.l10n.save),
+        ),
+      ],
     );
   }
 }

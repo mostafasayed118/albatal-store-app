@@ -52,6 +52,7 @@ class HeroSlideCard extends StatelessWidget {
                   child: AppImage(
                     source: slide.imageAsset,
                     fit: BoxFit.cover,
+                    semanticsLabel: slide.imageSemanticsLabel,
                     // Decode budget (audit P3): the 180dp hero slot does
                     // not need full-resolution source bitmaps — cap at
                     // ~2x dpr of the phone footprint (grid/flash cards

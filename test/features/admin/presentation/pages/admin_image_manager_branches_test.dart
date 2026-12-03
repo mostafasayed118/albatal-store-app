@@ -267,4 +267,68 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the alt dialog prefills the saved caption and stores the edit',
+      (tester) async {
+    repo.imagePathsResult = const Success(<String>['product-images/pid/a.jpg']);
+    repo.imageAlts = {'product-images/pid/a.jpg': 'Close-up of the hem'};
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.text_fields));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Close-up of the hem'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '  Folded on the shelf  ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastAltStoragePath, 'product-images/pid/a.jpg');
+    expect(repo.lastAltValue, 'Folded on the shelf',
+        reason: 'the cubit trims before writing');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cancelling the alt dialog writes nothing', (tester) async {
+    repo.imagePathsResult = const Success(<String>['product-images/pid/a.jpg']);
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.text_fields));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastAltValue, isNull);
+  });
+
+  testWidgets('set primary promotes the tapped tile through the RPC',
+      (tester) async {
+    repo.imagePathsResult = const Success(<String>[
+      'product-images/pid/a.jpg',
+      'product-images/pid/b.jpg',
+    ]);
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    // Only the non-primary tile offers the promotion action.
+    expect(find.byIcon(Icons.star_border), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.star_border));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastPrimaryStoragePath, 'product-images/pid/b.jpg');
+    expect(repo.lastSavedImages, isNull,
+        reason: 'promotion must not rewrite the whole gallery');
+
+    // The grid mirrors the server order: the promoted image is first.
+    final images = tester
+        .widgetList<AppImage>(find.byType(AppImage))
+        .map((image) => image.source)
+        .toList();
+    expect(images.first, contains('product-images/pid/b.jpg'));
+  });
 }
