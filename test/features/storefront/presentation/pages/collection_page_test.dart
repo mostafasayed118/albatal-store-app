@@ -4,11 +4,13 @@ import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/collections_port.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/collection_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/collection_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/feedback_view.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_product_grid_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fixtures/products_data.dart';
@@ -44,7 +46,10 @@ CollectionDetail _detail({int members = 2}) => CollectionDetail(
 Widget _harness(CollectionsPort repository) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: CollectionPage(collectionId: 'c-1', repository: repository),
+      home: BlocProvider(
+        create: (_) => CollectionCubit(repository)..load('c-1'),
+        child: const CollectionPage(),
+      ),
     );
 
 void main() {
