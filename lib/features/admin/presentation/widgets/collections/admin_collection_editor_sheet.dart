@@ -42,10 +42,16 @@ class _AdminCollectionEditorSheetState
   late bool _active;
   bool _saving = false;
 
+  /// The id this sheet is editing. Starts as the opened row's id and is
+  /// replaced by the id returned from a create, so a retry after a partial
+  /// save updates the row instead of inserting it again.
+  String? _collectionId;
+
   @override
   void initState() {
     super.initState();
     final collection = widget.collection;
+    _collectionId = collection?.id;
     _name = TextEditingController(text: collection?.name ?? '');
     _slug = TextEditingController(text: collection?.slug ?? '');
     _description = TextEditingController(text: collection?.description ?? '');
@@ -82,8 +88,8 @@ class _AdminCollectionEditorSheetState
   Future<void> _save() async {
     if (_saving || _name.text.trim().isEmpty) return;
     setState(() => _saving = true);
-    final saved = await widget.cubit.save(
-      id: widget.collection?.id,
+    final result = await widget.cubit.save(
+      id: _collectionId,
       name: _name.text,
       slug: _slug.text,
       description: _description.text,
@@ -92,9 +98,13 @@ class _AdminCollectionEditorSheetState
       isActive: _active,
       productIds: _productIds,
     );
+    // A create that failed after the insert still exists: keep its id so
+    // Save retries the update (and the membership) instead of an insert
+    // that would collide with the unique name.
+    _collectionId = result.id ?? _collectionId;
     if (!mounted) return;
     setState(() => _saving = false);
-    if (saved) Navigator.of(context).pop();
+    if (result.saved) Navigator.of(context).pop();
   }
 
   @override

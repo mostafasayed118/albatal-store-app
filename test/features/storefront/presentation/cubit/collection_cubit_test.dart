@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:al_batal_elite/core/entities/collection.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
+import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/collections_port.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/collection_cubit.dart';
@@ -64,6 +65,17 @@ void main() {
     await cubit.reload();
     expect(port.reads, 2);
     expect(cubit.state.status, CollectionStatus.ready);
+  });
+
+  test('not_found maps to the terminal not-found status', () async {
+    final cubit = CollectionCubit(_FakePort([
+      Future.value(const Failure(AppError('missing', code: kFailureNotFound))),
+    ]));
+    addTearDown(cubit.close);
+
+    await cubit.load('c-1');
+
+    expect(cubit.state.status, CollectionStatus.notFound);
   });
 
   test('a late response for an older id is dropped', () async {

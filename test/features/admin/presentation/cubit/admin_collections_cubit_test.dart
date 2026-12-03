@@ -104,7 +104,8 @@ void main() {
       productIds: const ['p-1', 'p-2'],
     );
 
-    expect(saved, isTrue);
+    expect(saved.saved, isTrue);
+    expect(saved.id, 'c-1');
     verifyInOrder([
       () => repository.upsertCollection(
             id: null,
@@ -142,7 +143,8 @@ void main() {
     final first = cubit.save(name: 'Summer', productIds: const []);
     final second = await cubit.save(name: 'Summer', productIds: const []);
 
-    expect(second, isFalse, reason: 'the serialized write drops the tap');
+    expect(second.saved, isFalse, reason: 'the serialized write drops the tap');
+    expect(second.id, isNull);
     verify(() => repository.upsertCollection(
           id: null,
           name: 'Summer',
@@ -154,7 +156,7 @@ void main() {
         )).called(1);
 
     gate.complete(const Success('c-1'));
-    expect(await first, isTrue);
+    expect((await first).saved, isTrue);
     await cubit.close();
   });
 
@@ -176,12 +178,67 @@ void main() {
     await cubit.load();
     final saved = await cubit.save(name: 'Summer', productIds: const []);
 
-    expect(saved, isFalse);
+    expect(saved.saved, isFalse);
+    expect(saved.id, isNull);
     expect(cubit.state.saveError, 'nope');
     expect(cubit.state.saveErrorCode, kFailureSave);
     expect(cubit.state.status, AdminCollectionsStatus.ready);
     verifyNever(
         () => repository.setCollectionProducts('c-1', const <String>[]));
+    await cubit.close();
+  });
+
+  test('a create whose membership write fails returns its id for the retry',
+      () async {
+    when(() => repository.upsertCollection(
+          id: null,
+          name: 'Summer',
+          slug: null,
+          description: null,
+          imageUrl: null,
+          sortOrder: 0,
+          isActive: true,
+        )).thenAnswer((_) async => const Success('c-9'));
+    when(() => repository.upsertCollection(
+          id: 'c-9',
+          name: 'Summer',
+          slug: null,
+          description: null,
+          imageUrl: null,
+          sortOrder: 0,
+          isActive: true,
+        )).thenAnswer((_) async => const Success('c-9'));
+    var membershipCalls = 0;
+    when(() => repository.setCollectionProducts('c-9', const ['p-1']))
+        .thenAnswer((_) async => ++membershipCalls == 1
+            ? const Failure(AppError('nope', code: kFailureSave))
+            : const Success(null));
+
+    final cubit = build();
+    await cubit.load();
+
+    final first = await cubit.save(name: 'Summer', productIds: const ['p-1']);
+    expect(first.saved, isFalse);
+    expect(first.id, 'c-9',
+        reason: 'the inserted row exists, so the editor must keep its id');
+
+    // The editor adopts first.id: retrying updates instead of re-inserting
+    // (a second insert would hit the unique name).
+    final retry = await cubit.save(
+      id: first.id,
+      name: 'Summer',
+      productIds: const ['p-1'],
+    );
+    expect(retry.saved, isTrue);
+    verify(() => repository.upsertCollection(
+          id: 'c-9',
+          name: 'Summer',
+          slug: null,
+          description: null,
+          imageUrl: null,
+          sortOrder: 0,
+          isActive: true,
+        )).called(1);
     await cubit.close();
   });
 
