@@ -139,6 +139,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     subtitle: l.manageProducts,
                     onTap: () => context.push(Routes.adminCatalog),
                   ),
+                  // Migration 092 shipped the collections editor, but only the
+                  // desktop sidebar linked it — and the rail is hidden below
+                  // 1000px, leaving phones with no way to create a collection.
+                  AdminActionTile(
+                    icon: Icons.collections_bookmark_outlined,
+                    title: l.adminCollections,
+                    subtitle: l.adminCollectionNew,
+                    onTap: () => context.push(Routes.adminCollections),
+                  ),
                   // Promo codes (§8): the page, cubit and repository methods
                   // shipped with no destination, so a coupon could be
                   // redeemed at checkout but never created.
