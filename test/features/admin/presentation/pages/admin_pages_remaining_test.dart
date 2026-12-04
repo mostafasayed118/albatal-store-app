@@ -270,6 +270,12 @@ void main() {
             ),
           ),
           GoRoute(
+            path: Routes.adminCollections,
+            builder: (_, __) => Scaffold(
+              appBar: AppBar(title: const Text('collections-destination')),
+            ),
+          ),
+          GoRoute(
             path: Routes.adminWholesalePrices,
             builder: (_, __) => Scaffold(
               appBar: AppBar(title: const Text('wholesale-destination')),
@@ -296,6 +302,7 @@ void main() {
         ('Order Queue', 'orders-destination'),
         ('Inventory', 'inventory-destination'),
         ('Catalog', 'catalog-destination'),
+        ('Collections', 'collections-destination'),
         ('Wholesale prices', 'wholesale-destination'),
       ]) {
         await tester.tap(find.text(label));
