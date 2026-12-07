@@ -15,6 +15,7 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_variant.dart
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_catalog_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_categories_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_image_manager_page.dart';
@@ -28,6 +29,7 @@ import 'package:al_batal_elite/shared/components/app_image.dart';
 import 'package:al_batal_elite/shared/services/service_locator.dart';
 import 'package:al_batal_elite/shared/services/storage_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -359,8 +361,10 @@ GoRouter _routerForCatalog({bool isAdmin = true}) {
     routes: [
       GoRoute(
           path: '/admin/catalog',
-          builder: (_, __) =>
-              AdminCatalogPage(repository: getIt<AdminRepository>())),
+          builder: (_, __) => BlocProvider(
+                create: (_) => AdminCubit(getIt<AdminRepository>()),
+                child: const AdminCatalogPage(),
+              )),
       // Mirror the production routes (see app_router.dart): the hub's
       // Products/Images/Variants tiles land on the product list — the
       // only surface that can supply a productId to the editors.

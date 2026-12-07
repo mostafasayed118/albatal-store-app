@@ -1,7 +1,9 @@
 import 'package:al_batal_elite/core/error/app_error.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_catalog_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,7 +19,10 @@ void main() {
   Widget harness() => MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: AdminCatalogPage(repository: repo),
+        home: BlocProvider(
+          create: (_) => AdminCubit(repo),
+          child: const AdminCatalogPage(),
+        ),
       );
 
   testWidgets('an AppError from the admin probe shows its message',
@@ -58,7 +63,10 @@ void main() {
       routes: [
         GoRoute(
           path: '/admin/catalog',
-          builder: (_, __) => AdminCatalogPage(repository: repo),
+          builder: (_, __) => BlocProvider(
+            create: (_) => AdminCubit(repo),
+            child: const AdminCatalogPage(),
+          ),
         ),
         GoRoute(
           path: '/admin/reviews',

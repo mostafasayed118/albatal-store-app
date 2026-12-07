@@ -221,6 +221,12 @@ class AdminCubit extends Cubit<AdminState> {
   /// must never let B's slower response replace A's detail.
   int _detailsRequestId = 0;
 
+  /// Access probe for admin navigation hubs.
+  ///
+  /// Returns whether the current user is an admin. Repository errors
+  /// propagate unchanged so each page keeps its localized copy.
+  Future<bool> ensureAdmin() => _adminRepository.isCurrentUserAdmin();
+
   /// Check if current user is admin.
   Future<void> checkAdmin() async {
     final isAdmin = await _adminRepository.isCurrentUserAdmin();
