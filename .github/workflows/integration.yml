@@ -54,4 +54,10 @@ jobs:
           api-level: 33
           arch: x86_64
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
+          # Scheduled run 47819888727 failed with "Timeout waiting for
+          # emulator to boot" at the runner's 600s default, so none of the
+          # five flows executed. Give a cold AVD boot the room it needs and
+          # cut the animation work while it settles.
+          emulator-boot-timeout: 1200
+          disable-animations: true
           script: flutter test integration_test -d emulator-5554 --reporter expanded
