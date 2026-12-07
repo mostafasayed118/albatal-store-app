@@ -120,18 +120,22 @@ final class WishlistCubit extends Cubit<WishlistState> {
   /// Supabase trigger is the follow-up).
   Future<void> resolveProducts(
     List<Product> allProducts, {
-    Future<Product?> Function(String id)? fetchById,
+    Future<List<Product>> Function(Iterable<String> ids)? fetchByIds,
   }) async {
     final matched = allProducts.where((p) => state.ids.contains(p.id)).toList();
-    if (fetchById != null) {
+    if (fetchByIds != null) {
       final resolvedIds = {for (final p in matched) p.id};
-      for (final id in state.ids.where((id) => !resolvedIds.contains(id))) {
+      final pending =
+          state.ids.where((id) => !resolvedIds.contains(id)).toList();
+      if (pending.isNotEmpty) {
         try {
-          final product = await fetchById(id);
+          // One batched read for every off-page id instead of N serial
+          // round trips on each catalog emission.
+          final products = await fetchByIds(pending);
           if (isClosed) return;
-          if (product != null) matched.add(product);
+          matched.addAll(products.where((p) => state.ids.contains(p.id)));
         } catch (_) {
-          // Missing/offline id stays absent; the rest of the wishlist
+          // Missing/offline ids stay absent; the rest of the wishlist
           // still renders. The page retries on the next catalog emission.
         }
       }

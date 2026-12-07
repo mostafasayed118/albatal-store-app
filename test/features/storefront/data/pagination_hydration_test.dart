@@ -101,7 +101,7 @@ void main() {
 
     await cubit.resolveProducts(
       const [],
-      fetchById: (id) async => id == 'p9' ? _product('p9') : null,
+      fetchByIds: (ids) async => [if (ids.contains('p9')) _product('p9')],
     );
 
     expect(cubit.state.products.single.id, 'p9');

@@ -59,7 +59,7 @@ class _WishlistPageState extends State<WishlistPage> {
       final catalog = context.read<CatalogCubit>();
       await context.read<WishlistCubit>().resolveProducts(
             catalog.state.allProducts,
-            fetchById: catalog.fetchProductById,
+            fetchByIds: catalog.fetchProductsByIds,
           );
     }
   }

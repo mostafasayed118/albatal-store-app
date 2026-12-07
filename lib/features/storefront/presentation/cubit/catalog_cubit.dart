@@ -566,6 +566,27 @@ final class CatalogCubit extends Cubit<CatalogState> {
     return result.when(success: (product) => product, failure: (_) => null);
   }
 
+  /// Resolves many ids in one repository read (loaded pages first). Exposed
+  /// for wishlist hydration so off-page ids cost one query, not N.
+  Future<List<Product>> fetchProductsByIds(Iterable<String> ids) async {
+    final found = <Product>[];
+    final missing = <String>[];
+    for (final id in ids) {
+      final cached = state.findProductById(id);
+      if (cached != null) {
+        found.add(cached);
+      } else {
+        missing.add(id);
+      }
+    }
+    if (missing.isEmpty) return found;
+    final result = await _repository.fetchProductsByIds(missing);
+    return result.when(
+      success: (products) => [...found, ...products],
+      failure: (_) => found,
+    );
+  }
+
   Future<void> _resolveFlashProduct(String id) async {
     final cached = state.findProductById(id);
     if (cached != null) {

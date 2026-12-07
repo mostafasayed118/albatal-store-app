@@ -32,6 +32,14 @@ final class PaymentStatusWatcher {
   /// success paths).
   /// `cancelled`/`expired` (and `canceled`) map to [PaymentCancelled] so
   /// the cubit ends its wait instead of polling until the 15min timeout.
+  /// Server status aliases that all mean "the customer cannot pay this
+  /// order anymore". Kept in one place so a new alias is one edit.
+  static const Set<String> _cancelledStatuses = {
+    'cancelled',
+    'canceled',
+    'expired',
+  };
+
   static PaymentResult? terminalResultForRow(Map<String, dynamic> row) {
     final status = safeString(row, 'status').toLowerCase();
     if (status == 'success') {
@@ -46,7 +54,7 @@ final class PaymentStatusWatcher {
         code: 'payment_declined',
       );
     }
-    if (status == 'cancelled' || status == 'canceled' || status == 'expired') {
+    if (_cancelledStatuses.contains(status)) {
       return const PaymentCancelled();
     }
     return null;
