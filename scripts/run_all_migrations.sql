@@ -1,6 +1,6 @@
 ﻿-- ============================================================
 -- Al Batal Elite — Combined Migration Script
--- Generated: 2026-12-03 05:51:06
+-- Generated: 2026-12-08 01:49:51
 --
 -- Paste into Supabase SQL Editor → Run
 -- Existing projects should use run_migrations.ps1 with the migration ledger.
@@ -14443,7 +14443,9 @@ GRANT EXECUTE ON FUNCTION public.admin_set_collection_products(UUID, UUID[])
 COMMIT;
 
 
+-- ────────────────────────────────────────────────────────────
 -- MIGRATION: 093_supabase_hardening_leftovers.sql
+-- ────────────────────────────────────────────────────────────
 -- Supabase advisor cleanup (2026-12-07): production-only test
 -- scaffolding, staging grant drift, and a mutable search path.
 --
@@ -14467,6 +14469,290 @@ REVOKE ALL ON FUNCTION public.expire_pending_order(uuid)
 -- Advisor: mutable search path on the shared updated_at trigger helper.
 -- The body only calls now(), which lives in pg_catalog.
 ALTER FUNCTION public.update_updated_at() SET search_path = pg_catalog;
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 094_restock_notifications.sql
+-- ────────────────────────────────────────────────────────────
+-- ============================================================
+-- Migration 094: server-side back-in-stock notifications
+-- ============================================================
+-- The wishlist/details "Notify me when back in stock" toggle used to
+-- live only on the device (SharedPreferences). This migration adds the
+-- server half:
+--
+--   restock_subscriptions  one row per (customer, product) opt-in.
+--                          Owner-only RLS: a customer can read, insert
+--                          and delete only their own rows.
+--   restock_notifications  outbox rows written by the stock trigger.
+--                          RLS is enabled with NO policies: only the
+--                          service role (Edge Function) can touch it.
+--
+-- When a product's total variant stock crosses from 0 to > 0, the
+-- SECURITY DEFINER trigger below enqueues one outbox row per waiting
+-- subscription and deletes those subscriptions (one notification per
+-- restock). The function is fail-soft: an outbox failure is a WARNING,
+-- never a failed stock update.
+--
+-- Delivery: supabase/functions/push-restock reads unsent outbox rows
+-- and sends OneSignal pushes (external user id = auth user id). It is
+-- internal-key protected and verify_jwt=false; an operator schedules
+-- it (pg_cron / external scheduler) after deploying.
+--
+-- Idempotent: CREATE TABLE IF NOT EXISTS, CREATE OR REPLACE,
+-- DROP POLICY/TRIGGER IF EXISTS. Owner review required before apply.
+-- ============================================================
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.restock_subscriptions (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, product_id)
+);
+
+CREATE TABLE IF NOT EXISTS public.restock_notifications (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  sent_at TIMESTAMPTZ
+);
+
+-- The Edge Function only ever scans unsent rows oldest-first.
+CREATE INDEX IF NOT EXISTS restock_notifications_unsent_idx
+  ON public.restock_notifications (created_at)
+  WHERE sent_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS restock_subscriptions_product_idx
+  ON public.restock_subscriptions (product_id);
+
+ALTER TABLE public.restock_subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.restock_notifications ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "restock_subscriptions_select_own"
+  ON public.restock_subscriptions;
+CREATE POLICY "restock_subscriptions_select_own"
+  ON public.restock_subscriptions FOR SELECT
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "restock_subscriptions_insert_own"
+  ON public.restock_subscriptions;
+CREATE POLICY "restock_subscriptions_insert_own"
+  ON public.restock_subscriptions FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "restock_subscriptions_delete_own"
+  ON public.restock_subscriptions;
+CREATE POLICY "restock_subscriptions_delete_own"
+  ON public.restock_subscriptions FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- No policies on purpose on the outbox: service role only.
+REVOKE ALL ON TABLE public.restock_notifications FROM anon, authenticated;
+
+REVOKE ALL ON TABLE public.restock_subscriptions FROM anon;
+GRANT SELECT, INSERT, DELETE ON TABLE public.restock_subscriptions
+  TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.notify_restock_subscribers()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$
+DECLARE
+  v_total integer;
+  v_delta integer;
+BEGIN
+  -- Recursion guard: this function never touches product_variants, but
+  -- a transaction-local flag keeps any future edit from re-entering the
+  -- notification path. It only suppresses our own re-entry, so a stock
+  -- restore performed inside another trigger still notifies.
+  IF pg_catalog.current_setting('app.restock_notify', true) = 'on' THEN
+    RETURN NEW;
+  END IF;
+
+  v_delta := NEW.stock - OLD.stock;
+  IF v_delta <= 0 THEN
+    RETURN NEW;
+  END IF;
+
+  -- Total stock AFTER this row update, and the pre-update total derived
+  -- from the delta: notify only when the product crossed 0 -> > 0.
+  SELECT COALESCE(sum(pv.stock), 0)
+    INTO v_total
+    FROM public.product_variants pv
+   WHERE pv.product_id = NEW.product_id;
+
+  IF v_total <= 0 OR v_total - v_delta <> 0 THEN
+    RETURN NEW;
+  END IF;
+
+  PERFORM pg_catalog.set_config('app.restock_notify', 'on', true);
+
+  BEGIN
+    INSERT INTO public.restock_notifications (user_id, product_id)
+    SELECT s.user_id, s.product_id
+      FROM public.restock_subscriptions s
+     WHERE s.product_id = NEW.product_id;
+
+    DELETE FROM public.restock_subscriptions s
+     WHERE s.product_id = NEW.product_id;
+  EXCEPTION WHEN OTHERS THEN
+    -- A notification failure must never block a stock update.
+    RAISE WARNING 'restock notification enqueue failed: %', SQLERRM;
+  END;
+
+  PERFORM pg_catalog.set_config('app.restock_notify', 'off', true);
+
+  RETURN NEW;
+END;
+$fn$;
+
+COMMENT ON FUNCTION public.notify_restock_subscribers() IS
+  'Stock trigger (094): enqueues one restock outbox row per waiting '
+  'subscription when a product crosses 0 -> in stock, then clears those '
+  'subscriptions. Fail-soft; never blocks the stock update.';
+
+REVOKE ALL ON FUNCTION public.notify_restock_subscribers() FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.notify_restock_subscribers() FROM anon;
+REVOKE ALL ON FUNCTION public.notify_restock_subscribers() FROM authenticated;
+
+DROP TRIGGER IF EXISTS trg_notify_restock_subscribers
+  ON public.product_variants;
+CREATE TRIGGER trg_notify_restock_subscribers
+  AFTER UPDATE OF stock ON public.product_variants
+  FOR EACH ROW
+  WHEN (OLD.stock IS DISTINCT FROM NEW.stock AND NEW.stock > OLD.stock)
+  EXECUTE FUNCTION public.notify_restock_subscribers();
+
+COMMIT;
+
+
+-- ────────────────────────────────────────────────────────────
+-- MIGRATION: 095_cart_address_sync.sql
+-- ────────────────────────────────────────────────────────────
+-- ============================================================
+-- Migration 095: cloud sync for the cart and the address book
+-- ============================================================
+-- Both tables already exist (001/002), so this migration is ADDITIVE:
+-- it adds the columns the client-side sync needs and re-asserts the
+-- owner-only RLS + updated_at triggers idempotently.
+--
+--   addresses   + phone (the Address entity field; '' = legacy row)
+--   cart_items  + product_id / color / length / sample (the client cart
+--                 line identity) and quantity 1..99. variant_id becomes
+--                 nullable: the app cart is product-line based, while
+--                 legacy rows keep their variant reference.
+--
+-- Deviation from the brief: the existing cart_items primary key is the
+-- surrogate id and UNIQUE(user_id, variant_id). The identity fields are
+-- enforced with a partial UNIQUE INDEX (product lines only) instead of a
+-- new PK, which would require dropping the legacy constraint. Documented
+-- in the task report.
+--
+-- Idempotent: ADD COLUMN IF NOT EXISTS, DROP POLICY/TRIGGER IF EXISTS,
+-- CREATE INDEX IF NOT EXISTS. Owner review required before apply.
+-- ============================================================
+
+BEGIN;
+
+-- ─── addresses: phone ────────────────────────────────────────────────
+ALTER TABLE public.addresses
+  ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+
+-- ─── cart_items: product-line identity ───────────────────────────────
+ALTER TABLE public.cart_items
+  ADD COLUMN IF NOT EXISTS product_id UUID
+    REFERENCES public.products(id) ON DELETE CASCADE;
+ALTER TABLE public.cart_items
+  ADD COLUMN IF NOT EXISTS color TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.cart_items
+  ADD COLUMN IF NOT EXISTS length TEXT NOT NULL DEFAULT '';
+ALTER TABLE public.cart_items
+  ADD COLUMN IF NOT EXISTS sample BOOLEAN NOT NULL DEFAULT false;
+
+-- Legacy rows keep their variant; product-line rows have no variant.
+ALTER TABLE public.cart_items ALTER COLUMN variant_id DROP NOT NULL;
+
+-- Quantity range for new writes. NOT VALID: legacy rows are not
+-- re-checked (a pre-existing row above 99 must not fail the migration)
+-- but every INSERT/UPDATE is enforced.
+DO $$ BEGIN
+  ALTER TABLE public.cart_items
+    ADD CONSTRAINT cart_items_quantity_range
+    CHECK (quantity BETWEEN 1 AND 99) NOT VALID;
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+
+-- One row per identity line. Partial: legacy variant rows (NULL
+-- product_id) keep their UNIQUE(user_id, variant_id) semantics.
+CREATE UNIQUE INDEX IF NOT EXISTS cart_items_identity_uidx
+  ON public.cart_items (user_id, product_id, color, length, sample)
+  WHERE product_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS cart_items_product_idx
+  ON public.cart_items (product_id)
+  WHERE product_id IS NOT NULL;
+
+-- ─── RLS: owner-only (re-asserted idempotently) ──────────────────────
+ALTER TABLE public.addresses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "addresses_select_own" ON public.addresses;
+CREATE POLICY "addresses_select_own"
+  ON public.addresses FOR SELECT
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "addresses_insert_own" ON public.addresses;
+CREATE POLICY "addresses_insert_own"
+  ON public.addresses FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "addresses_update_own" ON public.addresses;
+CREATE POLICY "addresses_update_own"
+  ON public.addresses FOR UPDATE
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "addresses_delete_own" ON public.addresses;
+CREATE POLICY "addresses_delete_own"
+  ON public.addresses FOR DELETE
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "cart_select_own" ON public.cart_items;
+CREATE POLICY "cart_select_own"
+  ON public.cart_items FOR SELECT
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "cart_insert_own" ON public.cart_items;
+CREATE POLICY "cart_insert_own"
+  ON public.cart_items FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "cart_update_own" ON public.cart_items;
+CREATE POLICY "cart_update_own"
+  ON public.cart_items FOR UPDATE
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "cart_delete_own" ON public.cart_items;
+CREATE POLICY "cart_delete_own"
+  ON public.cart_items FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- ─── updated_at triggers (shared helper from 001) ───────────────────
+DROP TRIGGER IF EXISTS set_addresses_updated_at ON public.addresses;
+CREATE TRIGGER set_addresses_updated_at
+  BEFORE UPDATE ON public.addresses
+  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+
+DROP TRIGGER IF EXISTS set_cart_items_updated_at ON public.cart_items;
+CREATE TRIGGER set_cart_items_updated_at
+  BEFORE UPDATE ON public.cart_items
+  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+
+COMMIT;
 
 
 -- ============================================================
