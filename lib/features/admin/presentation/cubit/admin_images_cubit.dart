@@ -8,7 +8,7 @@ import '../../../../core/error/result.dart';
 import '../../../../shared/services/image_compressor.dart';
 import '../../../../shared/services/storage_service.dart';
 import '../../domain/repositories/admin_repository.dart';
-import '../pages/admin_image_upload_flow.dart';
+import 'admin_image_upload_flow.dart';
 
 enum AdminImagesStatus { initial, loading, ready, error }
 

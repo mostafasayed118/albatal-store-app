@@ -14,12 +14,12 @@ import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/services/image_compressor.dart';
 import '../../../../shared/services/storage_service.dart';
 import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_image_upload_flow.dart';
 import '../cubit/admin_images_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_image_grid.dart';
-import 'admin_image_upload_flow.dart';
 
-export 'admin_image_upload_flow.dart' show ProductImagePicker;
+export '../cubit/admin_image_upload_flow.dart' show ProductImagePicker;
 
 Future<XFile?> defaultProductImagePick(ImageSource source) =>
     ImagePicker().pickImage(

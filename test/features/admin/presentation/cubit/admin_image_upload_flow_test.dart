@@ -4,7 +4,7 @@ import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
-import 'package:al_batal_elite/features/admin/presentation/pages/admin_image_upload_flow.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_image_upload_flow.dart';
 import 'package:al_batal_elite/shared/services/image_compressor.dart';
 import 'package:al_batal_elite/shared/services/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
