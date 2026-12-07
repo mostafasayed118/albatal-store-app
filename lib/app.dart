@@ -240,11 +240,13 @@ final class _AlBatalAppState extends State<AlBatalApp> {
         isWholesale: auth.profile?.tier == MembershipTier.wholesale,
       );
       // Sign-in transition (guest → authenticated): pull + union-merge the
-      // server wishlist. Sign-out keeps the local list (existing guest
-      // behavior — the device list is shared, not per-account, until the
-      // account-deletion wipe via clearAll).
+      // server wishlist, cart and address book (migrations 075/095).
+      // Sign-out keeps the local lists (existing guest behavior) and the
+      // address wipe above stays local-only.
       if (auth.isAuthenticated && !wasAuthenticated) {
         unawaited(_wishlistCubit.restore(force: true));
+        unawaited(_cartCubit.restore(force: true));
+        unawaited(_addressesCubit.load(force: true));
       }
       _syncPushIdentity(auth, wasAuthenticated: wasAuthenticated);
       wasAuthenticated = auth.isAuthenticated;
