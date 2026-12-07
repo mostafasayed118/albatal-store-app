@@ -30,7 +30,7 @@ flowchart TB
     PORTS["Repository interfaces / ports<br/>lib/features/*/domain/repositories/*.dart"]
     ENTITIES["Entities and value objects<br/>lib/core/entities/*.dart<br/>Money in integer minor units"]
     RESULT["Sealed Result + AppError<br/>lib/core/error/result.dart<br/>lib/core/error/app_error.dart"]
-    INVOICE["Arabic invoice builder<br/>lib/features/admin/domain/invoice/invoice_pdf_builder.dart"]
+    INVOICE["Arabic invoice builder<br/>lib/shared/invoice/invoice_pdf_builder.dart"]
     CUBITS --> PORTS
     CUBITS --> ENTITIES
     CUBITS --> RESULT

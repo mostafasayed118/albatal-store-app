@@ -62,7 +62,7 @@ This project is Flutter-first. Do not suggest or implement:
 - **DI:** GetIt
 - **Routing:** GoRouter
 - **Testing:** flutter_test, bloc_test, mocktail
-- **Crash Reporting:** Sentry (planned — currently logs to Supabase `error_logs` table)
+- **Crash Reporting:** Sentry (`sentry_flutter` dependency present; PII-scrubbed init in `lib/bootstrap.dart`)
 
 > **Note:** Adapt the stack to the specific project. Core principles remain the same regardless of domain.
 
@@ -119,7 +119,8 @@ exceptions below are rules, not drift):**
   page (static content — no cubit by choice); `admin` groups split widgets
   under `presentation/widgets/<concern>/`; storefront's single-mapping
   presentation helpers (`catalog_constants.dart`, `catalog_sort_label.dart`,
-  `catalog_color_label.dart`) sit beside `cubit/`/`pages/`/`widgets/`.
+  `catalog_color_label.dart`, `catalog_fabric_label.dart`,
+  `catalog_status_guard.dart`) sit beside `cubit/`/`pages/`/`widgets/`.
 - Cross-feature imports go through the feature barrel
   (`lib/features/<feature>/<feature>.dart`) — never into another feature's
   internals (see the four barrels: addresses, auth, payments, storefront).
