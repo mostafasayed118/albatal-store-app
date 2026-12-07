@@ -14,6 +14,7 @@ import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/oauth_service.dart';
 import '../auth_failure_listener.dart';
 import '../cubit/auth_cubit.dart';
+import '../widgets/auth_form_fields.dart';
 import 'sign_up_page.dart' show passwordValidator;
 
 class SignInPage extends StatefulWidget {
@@ -95,34 +96,19 @@ class _SignInPageState extends State<SignInPage> {
                           .bodyMedium
                           ?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 32),
-                  TextFormField(
+                  AuthEmailField(
                     controller: _emailCtrl,
-                    decoration: InputDecoration(
-                      labelText: l.emailAddress,
-                      prefixIcon: const Icon(Icons.mail_outline),
-                    ),
-                    keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     autocorrect: false,
                     enableSuggestions: false,
-                    textInputAction: TextInputAction.next,
                     validator: (v) =>
                         emailValidator(v, invalidMessage: l.invalidEmail),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AuthPasswordField(
                     controller: _passwordCtrl,
-                    decoration: InputDecoration(
-                      labelText: l.password,
-                      prefixIcon: const Icon(Icons.lock_outline),
-                      suffixIcon: IconButton(
-                        tooltip: l.passwordVisibility,
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(
-                            _obscure ? Icons.visibility_off : Icons.visibility),
-                      ),
-                    ),
-                    obscureText: _obscure,
+                    obscure: _obscure,
+                    onToggleObscure: () => setState(() => _obscure = !_obscure),
                     autofillHints: const [AutofillHints.password],
                     autocorrect: false,
                     enableSuggestions: false,
