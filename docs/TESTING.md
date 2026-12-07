@@ -87,12 +87,14 @@ lowered.
 
 ## Metrics
 
-Measured this phase with the commands in this document:
+Measured 2026-12-07 at `79aa066`:
 
-<!-- METRICS -->
+- Full suite (`flutter test --coverage --no-pub --concurrency=1`): **2,579 passed, 1 skipped, 0 failed**.
+- Line coverage: **97.3037%** (LH 16,781 / LF 17,246). CI floor is 95%.
+- ARB parity: en 734 / ar 734 (`scripts/check_ci_consistency.py`).
+- Focused set of the last merge (admin, auth, storefront, core, app, architecture, shared): 2,115 passed.
+- Scheduled E2E on GitHub: failing at emulator boot, so the five flows are not currently proven in CI.
 
 ## Migration state
 
-No migrations were added in this phase. Migrations **083** (catalog
-pagination), **084** (customer order cancel/tracking) and **085** (catalog
-facets) remain **NOT APPLIED** — applying them is an owner-only action.
+The repo source carries 94 migration files (92 distinct numbers, highest **093**, intentional gap at 023, historical stubs 61/62). The run ledger (`docs/internal/STATE.md`) records 083-089 applied to production on 2026-12-02, then 090-092 on 2026-12-03, and 093 on staging and production on 2026-12-07. Live state is owner-verified only: an earlier handoff claimed 089/090 were not applied. Do not treat repo text as proof of live state. See [RELEASE_VERDICT.md](RELEASE_VERDICT.md).
