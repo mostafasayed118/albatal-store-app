@@ -186,6 +186,12 @@ class _AdminCollectionEditorSheetState
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
+                  // The global theme asks for Size.fromHeight(50), i.e. an
+                  // infinite min width. That is right for stretch columns but
+                  // a Row hands its children unbounded width, so the button
+                  // would throw/never paint. Keep it intrinsic here.
+                  style:
+                      FilledButton.styleFrom(minimumSize: const Size(88, 50)),
                   onPressed:
                       _saving || _name.text.trim().isEmpty ? null : _save,
                   child: _saving

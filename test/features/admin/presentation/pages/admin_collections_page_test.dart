@@ -8,9 +8,12 @@ import 'package:al_batal_elite/features/admin/presentation/cubit/admin_collectio
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_collections_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/feedback_view.dart';
+import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../../../../helpers/responsive_probes.dart';
 
 final class _MockCollectionsPort extends Mock implements AdminCollectionsPort {}
 
@@ -131,5 +134,76 @@ void main() {
     expect(find.text('Edit collection'), findsOneWidget);
     // The membership prefill arrives from the port, not from the row.
     expect(find.text('1 / 0'), findsOneWidget);
+  });
+
+  // The global FilledButton theme sets `minimumSize: Size.fromHeight(50)`
+  // (infinite width). That is fine for stretch columns but explodes inside
+  // a Row, where the child gets unbounded width: debug throws
+  // "BoxConstraints forces an infinite width" and release paints nothing.
+  // The editor's action row is the first Row to hit it.
+  testWidgets(
+      'create sheet save button stays bounded and saves under the app '
+      'theme', (tester) async {
+    setProbeSurface(tester, ProbeSurface.phonePortrait);
+    when(() => repository.fetchCollections())
+        .thenAnswer((_) async => const Success(<Collection>[]));
+    when(() => repository.upsertCollection(
+          id: null,
+          name: 'E2E Rail',
+          slug: '',
+          description: '',
+          imageUrl: '',
+          sortOrder: 0,
+          isActive: true,
+        )).thenAnswer((_) async => const Success('new-id'));
+    when(() => repository.setCollectionProducts('new-id', any()))
+        .thenAnswer((_) async => const Success(null));
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.dark(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AdminCollectionsPage(
+        cubit: AdminCollectionsCubit(
+          repository: repository,
+          catalogRepository: catalog,
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.pump();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull,
+        reason: 'the action Row must not force an infinite width');
+
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(save, findsOneWidget);
+    expect(
+      tester.getSize(save).width,
+      lessThan(300),
+      reason: 'Save must keep its intrinsic width next to Cancel',
+    );
+
+    await tester.enterText(find.byType(TextField).first, 'E2E Rail');
+    await tester.pump();
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    verify(() => repository.upsertCollection(
+          id: null,
+          name: 'E2E Rail',
+          slug: '',
+          description: '',
+          imageUrl: '',
+          sortOrder: 0,
+          isActive: true,
+        )).called(1);
+    verify(() => repository.setCollectionProducts('new-id', any())).called(1);
+    expect(find.text('Save'), findsNothing,
+        reason: 'a saved create closes the sheet');
   });
 }
