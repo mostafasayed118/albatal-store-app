@@ -6,7 +6,7 @@ import '../../../../core/error/app_error.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/admin_catalog.dart';
 import '../../domain/repositories/admin_repository.dart';
-import '../widgets/product_edit_loaders.dart';
+import 'product_edit_loaders.dart';
 
 /// UI state for the product create/edit form. Controllers and the Form key
 /// stay on the page; everything that comes from the repository lives here.

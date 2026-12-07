@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/entities/money.dart';
-import '../../../../core/utils/safe_parse.dart';
 
 /// Display length of the short order handle shown in review rows.
 const instapayShortOrderIdLength = 8;
@@ -29,42 +28,6 @@ final class InstapayProof extends Equatable {
     required this.createdAt,
     this.reference,
   });
-
-  /// Maps one RPC row, or null when the row cannot be reviewed.
-  ///
-  /// A row without a proof id cannot be approved/rejected, and a row without
-  /// an order id, total or timestamp would render a lying card (zero total,
-  /// epoch date). Those are skipped instead of failing the whole queue —
-  /// the same fail-soft contract as the pending-review and customer reads.
-  /// [Money] forbids negative minor units, so a negative total is malformed.
-  static InstapayProof? tryFromRow(Map<String, dynamic> row) {
-    final proofId = safeString(row, 'proof_id');
-    final orderId = safeString(row, 'order_id');
-    final totalMinor = optInt(row, 'order_total');
-    final createdAt = safeDateTime(row, 'created_at');
-    if (proofId.isEmpty ||
-        orderId.isEmpty ||
-        totalMinor == null ||
-        totalMinor < 0 ||
-        createdAt == null) {
-      return null;
-    }
-    final customerName = safeString(row, 'customer_name').trim();
-    final reference = optString(row, 'reference')?.trim();
-    return InstapayProof(
-      proofId: proofId,
-      paymentId: safeString(row, 'payment_id'),
-      orderId: orderId,
-      total: Money(totalMinor),
-      // The queue must always name a payer; a blank profile name falls back
-      // to the order handle the admin can recognise from the orders screen.
-      customerName:
-          customerName.isEmpty ? shortInstapayOrderId(orderId) : customerName,
-      reference: reference == null || reference.isEmpty ? null : reference,
-      storagePath: safeString(row, 'storage_path').trim(),
-      createdAt: createdAt,
-    );
-  }
 
   /// `instapay_proofs.id` — the value the review function acts on.
   final String proofId;

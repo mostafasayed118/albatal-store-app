@@ -5,6 +5,7 @@ import '../../../../core/error/result.dart';
 import '../../../../core/utils/safe_parse.dart';
 import '../domain/entities/instapay_proof.dart';
 import '../domain/repositories/admin_instapay_port.dart';
+import 'admin_mappers.dart';
 
 /// InstaPay proof review for the admin hub (migration 082 + `instapay-review`).
 ///
@@ -35,7 +36,7 @@ final class SupabaseAdminInstapay implements AdminInstapayPort {
         // whole review surface.
         final proofs = <InstapayProof>[];
         for (final row in rows) {
-          final proof = InstapayProof.tryFromRow(safeMap(row));
+          final proof = AdminMappers.instapayProofFromRow(safeMap(row));
           if (proof != null) proofs.add(proof);
         }
         return proofs;

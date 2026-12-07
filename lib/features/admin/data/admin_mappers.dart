@@ -5,6 +5,7 @@ import '../domain/entities/admin_catalog.dart';
 import '../domain/entities/admin_image_entry.dart';
 import '../domain/entities/admin_order.dart';
 import '../domain/entities/admin_variant.dart';
+import '../domain/entities/instapay_proof.dart';
 import '../domain/entities/low_stock_variant.dart';
 
 /// Maps raw Supabase row/RPC payloads into typed admin domain entities.
@@ -273,6 +274,43 @@ class AdminMappers {
     final profiles = row['profiles'];
     final raw = profiles is Map ? optString(profiles, 'membership_tier') : null;
     return raw == 'premium' ? 'premium' : 'standard';
+  }
+
+  /// Maps one `admin_list_instapay_proofs` RPC row, or null when the row
+  /// cannot be reviewed.
+  ///
+  /// A row without a proof id cannot be approved/rejected, and a row without
+  /// an order id, total or timestamp would render a lying card (zero total,
+  /// epoch date). Those are skipped instead of failing the whole queue —
+  /// the same fail-soft contract as the pending-review and customer reads.
+  /// [Money] forbids negative minor units, so a negative total is malformed.
+  static InstapayProof? instapayProofFromRow(Map<String, dynamic> row) {
+    final proofId = safeString(row, 'proof_id');
+    final orderId = safeString(row, 'order_id');
+    final totalMinor = optInt(row, 'order_total');
+    final createdAt = safeDateTime(row, 'created_at');
+    if (proofId.isEmpty ||
+        orderId.isEmpty ||
+        totalMinor == null ||
+        totalMinor < 0 ||
+        createdAt == null) {
+      return null;
+    }
+    final customerName = safeString(row, 'customer_name').trim();
+    final reference = optString(row, 'reference')?.trim();
+    return InstapayProof(
+      proofId: proofId,
+      paymentId: safeString(row, 'payment_id'),
+      orderId: orderId,
+      total: Money(totalMinor),
+      // The queue must always name a payer; a blank profile name falls back
+      // to the order handle the admin can recognise from the orders screen.
+      customerName:
+          customerName.isEmpty ? shortInstapayOrderId(orderId) : customerName,
+      reference: reference == null || reference.isEmpty ? null : reference,
+      storagePath: safeString(row, 'storage_path').trim(),
+      createdAt: createdAt,
+    );
   }
 
   static String? _nonBlank(String? value) =>
