@@ -40,15 +40,15 @@ class SupportPage extends StatelessWidget {
     final channels = supportRepository.getChannels();
     SupportChannel? byKind(SupportChannelKind kind) =>
         channels.where((c) => c.kind == kind).firstOrNull;
-    final whatsapp = byKind(SupportChannelKind.whatsapp);
-    final email = byKind(SupportChannelKind.email);
+    final whatsappValue = byKind(SupportChannelKind.whatsapp)?.value;
+    final emailValue = byKind(SupportChannelKind.email)?.value;
     return Scaffold(
       appBar: AppBar(title: Text(l.customerSupport)),
       body: ResponsiveShell(
         child: ListView(
           padding: const EdgeInsetsDirectional.all(16),
           children: [
-            if (whatsapp?.value != null)
+            if (whatsappValue != null)
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.chat),
@@ -56,7 +56,7 @@ class SupportPage extends StatelessWidget {
                   subtitle: Text(l.whatsappSupportDescription),
                   trailing: const Icon(Icons.open_in_new),
                   onTap: () async {
-                    final uri = Uri.tryParse(whatsapp!.value!.trim());
+                    final uri = Uri.tryParse(whatsappValue.trim());
                     if (uri != null &&
                         isAllowedSupportLink(uri) &&
                         await canLaunchUrl(uri)) {
@@ -73,18 +73,18 @@ class SupportPage extends StatelessWidget {
                   },
                 ),
               ),
-            if (whatsapp?.value != null) const SizedBox(height: 12),
-            if (email?.value != null)
+            if (whatsappValue != null) const SizedBox(height: 12),
+            if (emailValue != null)
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.email),
                   title: Text(l.emailSupport),
                   // The address itself is the subtitle: single source of
                   // truth (repository), no l10n mirror to drift.
-                  subtitle: Text(email!.value!),
+                  subtitle: Text(emailValue),
                   trailing: const Icon(Icons.open_in_new),
                   onTap: () async {
-                    final uri = Uri.tryParse('mailto:${email.value!.trim()}');
+                    final uri = Uri.tryParse('mailto:${emailValue.trim()}');
                     if (uri != null &&
                         isAllowedSupportLink(uri) &&
                         await canLaunchUrl(uri)) {
@@ -101,7 +101,7 @@ class SupportPage extends StatelessWidget {
                   },
                 ),
               ),
-            if (email?.value != null) const SizedBox(height: 12),
+            if (emailValue != null) const SizedBox(height: 12),
             Card(
               child: ListTile(
                 leading: const Icon(Icons.help_outline),

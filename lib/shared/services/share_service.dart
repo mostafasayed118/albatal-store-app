@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'logger.dart';
+
 /// Opens the platform share sheet with arbitrary content.
 ///
 /// Deliberately named for the capability, not a caller: the §5 product
@@ -45,20 +47,26 @@ final class SharePlusShareService implements ShareService {
     required String content,
     required String mimeType,
   }) async {
+    // The bytes are written on every export rather than cached: the
+    // payload is per-view, and the OS reclaims the temp dir itself.
+    final File file;
     try {
-      // The bytes are written on every export rather than cached: the
-      // payload is per-view, and the OS reclaims the temp dir itself.
       final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName');
-      await file.writeAsString(content);
+      file = await File('${directory.path}/$fileName').writeAsString(content);
+    } on Exception catch (e) {
+      // A real temp-dir/write failure: the sheet can never open, so log it
+      // instead of pretending the user dismissed something.
+      Log.w('Could not write the share file.', error: e);
+      return;
+    }
+    try {
       await SharePlus.instance.share(
         ShareParams(files: [XFile(file.path, mimeType: mimeType)]),
       );
     } on UnimplementedError {
       // share_plus cannot share files on Linux; the app targets mobile.
     } on Exception {
-      // No writable temp dir, or the sheet was dismissed — nothing to
-      // recover.
+      // The sheet was dismissed or the platform refused it.
     }
   }
 }

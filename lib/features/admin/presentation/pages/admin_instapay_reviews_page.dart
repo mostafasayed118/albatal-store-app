@@ -588,6 +588,8 @@ class _ProofThumbnailState extends State<_ProofThumbnail> {
             return Image.network(
               url,
               fit: BoxFit.cover,
+              cacheWidth: 144,
+              cacheHeight: 144,
               loadingBuilder: (context, child, progress) =>
                   progress == null ? child : const _Placeholder(loading: true),
               errorBuilder: (context, error, stackTrace) => _Placeholder(

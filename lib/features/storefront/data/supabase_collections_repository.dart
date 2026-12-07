@@ -32,6 +32,11 @@ final class SupabaseCollectionsRepository implements CollectionsPort {
         collection_products(sort_order, products(${ProductCodec.productSelect}))
       ''';
 
+  /// A hard bound so the embedded product payload cannot grow without
+  /// limit. Active collections are merchandising surfaces; 50 is far above
+  /// any real storefront and keeps the response bounded.
+  static const int _maxCollections = 50;
+
   @override
   Future<Result<List<CollectionDetail>>> fetchActiveCollections() =>
       Result.guard(() async {
@@ -39,6 +44,7 @@ final class SupabaseCollectionsRepository implements CollectionsPort {
             .from('collections')
             .select(_select)
             .eq('is_active', true)
+            .limit(_maxCollections)
             .order('sort_order')
             .order('name');
         // `rows` is statically List via the typed Postgrest builder.

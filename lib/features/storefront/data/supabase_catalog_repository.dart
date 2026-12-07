@@ -313,7 +313,9 @@ final class SupabaseCatalogRepository
             unawaited(persistCatalogCache(_preferences, page.products));
           }
           _pageCache[key] = (page: page, at: DateTime.now());
-          if (_pageCache.length > 20) _pageCache.clear();
+          // Evict the oldest entry, never the whole cache: clearing would
+          // refetch pages the user is still paging through.
+          if (_pageCache.length > 20) _pageCache.remove(_pageCache.keys.first);
           return Success(page);
         },
       );
@@ -475,7 +477,10 @@ final class SupabaseCatalogRepository
         total: safeInt(map, 'total'),
       );
       _facetsCache[key] = (facets: facets, at: DateTime.now());
-      if (_facetsCache.length > 20) _facetsCache.clear();
+      // Evict the oldest entry instead of discarding every warm filter combo.
+      if (_facetsCache.length > 20) {
+        _facetsCache.remove(_facetsCache.keys.first);
+      }
       return Success(facets);
     } on Exception catch (e) {
       return Failure(AppError('Failed to load catalog facets',

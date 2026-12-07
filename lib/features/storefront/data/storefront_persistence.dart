@@ -90,10 +90,26 @@ final class LocalStorefrontPersistence
       }
     }
 
+    // Resolve every off-index line concurrently instead of one serial
+    // round trip per line on the cold-start/offline fallback path.
+    final unresolved = <String>{
+      for (final line in lines)
+        if (!byId.containsKey(safeString(line, 'productId')))
+          safeString(line, 'productId'),
+    };
+    if (unresolved.isNotEmpty) {
+      final resolved = await Future.wait<Product?>(
+        unresolved.map((id) async => productForId(id)),
+      );
+      for (final product in resolved) {
+        if (product != null) byId[product.id] = product;
+      }
+    }
+
     final items = <CartItem>[];
     for (final line in lines) {
       final id = safeString(line, 'productId');
-      final product = byId[id] ?? await productForId(id);
+      final product = byId[id];
       final color = line['color'];
       final length = line['length'];
       final quantity = line['quantity'];
