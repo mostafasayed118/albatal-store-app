@@ -18,6 +18,16 @@ export interface OcrExtraction {
 const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const EXTENDED_ARABIC_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
 
+/// Deployment gate for the InstaPay OCR assist.
+///
+/// The proof image is customer bank data and OCR.space is a third party,
+/// so the assist stays off unless the deployment explicitly sets
+/// `OCR_INSTAPAY_ENABLED=true`. Only the exact lowercase value enables it;
+/// anything else (unset, "1", "TRUE") keeps the disabled default.
+export function ocrAssistEnabled(flag: string | undefined | null): boolean {
+  return flag === "true";
+}
+
 /// Arabic-Indic digits become ASCII; group separators are dropped and the
 /// Arabic decimal separator becomes a dot, so one number grammar covers
 /// both scripts.
