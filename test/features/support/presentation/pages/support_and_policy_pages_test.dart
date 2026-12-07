@@ -162,10 +162,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(
           find.text("Couldn't open that. Please try again."), findsOneWidget);
-
-      await tester.tap(find.text('Frequently Asked Questions'));
-      await tester.pumpAndSettle();
-      expect(find.text('Coming Soon'), findsOneWidget);
+      // The FAQ tile now opens the real FAQ page; that navigation is
+      // pinned in faq_page_test.dart (this harness has no GoRouter).
     });
   });
 }

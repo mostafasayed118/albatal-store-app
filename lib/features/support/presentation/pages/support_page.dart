@@ -109,9 +109,7 @@ class SupportPage extends StatelessWidget {
                 subtitle: Text(l.faqDescription),
                 // Drill-in chevron points in the reading direction (flips in RTL).
                 trailing: Icon(context.directionalTrailingIcon),
-                onTap: () {
-                  showConfirmation(context, l.comingSoon);
-                },
+                onTap: () => context.push(Routes.faq),
               ),
             ),
             const SizedBox(height: 12),

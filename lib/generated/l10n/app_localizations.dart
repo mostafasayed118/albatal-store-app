@@ -2906,6 +2906,102 @@ abstract class AppLocalizations {
   /// **'Find answers to common questions'**
   String get faqDescription;
 
+  /// No description provided for @faqShippingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How long does delivery take, and what does it cost?'**
+  String get faqShippingQuestion;
+
+  /// No description provided for @faqShippingAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'We deliver across Egypt. Your delivery fee and estimated dates are calculated at checkout from your address and order, and in-stock orders are prepared within 1-3 business days. Cut-to-length fabric may need an extra day. See the Shipping Policy for details.'**
+  String get faqShippingAnswer;
+
+  /// No description provided for @faqReturnsQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I return or exchange an item?'**
+  String get faqReturnsQuestion;
+
+  /// No description provided for @faqReturnsAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You can request a return or exchange within 14 days of receiving your order if the item is unused, uncut and in its original packaging. Cut-to-length and custom items cannot be returned, and sale items are final sale unless faulty. If your order arrived damaged or wrong, contact us within 14 days with photos for a replacement or a full refund.'**
+  String get faqReturnsAnswer;
+
+  /// No description provided for @faqPaymentQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which payment methods do you accept?'**
+  String get faqPaymentQuestion;
+
+  /// No description provided for @faqPaymentAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'We accept card payments through Paymob, InstaPay transfers (reviewed after you submit the transfer proof), and cash on delivery where offered. InstaPay orders stay pending until the transfer proof is reviewed.'**
+  String get faqPaymentAnswer;
+
+  /// No description provided for @faqTrackingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I track my order?'**
+  String get faqTrackingQuestion;
+
+  /// No description provided for @faqTrackingAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Orders from your profile to see the status of each order. We notify you when the status changes, and shipped orders show the courier and tracking number in the order details.'**
+  String get faqTrackingAnswer;
+
+  /// No description provided for @faqWishlistQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I save an item or get notified when it is back in stock?'**
+  String get faqWishlistQuestion;
+
+  /// No description provided for @faqWishlistAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on any product to save it to your wishlist. If a saved item is out of stock, turn on \"Notify me when back in stock\" and we will alert you when it is available again.'**
+  String get faqWishlistAnswer;
+
+  /// No description provided for @faqAccountQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How do I reset my password or manage my account?'**
+  String get faqAccountQuestion;
+
+  /// No description provided for @faqAccountAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use \"Forgot password\" on the sign-in screen to reset your password by email. You can also change your password and manage your account from Settings.'**
+  String get faqAccountAnswer;
+
+  /// No description provided for @faqPrivacyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'How is my data used, and how do I delete it?'**
+  String get faqPrivacyQuestion;
+
+  /// No description provided for @faqPrivacyAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'You can delete your account from Settings. Your addresses and account data are removed, while order records may be kept for accounting and legal requirements. The Privacy Policy explains what we collect, why, and who we share it with.'**
+  String get faqPrivacyAnswer;
+
+  /// No description provided for @faqContactQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Still need help?'**
+  String get faqContactQuestion;
+
+  /// No description provided for @faqContactAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach us on WhatsApp or by email from the Customer Support page, or read the Shipping, Returns and Privacy policies for more detail.'**
+  String get faqContactAnswer;
+
   /// No description provided for @products.
   ///
   /// In en, this message translates to:

@@ -186,6 +186,7 @@ final _routes = <RouteBase>[
     ],
   ),
   GoRoute(path: Routes.support, builder: (_, __) => RoutePages.support()),
+  GoRoute(path: Routes.faq, builder: (_, __) => RoutePages.faq()),
   GoRoute(
       path: Routes.privacyPolicy,
       builder: (_, __) => RoutePages.privacyPolicy()),

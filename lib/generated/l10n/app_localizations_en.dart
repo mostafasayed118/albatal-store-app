@@ -1528,6 +1528,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get faqDescription => 'Find answers to common questions';
 
   @override
+  String get faqShippingQuestion =>
+      'How long does delivery take, and what does it cost?';
+
+  @override
+  String get faqShippingAnswer =>
+      'We deliver across Egypt. Your delivery fee and estimated dates are calculated at checkout from your address and order, and in-stock orders are prepared within 1-3 business days. Cut-to-length fabric may need an extra day. See the Shipping Policy for details.';
+
+  @override
+  String get faqReturnsQuestion => 'Can I return or exchange an item?';
+
+  @override
+  String get faqReturnsAnswer =>
+      'You can request a return or exchange within 14 days of receiving your order if the item is unused, uncut and in its original packaging. Cut-to-length and custom items cannot be returned, and sale items are final sale unless faulty. If your order arrived damaged or wrong, contact us within 14 days with photos for a replacement or a full refund.';
+
+  @override
+  String get faqPaymentQuestion => 'Which payment methods do you accept?';
+
+  @override
+  String get faqPaymentAnswer =>
+      'We accept card payments through Paymob, InstaPay transfers (reviewed after you submit the transfer proof), and cash on delivery where offered. InstaPay orders stay pending until the transfer proof is reviewed.';
+
+  @override
+  String get faqTrackingQuestion => 'How do I track my order?';
+
+  @override
+  String get faqTrackingAnswer =>
+      'Open Orders from your profile to see the status of each order. We notify you when the status changes, and shipped orders show the courier and tracking number in the order details.';
+
+  @override
+  String get faqWishlistQuestion =>
+      'How do I save an item or get notified when it is back in stock?';
+
+  @override
+  String get faqWishlistAnswer =>
+      'Tap the heart on any product to save it to your wishlist. If a saved item is out of stock, turn on \"Notify me when back in stock\" and we will alert you when it is available again.';
+
+  @override
+  String get faqAccountQuestion =>
+      'How do I reset my password or manage my account?';
+
+  @override
+  String get faqAccountAnswer =>
+      'Use \"Forgot password\" on the sign-in screen to reset your password by email. You can also change your password and manage your account from Settings.';
+
+  @override
+  String get faqPrivacyQuestion =>
+      'How is my data used, and how do I delete it?';
+
+  @override
+  String get faqPrivacyAnswer =>
+      'You can delete your account from Settings. Your addresses and account data are removed, while order records may be kept for accounting and legal requirements. The Privacy Policy explains what we collect, why, and who we share it with.';
+
+  @override
+  String get faqContactQuestion => 'Still need help?';
+
+  @override
+  String get faqContactAnswer =>
+      'Reach us on WhatsApp or by email from the Customer Support page, or read the Shipping, Returns and Privacy policies for more detail.';
+
+  @override
   String get products => 'Products';
 
   @override
