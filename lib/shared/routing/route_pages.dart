@@ -307,8 +307,7 @@ abstract final class RoutePages {
 
   static Widget adminInventory() => const AdminInventoryPage();
 
-  static Widget adminCatalog() =>
-      AdminCatalogPage(repository: getIt<AdminRepository>());
+  static Widget adminCatalog() => const AdminCatalogPage();
 
   /// Read-only sales dashboard (#12); repository resolved at the
   /// composition root like every other admin destination.

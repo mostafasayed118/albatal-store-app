@@ -11,6 +11,7 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../auth_failure_listener.dart';
 import '../cubit/auth_cubit.dart';
+import '../widgets/auth_form_fields.dart';
 
 /// Minimum accepted password length for new accounts (audit S9).
 const int minPasswordLength = 8;
@@ -132,39 +133,23 @@ class _SignUpPageState extends State<SignUpPage> {
                           : null,
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
+                    AuthEmailField(
                       controller: _emailCtrl,
-                      decoration: InputDecoration(
-                        labelText: l.emailAddress,
-                        prefixIcon: const Icon(Icons.mail_outline),
-                      ),
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
                       validator: (v) =>
                           emailValidator(v, invalidMessage: l.invalidEmail),
                     ),
                     const SizedBox(height: 16),
-                    TextFormField(
+                    AuthPasswordField(
                       controller: _passwordCtrl,
-                      decoration: InputDecoration(
-                        labelText: l.password,
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        // State the full rule up front so the user never has
-                        // to learn it from a validation error. Uses the
-                        // existing localized too-short copy; the letter+digit
-                        // fallback stays English until the next l10n
-                        // regen (lib-only scope — no .arb edits in this slice).
-                        helperText: l.passwordTooShort,
-                        suffixIcon: IconButton(
-                          tooltip: l.passwordVisibility,
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                          icon: Icon(_obscure
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                        ),
-                      ),
-                      obscureText: _obscure,
-                      textInputAction: TextInputAction.next,
+                      obscure: _obscure,
+                      onToggleObscure: () =>
+                          setState(() => _obscure = !_obscure),
+                      // State the full rule up front so the user never has
+                      // to learn it from a validation error. Uses the
+                      // existing localized too-short copy; the letter+digit
+                      // fallback stays English until the next l10n
+                      // regen (lib-only scope — no .arb edits in this slice).
+                      helperText: l.passwordTooShort,
                       validator: (v) => signUpPasswordValidator(
                         v,
                         tooShortMessage: l.passwordTooShort,

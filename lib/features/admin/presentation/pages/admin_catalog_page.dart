@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/app_error.dart';
@@ -10,21 +11,19 @@ import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/logger.dart';
-import '../../domain/repositories/admin_repository.dart';
+import '../cubit/admin_cubit.dart';
 import '../widgets/dashboard/admin_action_tile.dart';
 
 /// Admin catalog management — product and category overview.
 ///
-/// The repository is constructor-injected (audit P1); the router resolves
-/// it at the composition root.
+/// The access probe goes through the shell-owned [AdminCubit], not the
+/// repository (audit: presentation pages dispatch, they do not read data).
 class AdminCatalogPage extends StatelessWidget {
-  const AdminCatalogPage({super.key, required this.repository});
-
-  final AdminRepository repository;
+  const AdminCatalogPage({super.key});
 
   Future<void> _guardedPush(BuildContext context, String location) async {
     try {
-      final isAdmin = await repository.isCurrentUserAdmin();
+      final isAdmin = await context.read<AdminCubit>().ensureAdmin();
       if (!context.mounted) return;
       if (!isAdmin) {
         showFloatingError(context, context.l10n.adminAccessRequired);

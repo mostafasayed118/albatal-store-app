@@ -12,13 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// blanket exemption.
 void main() {
   const allowlist = {
-    'lib/features/admin/presentation/pages/admin_catalog_page.dart':
-        'KNOWN-VIOLATION: guarded navigation calls repository.isCurrentUserAdmin() '
-            '(read-only access check, no CRUD state); pre-existing MW-4 item.',
-    'lib/features/admin/presentation/pages/admin_image_upload_flow.dart':
-        'KNOWN-VIOLATION: pure context-free upload helper calls '
-            'repository.adminSetProductImages; it is invoked by AdminImagesCubit, '
-            'not a widget State. Expected to shrink when the helper moves to data.',
     'lib/features/support/presentation/pages/support_page.dart':
         'KNOWN-VIOLATION: StatelessWidget calls supportRepository.getChannels() '
             'inline; outside MW-4 admin scope, tracked for a later wave.',
