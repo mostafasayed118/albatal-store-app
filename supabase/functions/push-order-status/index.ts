@@ -33,7 +33,7 @@
 //          PUSH_ORDER_STATUS_INTERNAL_KEY
 // ============================================================
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.8';
 import { corsHeadersFor, jsonHeadersFor, requireCors } from '../_shared/cors.ts';
 import { constantTimeEquals, requireSecret } from '../_shared/secrets.ts';
 
