@@ -4,6 +4,7 @@ import '../../../../core/entities/collection.dart';
 import '../../../../core/error/app_error.dart';
 import '../../../../core/error/failure_codes.dart';
 import '../../../../core/error/result.dart';
+import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/storage_service.dart';
 import '../domain/repositories/collections_port.dart';
 import 'collection_mapper.dart';
@@ -48,6 +49,12 @@ final class SupabaseCollectionsRepository implements CollectionsPort {
             .order('sort_order')
             .order('name');
         // `rows` is statically List via the typed Postgrest builder.
+        if (rows.length >= _maxCollections) {
+          // Silent truncation would hide collections from home; at least
+          // leave a trace when the bound is reached.
+          Log.w('Active collections reached the $_maxCollections cap; '
+              'the home rails are truncated.');
+        }
         return rows
             .whereType<Map<String, dynamic>>()
             .map((row) => CollectionCodec.detailFromRow(row,

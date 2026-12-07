@@ -6,8 +6,8 @@ backend. Built feature-first with Clean Architecture and Cubit/BLoC.
 
 [![CI](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml)
 [![Android Release](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml)
-![Tests](https://img.shields.io/badge/tests-2%2C352%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98.66%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-2%2C576%20(last%20full%20run)-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.64%25-brightgreen)
 
 ## What the app does
 
@@ -58,8 +58,8 @@ records the last full measurement, not a live value.
 
 | Metric | Last recorded value | Source |
 |---|---|---|
-| Unit + widget tests | **2,576 passed / 1 skipped** | `docs/internal/STATE.md` (2026-11 full run) |
-| Line coverage | **98.66%** (CI enforces a coverage ratchet) | `docs/internal/STATE.md` |
+| Unit + widget tests | **2,576 passed / 1 skipped** | `docs/internal/STATE.md` (latest recorded full run) |
+| Line coverage | **98.64%** (CI enforces a coverage ratchet) | `docs/internal/STATE.md` |
 | ARB parity | **en 734 / ar 734** | `python scripts/check_ci_consistency.py` |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
 | Admin `setState` data logic | **25 → 2 call sites** (historical) | `docs/internal/PHASE6_REPORT.md` |
@@ -79,9 +79,10 @@ them unreliable); emulator screenshots are the visual verification.
   owner-run SQL scripts. Migrations are applied on staging and production through
   **092** (last recorded 2026-12-03); the older "083/084/085 not applied" note was obsolete.
 - **Staging smoke remains UNKNOWN** (owner-only).
-- Master CI status is the badge above. A past `Deployment Readiness` failure and a
-  cancelled `Android Release Build` were re-run green; do not treat this README as CI state.
-- `integration.yml` has never run on GitHub; emulator flows there are UNKNOWN.
+- Master CI status is the badge above. A past `Deployment Readiness` failure was
+  re-run green; do not treat this README as CI state.
+- `integration.yml` runs weekly on master; its emulator flows are currently
+  failing (see the GitHub Actions runs), so they are UNKNOWN as evidence.
 - No real-device performance profile was captured.
 - The Arabic invoice was inspected from a locally generated fake-order PDF,
   **never opened from staging**.

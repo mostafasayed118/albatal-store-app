@@ -258,9 +258,13 @@ final class SupabaseCatalogRepository
     int limit = 24,
   }) async {
     final key = _pageKey(filters, cursor, limit);
-    final cachedPage = _pageCache[key];
+    // Remove-then-reinsert on a hit keeps the eviction order LRU: a Dart
+    // Map preserves insertion order, so a hot early page is not evicted
+    // first just because it was loaded first.
+    final cachedPage = _pageCache.remove(key);
     if (cachedPage != null &&
         DateTime.now().difference(cachedPage.at) < _cacheTTL) {
+      _pageCache[key] = cachedPage;
       return Success(cachedPage.page);
     }
 
@@ -445,8 +449,9 @@ final class SupabaseCatalogRepository
     CatalogFilters filters = const CatalogFilters(),
   }) async {
     final key = catalogFacetsParams(filters: filters).values.join('|');
-    final cached = _facetsCache[key];
+    final cached = _facetsCache.remove(key);
     if (cached != null && DateTime.now().difference(cached.at) < _cacheTTL) {
+      _facetsCache[key] = cached;
       return Success(cached.facets);
     }
     try {
