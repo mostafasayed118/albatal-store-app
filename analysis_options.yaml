@@ -1,4 +1,11 @@
 analyzer:
+  language:
+    strict-casts: true
+    # strict-inference was measured on this branch (2026-12-08): enabling it
+    # adds 173 inference_failure_* warnings (151 function invocation, 15
+    # collection literal, 6 instance creation, 1 untyped parameter) across
+    # lib/ and test/. Too broad for a safe mechanical pass; enable it only
+    # with a dedicated cleanup wave.
   exclude:
     - build/**
     - android/**
