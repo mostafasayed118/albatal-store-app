@@ -352,6 +352,8 @@ abstract final class RoutePages {
   static Widget support() =>
       SupportPage(supportRepository: getIt<SupportRepository>());
 
+  static Widget faq() => const FaqPage();
+
   static Widget privacyPolicy() => const PrivacyPolicyPage();
 
   static Widget terms() => const TermsOfServicePage();

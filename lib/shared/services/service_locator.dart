@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/addresses/data/local_address_repository.dart';
+import '../../features/addresses/data/supabase_address_repository.dart';
+import '../../features/addresses/data/supabase_address_sync_remote.dart';
 import '../../features/addresses/domain/repositories/address_repository.dart';
 import '../../features/admin/data/admin_instapay_store.dart';
 import '../../features/admin/data/supabase_admin_repository.dart';
@@ -38,13 +40,17 @@ import '../../features/storefront/data/local_wishlist_repository.dart';
 import '../../features/storefront/data/recent_searches_store.dart';
 import '../../features/storefront/data/recently_viewed_store.dart';
 import '../../features/storefront/data/storefront_persistence.dart';
+import '../../features/storefront/data/supabase_cart_repository.dart';
+import '../../features/storefront/data/supabase_cart_sync_remote.dart';
 import '../../features/storefront/data/supabase_catalog_repository.dart';
 import '../../features/storefront/data/supabase_collections_repository.dart';
 import '../../features/storefront/data/supabase_coupons_repository.dart';
 import '../../features/storefront/data/supabase_orders_repository.dart';
+import '../../features/storefront/data/supabase_restock_subscription_remote.dart';
 import '../../features/storefront/data/supabase_reviews_repository.dart';
 import '../../features/storefront/data/supabase_wishlist_repository.dart';
 import '../../features/storefront/data/supabase_wishlist_sync_remote.dart';
+import '../../features/storefront/data/synced_back_in_stock_alert_store.dart';
 import '../../features/storefront/data/wholesale_price_store.dart';
 import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/cart_repository.dart';
@@ -115,8 +121,13 @@ Future<void> configureDependencies() async {
             secureStore: getIt<SecureStore>()))
     // One shared instance behind both registrations: the auth wipe and
     // the address book must observe the same on-device store.
-    ..registerLazySingleton<AddressRepository>(
-        () => getIt<LocalAddressRepository>())
+    // Cloud sync (migration 095): local-first decorator; guests behave
+    // exactly as before and the sign-out wipe stays local-only.
+    ..registerLazySingleton<AddressRepository>(() => SupabaseAddressRepository(
+          local: getIt<LocalAddressRepository>(),
+          remote: SupabaseAddressSyncRemote(client: getIt<SupabaseClient>()),
+          session: getIt<AuthSessionPort>(),
+        ))
     ..registerLazySingleton<AdminRepository>(
         () => SupabaseAdminRepository(client: getIt<SupabaseClient>()))
     // Narrow admin ports (audit Top-5 #5 ISP): single-concern pages depend
@@ -168,8 +179,14 @@ Future<void> configureDependencies() async {
     // in the presentation layer.
     ..registerLazySingleton<AuthSessionPort>(
         () => SupabaseAuthSessionPort(client: getIt<SupabaseClient>()))
-    ..registerLazySingleton<CartRepository>(
-        () => LocalCartRepository(getIt<LocalStorefrontPersistence>()))
+    // Cart sync (migration 095): decorator over the local repository.
+    // Guests behave exactly as before (local only); signed-in users
+    // merge/push through cart_items with local fallback.
+    ..registerLazySingleton<CartRepository>(() => SupabaseCartRepository(
+          local: LocalCartRepository(getIt<LocalStorefrontPersistence>()),
+          remote: SupabaseCartSyncRemote(client: getIt<SupabaseClient>()),
+          session: getIt<AuthSessionPort>(),
+        ))
     // Wishlist sync (Batch 3 #6, migration 075): decorator over the local
     // repository. Guests behave exactly as before (local only); signed-in
     // users union-merge through `sync_wishlist` with local fallback.
@@ -249,9 +266,16 @@ Future<void> configureDependencies() async {
         () => PrefsNotificationStore(getIt<SharedPreferences>()))
     ..registerLazySingleton<NotificationService>(
         () => LocalNotificationService(prefs: getIt<NotificationPrefsStore>()))
-    // Task #5: per-product back-in-stock alert opt-ins (client-side).
+    // Task #5: per-product back-in-stock alert opt-ins. Local-first
+    // (migration 094): guests behave exactly as before; signed-in users
+    // mirror the toggle into restock_subscriptions best-effort.
     ..registerLazySingleton<BackInStockAlertStore>(
-        () => PrefsBackInStockAlertStore(getIt<SharedPreferences>()))
+        () => SyncedBackInStockAlertStore(
+              local: PrefsBackInStockAlertStore(getIt<SharedPreferences>()),
+              remote: SupabaseRestockSubscriptionRemote(
+                  client: getIt<SupabaseClient>()),
+              session: getIt<AuthSessionPort>(),
+            ))
     ..registerLazySingleton<PushService>(() => OneSignalPushService())
     // §15: OAuth sign-in + biometric app lock (both fail-soft).
     ..registerLazySingleton<OAuthService>(

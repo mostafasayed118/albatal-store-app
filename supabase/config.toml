@@ -103,6 +103,11 @@ verify_jwt = false
 # has no user JWT; the x-internal-key header is the auth.
 verify_jwt = false
 
+[functions.push-restock]
+# Drains the restock outbox (migration 094). Called by a scheduler,
+# not the Flutter client; the x-internal-key header is the auth.
+verify_jwt = false
+
 [functions.delete-account]
 # Called by the Flutter client with the user's own JWT; the
 # function re-verifies the session and refuses admin accounts

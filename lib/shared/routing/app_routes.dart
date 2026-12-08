@@ -33,6 +33,7 @@ abstract final class Routes {
   /// Read-only standalone reviews route (Checkpoint B, screen 13).
   static const reviews = '/reviews';
   static const support = '/support';
+  static const faq = '/faq';
   static const terms = '/terms';
   static const shippingPolicy = '/shipping-policy';
   static const returnsPolicy = '/returns-policy';
