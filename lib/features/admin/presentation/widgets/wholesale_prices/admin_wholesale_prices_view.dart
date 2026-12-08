@@ -125,8 +125,14 @@ final class AdminWholesalePricesView extends StatelessWidget {
   /// existing row.
   Future<void> _showPriceSheet(BuildContext context,
       [AdminWholesalePriceEntry? entry]) async {
-    final priceController = TextEditingController(
-        text: entry == null ? '' : (entry.priceMinor ~/ 100).toString());
+    // Preserve piasters when editing: whole-pounds formatting would
+    // silently drop the fractional part on an unchanged re-save.
+    final initialPrice = entry == null
+        ? ''
+        : entry.priceMinor % 100 == 0
+            ? (entry.priceMinor ~/ 100).toString()
+            : (entry.priceMinor / 100).toStringAsFixed(2);
+    final priceController = TextEditingController(text: initialPrice);
     String? selectedProductId;
     try {
       await showModalBottomSheet<void>(
@@ -166,7 +172,8 @@ final class AdminWholesalePricesView extends StatelessWidget {
                 const SizedBox(height: 12),
                 TextField(
                   controller: priceController,
-                  keyboardType: TextInputType.number,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                       labelText: sheetContext.l10n.adminWholesalePriceEgp),
                 ),
@@ -174,10 +181,29 @@ final class AdminWholesalePricesView extends StatelessWidget {
                 FilledButton(
                   onPressed: () {
                     final productId = entry?.productId ?? selectedProductId;
-                    final egp = int.tryParse(priceController.text.trim());
-                    if (productId == null || egp == null || egp <= 0) return;
+                    final egpMajor =
+                        double.tryParse(priceController.text.trim());
+                    if (productId == null) {
+                      ScaffoldMessenger.of(sheetContext).showSnackBar(
+                        SnackBar(
+                          content: Text(sheetContext.l10n.fieldRequired),
+                        ),
+                      );
+                      return;
+                    }
+                    if (egpMajor == null ||
+                        !egpMajor.isFinite ||
+                        egpMajor <= 0) {
+                      ScaffoldMessenger.of(sheetContext).showSnackBar(
+                        SnackBar(
+                          content: Text(sheetContext.l10n.adminInvalidAmount),
+                        ),
+                      );
+                      return;
+                    }
                     sheetContext.read<AdminWholesalePricesCubit>().upsertPrice(
-                        productId: productId, priceMinor: egp * 100);
+                        productId: productId,
+                        priceMinor: (egpMajor * 100).round());
                     Navigator.of(sheetContext).pop();
                   },
                   child: Text(entry == null

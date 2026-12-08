@@ -317,7 +317,9 @@ final class ProductDetailsCubit extends Cubit<DetailsState> {
   void setCutLength(double meters) {
     final product = state.product;
     if (product == null || !product.sellByLength) return;
-    final minCut = product.minCutMeters ?? 0.5;
+    // Corrupt catalog values must never throw: clamp() throws when
+    // lower > upper, so bound the minimum cut into the valid grid first.
+    final minCut = (product.minCutMeters ?? 0.5).clamp(0.5, 50.0);
     var clamped = meters.clamp(minCut, 50.0);
     // snap to 0.5 m grid (away from zero so 0.4 -> 0.5, not 0.0)
     final snapped = (clamped * 2).roundToDouble() / 2;

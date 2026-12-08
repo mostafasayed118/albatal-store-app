@@ -55,6 +55,10 @@ String proofServerFailureMessage(String serverMessage) =>
 ///
 /// [ext] must already be lowercased + trimmed — the same normalization
 /// the service applies before putting it in the request body.
+/// Maximum accepted proof size (5 MB), mirroring the image-picker cap on
+/// the instructions page so the service path enforces the same bound.
+const int maxInstapayProofBytes = 5 * 1024 * 1024;
+
 PaymentFailed? validateInstapayProof({
   required List<int> proofBytes,
   required String ext,
@@ -64,6 +68,12 @@ PaymentFailed? validateInstapayProof({
     return const PaymentFailed(
       message: 'Attach the transfer screenshot to continue.',
       code: 'proof_missing',
+    );
+  }
+  if (proofBytes.length > maxInstapayProofBytes) {
+    return const PaymentFailed(
+      message: 'Screenshot is too large. Please choose a smaller image.',
+      code: 'proof_too_large',
     );
   }
   if (!allowed.contains(ext)) {

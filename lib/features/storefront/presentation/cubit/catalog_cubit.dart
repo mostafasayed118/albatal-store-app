@@ -128,8 +128,8 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// Live flash-sale countdown; single-value events once per second.
   /// Emits the initial remaining value immediately on
   /// [startFlashSale], clamps at `Duration.zero`, and closes with the
-  /// cubit. No widget reads the countdown today; the stream keeps the
-  /// capability available without polluting state equality.
+  /// cubit. HomePage passes this stream into its flash-sale section;
+  /// ticks stay off [CatalogState] so they never pollute state equality.
   Stream<Duration> get flashCountdown => _flashCountdown.stream;
 
   /// Widget-owned 60s flash poll moved here (audit Task 8a): the poll
@@ -366,7 +366,9 @@ final class CatalogCubit extends Cubit<CatalogState> {
     _queryDebounce?.cancel();
     // Drop the previous filter set's facets immediately; stale bounds must
     // not drive the slider while the new facet request is in flight.
-    emit(state.copyWith(filters: filters, clearFacets: true));
+    // totalPages resets with them so the old filter's page count cannot
+    // clamp the new result set.
+    emit(state.copyWith(filters: filters, clearFacets: true, totalPages: 0));
     unawaited(loadFirstPage());
   }
 
@@ -383,7 +385,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
         totalPages: facets.total == 0 ? 0 : (facets.total / _pageSize).ceil(),
       )),
       // Pre-085 or offline: clear so the UI derives from the loaded pages.
-      failure: (_) => emit(state.copyWith(clearFacets: true)),
+      failure: (_) => emit(state.copyWith(clearFacets: true, totalPages: 0)),
     );
   }
 

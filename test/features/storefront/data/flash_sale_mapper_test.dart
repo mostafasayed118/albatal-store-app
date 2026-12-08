@@ -32,12 +32,10 @@ void main() {
       expect(sale.endsAt, DateTime.parse('2026-08-26T00:00:00Z'));
     });
 
-    test('defaults discount to 15 and endsAt to null when absent', () {
-      final sale = FlashSaleCodec.fromRow({'product_id': 'p3'});
-
-      expect(sale, isNotNull);
-      expect(sale!.discountPct, 15);
-      expect(sale.endsAt, isNull);
+    test('skips the row when discount is absent (no fabricated fallback)', () {
+      // Full-check P2-60: a row without a usable percent must not render
+      // an invented discount badge; callers skip null rows.
+      expect(FlashSaleCodec.fromRow({'product_id': 'p3'}), isNull);
     });
 
     test('returns null when product_id is missing or empty', () {
@@ -46,16 +44,26 @@ void main() {
           isNull);
     });
 
-    test('never throws on garbage values', () {
+    test('garbage ends_at degrades to null on a valid row', () {
+      final sale = FlashSaleCodec.fromRow({
+        'product_id': 'p5',
+        'discount_pct': 20,
+        'ends_at': 'not-a-date',
+      });
+
+      expect(sale, isNotNull);
+      expect(sale!.discountPct, 20);
+      expect(sale.endsAt, isNull);
+    });
+
+    test('never throws on garbage values; unusable discount skips the row', () {
       final sale = FlashSaleCodec.fromRow({
         'product_id': 'p4',
         'discount_pct': 'half-off',
         'ends_at': 'not-a-date',
       });
 
-      expect(sale, isNotNull);
-      expect(sale!.discountPct, 15);
-      expect(sale.endsAt, isNull);
+      expect(sale, isNull);
     });
   });
 }

@@ -386,16 +386,18 @@ void main() {
 
   group('CatalogCubit — newest sort', () {
     blocTest<CatalogCubit, CatalogState>(
-      'sorts products by newest (id descending)',
+      'preserves server order for newest (no client id sort)',
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
       act: (cubit) => cubit.selectSort(CatalogSort.newest),
       verify: (cubit) {
+        // Full-check P1-10: the RPC already orders newest by created_at
+        // DESC; the client must not re-sort by id string.
         expect(cubit.state.filters.sort, CatalogSort.newest);
-        final ids = cubit.state.visible.map((p) => p.id).toList();
-        for (var i = 0; i < ids.length - 1; i++) {
-          expect(ids[i].compareTo(ids[i + 1]), greaterThanOrEqualTo(0));
-        }
+        expect(
+          cubit.state.visible.map((p) => p.id).toList(),
+          cubit.state.allProducts.map((p) => p.id).toList(),
+        );
       },
     );
   });

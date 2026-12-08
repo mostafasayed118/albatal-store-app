@@ -143,7 +143,22 @@ final class AdminCouponsView extends StatelessWidget {
                 onPressed: () {
                   final code = codeController.text.trim();
                   final egp = int.tryParse(discountController.text.trim());
-                  if (code.isEmpty || egp == null || egp <= 0) return;
+                  if (code.isEmpty) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(
+                      SnackBar(
+                        content: Text(sheetContext.l10n.fieldRequired),
+                      ),
+                    );
+                    return;
+                  }
+                  if (egp == null || egp <= 0) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(
+                      SnackBar(
+                        content: Text(sheetContext.l10n.adminInvalidAmount),
+                      ),
+                    );
+                    return;
+                  }
                   context.read<AdminCouponsCubit>().createCoupon(
                         code: code,
                         discountMinor: egp * 100,

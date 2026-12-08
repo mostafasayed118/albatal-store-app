@@ -40,23 +40,20 @@ class BackInStockToggle extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-          SizedBox(
-            height: 32,
-            child: Switch(
-              value: enabled,
-              onChanged: (v) {
-                context
-                    .read<WishlistCubit>()
-                    .toggleBackInStockAlert(product.id, v);
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(SnackBar(
-                    content: Text(v
-                        ? l.backInStockAlertOn(product.name)
-                        : l.backInStockAlertOff),
-                  ));
-              },
-            ),
+          Switch(
+            value: enabled,
+            onChanged: (v) {
+              context
+                  .read<WishlistCubit>()
+                  .toggleBackInStockAlert(product.id, v);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(SnackBar(
+                  content: Text(v
+                      ? l.backInStockAlertOn(product.name)
+                      : l.backInStockAlertOff),
+                ));
+            },
           ),
         ],
       ),

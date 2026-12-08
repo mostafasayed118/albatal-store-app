@@ -15,7 +15,7 @@ import '../../../../shared/services/oauth_service.dart';
 import '../auth_failure_listener.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_form_fields.dart';
-import 'sign_up_page.dart' show passwordValidator;
+import 'sign_up_page.dart' show signInPasswordValidator;
 
 class SignInPage extends StatefulWidget {
   const SignInPage({super.key, this.oauthService});
@@ -114,10 +114,10 @@ class _SignInPageState extends State<SignInPage> {
                     enableSuggestions: false,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
-                    // Unified 8-char rule: the sign-up constant is the
-                    // source (imported above), not a page-local literal.
-                    validator: (v) => passwordValidator(v,
-                        tooShortMessage: l.passwordTooShort),
+                    // Sign-in accepts legacy credentials: only an empty
+                    // field is blocked here (strength lives at sign-up).
+                    validator: (v) => signInPasswordValidator(v,
+                        requiredMessage: l.fieldRequired),
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,

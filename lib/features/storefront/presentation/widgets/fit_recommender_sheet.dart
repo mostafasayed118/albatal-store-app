@@ -97,15 +97,15 @@ class _FitRecommenderSheetState extends State<FitRecommenderSheet> {
           Row(
             children: [
               IconButton(
-                tooltip: l.fitHeight,
+                tooltip: l.decreaseValue,
                 onPressed: () => setState(() => _heightCm =
                     (_heightCm - kFitHeightStepCm)
                         .clamp(kFitMinHeightCm, kFitMaxHeightCm)),
                 icon: const Icon(Icons.remove_circle_outline),
               ),
-              Text('${_heightCm.toStringAsFixed(0)} cm'),
+              Text('${_heightCm.toStringAsFixed(0)} ${l.unitCm}'),
               IconButton(
-                tooltip: l.fitHeight,
+                tooltip: l.increaseValue,
                 onPressed: () => setState(() => _heightCm =
                     (_heightCm + kFitHeightStepCm)
                         .clamp(kFitMinHeightCm, kFitMaxHeightCm)),

@@ -53,14 +53,18 @@ extension ProductCodec on Product {
     if (id.isEmpty || name.isEmpty) return null;
 
     final basePrice = safeInt(row, 'base_price');
-    final oldPrice = optInt(row, 'old_price');
-    // Fail-closed visibility (Batch 1): corrupt non-positive prices still
-    // render as zero (existing contract) but are now logged with the
-    // product id so the catalog team can fix the row instead of shipping
-    // a silent "free" product.
+    // Fail-closed visibility (Batch 1): a corrupt non-positive price is
+    // logged with the product id and the row is skipped, so a bad row can
+    // never render as a silent "free" product (or trip the Money assert
+    // in debug builds).
     if (basePrice <= 0) {
-      Log.w('storefront product $id has non-positive base_price $basePrice');
+      Log.w(
+          'storefront product $id skipped: non-positive base_price $basePrice');
+      return null;
     }
+    final oldPriceRaw = optInt(row, 'old_price');
+    final oldPrice =
+        (oldPriceRaw == null || oldPriceRaw <= 0) ? null : oldPriceRaw;
 
     // Derive sizes and colors from variants. Malformed variant rows are
     // skipped rather than throwing into the repository.
@@ -307,20 +311,29 @@ extension ProductCodec on Product {
 
 /// Codec for flash-sale rows from the `get_active_flash_sales` RPC.
 ///
-/// All parsing is total: rows without a usable `product_id` return `null`
-/// (callers skip them) and every other malformed value degrades to the
-/// entity default — a bad row never throws into the cubit.
+/// All parsing is total: rows without a usable `product_id`, or without a
+/// discount percent in the valid 1..100 range, return `null` (callers skip
+/// them) instead of fabricating a fallback percent. A bad row never throws
+/// into the cubit.
 extension FlashSaleCodec on FlashSale {
   static FlashSale? fromRow(Map<String, dynamic> row) {
     final productId = row['product_id'];
     if (productId is! String || productId.isEmpty) return null;
 
     final discountRaw = row['discount_pct'] ?? row['discountPct'];
-    final discountPct = discountRaw is int
-        ? discountRaw
-        : (discountRaw is num
-            ? discountRaw.toInt()
-            : FlashSale.defaultDiscountPct);
+    final int? discountPct;
+    if (discountRaw is int) {
+      discountPct = discountRaw;
+    } else if (discountRaw is num) {
+      discountPct = discountRaw.toInt();
+    } else if (discountRaw is String) {
+      discountPct = int.tryParse(discountRaw.trim());
+    } else {
+      discountPct = null;
+    }
+    if (discountPct == null || discountPct < 1 || discountPct > 100) {
+      return null;
+    }
 
     final endsRaw = row['ends_at'] ?? row['endsAt'] ?? row['end_at'];
     final endsAt = endsRaw is DateTime

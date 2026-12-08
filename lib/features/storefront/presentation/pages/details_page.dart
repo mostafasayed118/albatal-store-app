@@ -262,23 +262,32 @@ class _DetailsPageState extends State<DetailsPage> {
                         top: 12,
                         end: 12,
                         child: BlocBuilder<WishlistCubit, WishlistState>(
-                          builder: (context, wishlist) => Semantics(
-                            button: true,
-                            child: GestureDetector(
-                              onTap: () =>
-                                  context.read<WishlistCubit>().toggle(p.id),
-                              child: Container(
-                                padding: const EdgeInsetsDirectional.all(8),
-                                decoration: BoxDecoration(
-                                  color: scheme.surface.withValues(alpha: .85),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: WishlistHeart(
-                                  isWishlisted: wishlist.ids.contains(p.id),
+                          builder: (context, wishlist) {
+                            final wishlisted = wishlist.ids.contains(p.id);
+                            return Semantics(
+                              button: true,
+                              selected: wishlisted,
+                              label:
+                                  '${wishlisted ? l.removeFromWishlistAction : l.addToWishlist}, ${p.name}',
+                              child: GestureDetector(
+                                onTap: () =>
+                                    context.read<WishlistCubit>().toggle(p.id),
+                                child: Container(
+                                  // 20px glyph + 14px padding each side keeps
+                                  // the touch target at the 48dp house floor.
+                                  padding: const EdgeInsetsDirectional.all(14),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        scheme.surface.withValues(alpha: .85),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: WishlistHeart(
+                                    isWishlisted: wishlisted,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
                       ),
                     ],

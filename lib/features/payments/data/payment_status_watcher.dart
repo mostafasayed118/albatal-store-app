@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/entities/money.dart';
 import '../../../core/utils/safe_parse.dart';
 import '../../../shared/services/logger.dart';
+import '../../../shared/utils/app_durations.dart';
 import '../domain/entities/payment.dart';
 
 /// Watches the `payments` row for an order via Supabase Realtime.
@@ -123,7 +124,8 @@ final class PaymentStatusWatcher {
       // in-flight guard prevents overlapping polls if a poll is
       // slower than the interval.
       var pollInFlight = false;
-      fallbackTimer = Timer.periodic(const Duration(seconds: 45), (_) async {
+      fallbackTimer =
+          Timer.periodic(AppDurations.paymentPollInterval, (_) async {
         if (pollInFlight ||
             completer.isCompleted ||
             controller.isClosed ||

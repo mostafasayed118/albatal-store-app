@@ -19,6 +19,9 @@ final class SupabaseAdminCatalog implements AdminCatalogPort {
 
   final SupabaseClient _client;
 
+  /// Bounded admin product list page (first 100 rows by name).
+  static const _adminProductsLimit = 100;
+
   static const _adminProductSelect =
       'id, name, slug, description, composition, care, origin, category_id, '
       'base_price, is_active, width_cm, gsm, sell_by_length, min_cut_meters, '
@@ -41,8 +44,8 @@ final class SupabaseAdminCatalog implements AdminCatalogPort {
             .from('products')
             .select(_adminProductSelect)
             .order('name')
-            .limit(100)
-            .range(0, 99);
+            .limit(_adminProductsLimit)
+            .range(0, _adminProductsLimit - 1);
         // Static type is already List (typed Postgrest builder) — per-row
         // safety lives in the mappers (whereType/optString), same as before.
         return AdminMappers.productsFromRows(rows);

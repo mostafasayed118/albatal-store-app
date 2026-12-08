@@ -836,5 +836,18 @@
   "adminCollectionDescription": "الوصف",
   "adminCollectionImageUrl": "رابط صورة الغلاف",
   "adminCollectionSortOrder": "ترتيب العرض",
-  "adminCollectionPickProducts": "المنتجات"
+  "adminCollectionPickProducts": "المنتجات",
+  "passwordWeak": "كلمة المرور يجب أن تحتوي على حرف ورقم على الأقل",
+  "paymobReload": "إعادة تحميل الصفحة",
+  "reviewStarLabel": "{stars} نجوم",
+  "@reviewStarLabel": {
+    "placeholders": {
+      "stars": {"type": "int"}
+    }
+  },
+  "increaseValue": "زيادة",
+  "decreaseValue": "نقصان",
+  "unitCm": "سم",
+  "unitM": "م",
+  "adminInvalidAmount": "أدخل مبلغًا صحيحًا أكبر من صفر"
 }

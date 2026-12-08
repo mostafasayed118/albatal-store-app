@@ -14,6 +14,9 @@ final class SupabaseAdminReviews implements AdminReviewsPort {
 
   final SupabaseClient _client;
 
+  /// Bounded pending-review queue page.
+  static const _pendingReviewsLimit = 100;
+
   @override
   Future<Result<List<PendingReviewRow>>> fetchPendingReviews() =>
       Result.guard(() async {
@@ -22,7 +25,7 @@ final class SupabaseAdminReviews implements AdminReviewsPort {
             .select('id, product_id, text, rating, admin_reply, replied_at')
             .eq('status', 'pending')
             .order('created_at', ascending: false)
-            .limit(100);
+            .limit(_pendingReviewsLimit);
         // Total decode parity with the customers fetch: mistyped rows
         // degrade to skips instead of one malformed review failing the
         // whole pending queue. Rows without a usable id/product_id

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../extensions/build_context_x.dart';
 import '../../theme/app_colors.dart';
 
 /// Stitch search bar — rounded-full, surfaceContainerLow #F3F3F3.
@@ -69,7 +70,7 @@ class StitchSearchBar extends StatelessWidget {
                 textInputAction: TextInputAction.search,
                 style: Theme.of(context).textTheme.bodyMedium,
                 decoration: InputDecoration(
-                  hintText: hintText ?? 'Search fabrics, colors, textures…',
+                  hintText: hintText ?? context.l10n.searchFabrics,
                   hintStyle: TextStyle(
                     color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),

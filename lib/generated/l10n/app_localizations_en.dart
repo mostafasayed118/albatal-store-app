@@ -2432,4 +2432,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminCollectionPickProducts => 'Products';
+
+  @override
+  String get passwordWeak =>
+      'Password must contain at least one letter and one digit';
+
+  @override
+  String get paymobReload => 'Reload page';
+
+  @override
+  String reviewStarLabel(int stars) {
+    return '$stars stars';
+  }
+
+  @override
+  String get increaseValue => 'Increase';
+
+  @override
+  String get decreaseValue => 'Decrease';
+
+  @override
+  String get unitCm => 'cm';
+
+  @override
+  String get unitM => 'm';
+
+  @override
+  String get adminInvalidAmount => 'Enter a valid amount greater than zero';
 }

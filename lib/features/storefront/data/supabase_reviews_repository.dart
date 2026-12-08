@@ -22,6 +22,9 @@ final class SupabaseReviewsRepository implements ReviewsRepository {
   final SupabaseClient _client;
   final StorageService _storage;
 
+  /// Bounded per-product review list page.
+  static const _reviewsPerProductLimit = 50;
+
   @override
   Future<Result<List<ProductReview>>> fetchForProduct(String productId) async {
     try {
@@ -31,7 +34,7 @@ final class SupabaseReviewsRepository implements ReviewsRepository {
               'photo_url, admin_reply, replied_at')
           .eq('product_id', productId)
           .order('created_at', ascending: false)
-          .limit(50);
+          .limit(_reviewsPerProductLimit);
       // Widen to List<dynamic> by assignment (no `as` cast): per-row
       // `is! Map` + `safeMap` below keep one malformed row from failing
       // the whole list.
