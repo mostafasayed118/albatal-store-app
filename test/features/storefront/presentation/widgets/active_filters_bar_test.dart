@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -43,16 +43,16 @@ class _Repo with FetchRelatedFromProducts implements CatalogRepository {
 
 CatalogCubit _fullyFilteredCubit() {
   return CatalogCubit(const _Repo())
-    ..select('Silk')
-    ..setColorFilter('Gold')
-    ..setPriceRange(const Money.egp(100), const Money.egp(2000))
-    ..setFabricWeight(FabricWeight.medium)
-    ..setFabricWidth(FabricWidth.wide)
-    ..setFabricKeyword('cotton')
-    ..setInStockOnly(true)
-    ..setSellByLengthOnly(true)
-    ..setMinRating(4.5)
-    ..setRemnantsOnly(true);
+    ..filters.select('Silk')
+    ..filters.setColorFilter('Gold')
+    ..filters.setPriceRange(const Money.egp(100), const Money.egp(2000))
+    ..filters.setFabricWeight(FabricWeight.medium)
+    ..filters.setFabricWidth(FabricWidth.wide)
+    ..filters.setFabricKeyword('cotton')
+    ..filters.setInStockOnly(true)
+    ..filters.setSellByLengthOnly(true)
+    ..filters.setMinRating(4.5)
+    ..filters.setRemnantsOnly(true);
 }
 
 Widget _harness(CatalogCubit cubit, {VoidCallback? onClearAll}) => MaterialApp(

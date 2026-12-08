@@ -17,11 +17,13 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_variant.dart
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_access_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_collections_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_coupons_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_customers_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_orders_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_reviews_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_sales_port.dart';
@@ -405,6 +407,12 @@ Future<_RouterHarness> _pumpRouter(
     if (getIt.isRegistered<AdminSalesPort>()) {
       getIt.unregister<AdminSalesPort>();
     }
+    if (getIt.isRegistered<AdminOrdersPort>()) {
+      getIt.unregister<AdminOrdersPort>();
+    }
+    if (getIt.isRegistered<AdminAccessPort>()) {
+      getIt.unregister<AdminAccessPort>();
+    }
     if (getIt.isRegistered<AdminInstapayPort>()) {
       getIt.unregister<AdminInstapayPort>();
     }
@@ -449,6 +457,14 @@ Future<_RouterHarness> _pumpRouter(
     getIt.unregister<AdminSalesPort>();
   }
   getIt.registerSingleton<AdminSalesPort>(adminRepo);
+  if (getIt.isRegistered<AdminOrdersPort>()) {
+    getIt.unregister<AdminOrdersPort>();
+  }
+  getIt.registerSingleton<AdminOrdersPort>(adminRepo);
+  if (getIt.isRegistered<AdminAccessPort>()) {
+    getIt.unregister<AdminAccessPort>();
+  }
+  getIt.registerSingleton<AdminAccessPort>(adminRepo);
   if (getIt.isRegistered<AdminInstapayPort>()) {
     getIt.unregister<AdminInstapayPort>();
   }

@@ -5,7 +5,6 @@ import '../../../../core/entities/product.dart';
 import '../../domain/entities/catalog_facets.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../../domain/entities/catalog_page.dart';
-import '../../domain/entities/flash_sale.dart';
 
 /// Catalog UI state, split out of `catalog_cubit.dart` (audit P5): the
 /// state — with its memoization contract — is one concern, the cubit's
@@ -27,10 +26,11 @@ enum CatalogStatus { initial, loading, ready, error }
 /// per-instance lazy fields, and Equatable equality still works because
 /// those fields are never compared.
 ///
-/// COUNTDOWN CONTRACT (audit P3): the flash-sale countdown does NOT live
-/// in this state. 1Hz ticks never emit a [CatalogState] — they flow
-/// through [CatalogCubit.flashCountdown] — so countdown activity can
-/// never cause state inequality or rebuilds anywhere.
+/// Flash-sale and search-suggestion state live in their own cubits
+/// (`FlashSaleCubit`, `CatalogSearchSuggestionsCubit`); this state stays the
+/// catalog page render model. [filters] is a projection of
+/// `CatalogFiltersCubit` (the filter owner), kept here so the memoized
+/// derived views can compute without a second dependency.
 final class CatalogState extends Equatable {
   CatalogState({
     this.status = CatalogStatus.initial,
@@ -38,16 +38,12 @@ final class CatalogState extends Equatable {
     this.categories = const [],
     this.filters = const CatalogFilters(),
     this.carouselIndex = 0,
-    this.recentQueries = const [],
-    this.flashSales = const [],
     this.isOffline = false,
     this.isTruncated = false,
     this.hasMore = false,
     this.isLoadingMore = false,
     this.loadMoreError = false,
     this.nextCursor,
-    this.suggestions = const [],
-    this.flashProduct,
     this.facets,
     this.pageIndex = 0,
     this.totalPages = 0,
@@ -58,7 +54,6 @@ final class CatalogState extends Equatable {
   final List<String> categories;
   final CatalogFilters filters;
   final int carouselIndex;
-  final List<String> recentQueries;
 
   /// Snapshot of the connectivity gate at load time (Task #8 offline
   /// catalog). When true the rendered data (on success) came from the
@@ -75,10 +70,6 @@ final class CatalogState extends Equatable {
   /// [CatalogRepository.lastPageTruncated].
   final bool isTruncated;
 
-  /// Active flash sales (T1) — typed domain entities mapped from the
-  /// repository; schema knowledge lives in `FlashSaleCodec.fromRow`.
-  final List<FlashSale> flashSales;
-
   /// Whether the next keyset page exists.
   final bool hasMore;
 
@@ -94,15 +85,6 @@ final class CatalogState extends Equatable {
   /// page has not resolved.
   final CatalogCursor? nextCursor;
 
-  /// Server-side search suggestions for the current query. Empty means the
-  /// page falls back to the local name matcher.
-  final List<String> suggestions;
-
-  /// Product resolved for the first active flash sale when it is not in the
-  /// loaded pages. Null means the page uses its normal first-visible
-  /// fallback.
-  final Product? flashProduct;
-
   /// Server-computed facet values for the current filters (085). Null means
   /// "use the loaded pages" — pre-085, an offline failure, or a repository
   /// without the capability.
@@ -112,14 +94,6 @@ final class CatalogState extends Equatable {
   /// number of pages derived from the filter-aware facet count.
   final int pageIndex;
   final int totalPages;
-
-  /// Discount label for the first active flash sale (the one the
-  /// storefront renders), or the legacy `'-15%'` placeholder when no
-  /// sale is active. Derived here — not in `HomePage.build` — so the
-  /// fallback lives beside [flashSales] and the page only reads state.
-  String get discountLabel => flashSales.isEmpty
-      ? '-${FlashSale.defaultDiscountPct}%'
-      : '-${flashSales.first.discountPct}%';
 
   bool get hasActiveFilters => filters.hasActiveFilters;
 
@@ -293,8 +267,6 @@ final class CatalogState extends Equatable {
     List<String>? categories,
     CatalogFilters? filters,
     int? carouselIndex,
-    List<String>? recentQueries,
-    List<FlashSale>? flashSales,
     bool? isOffline,
     bool? isTruncated,
     bool? hasMore,
@@ -302,9 +274,6 @@ final class CatalogState extends Equatable {
     bool? loadMoreError,
     CatalogCursor? nextCursor,
     bool clearNextCursor = false,
-    List<String>? suggestions,
-    Product? flashProduct,
-    bool clearFlashProduct = false,
     CatalogFacets? facets,
     bool clearFacets = false,
     int? pageIndex,
@@ -321,17 +290,12 @@ final class CatalogState extends Equatable {
       categories: categories ?? this.categories,
       filters: resolvedFilters,
       carouselIndex: carouselIndex ?? this.carouselIndex,
-      recentQueries: recentQueries ?? this.recentQueries,
-      flashSales: flashSales ?? this.flashSales,
       isOffline: isOffline ?? this.isOffline,
       isTruncated: isTruncated ?? this.isTruncated,
       hasMore: hasMore ?? this.hasMore,
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       loadMoreError: loadMoreError ?? this.loadMoreError,
       nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
-      suggestions: suggestions ?? this.suggestions,
-      flashProduct:
-          clearFlashProduct ? null : (flashProduct ?? this.flashProduct),
       facets: clearFacets ? null : (facets ?? this.facets),
       pageIndex: pageIndex ?? this.pageIndex,
       totalPages: totalPages ?? this.totalPages,
@@ -362,16 +326,12 @@ final class CatalogState extends Equatable {
         categories,
         filters,
         carouselIndex,
-        recentQueries,
-        flashSales,
         isOffline,
         isTruncated,
         hasMore,
         isLoadingMore,
         loadMoreError,
         nextCursor,
-        suggestions,
-        flashProduct,
         facets,
         pageIndex,
         totalPages,

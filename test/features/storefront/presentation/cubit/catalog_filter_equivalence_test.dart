@@ -7,6 +7,7 @@ import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_search_suggestions_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Product _product(
@@ -120,13 +121,13 @@ void main() {
     final cubit = CatalogCubit(_RecordingCatalog((_) => _page(const [])));
     addTearDown(cubit.close);
     cubit
-      ..setFabricWeight(FabricWeight.heavy)
-      ..setFabricWidth(FabricWidth.wide)
-      ..setColorFilter('Gold')
-      ..setPriceRange(const Money.egp(100), const Money.egp(900));
+      ..filters.setFabricWeight(FabricWeight.heavy)
+      ..filters.setFabricWidth(FabricWidth.wide)
+      ..filters.setColorFilter('Gold')
+      ..filters.setPriceRange(const Money.egp(100), const Money.egp(900));
 
     final before = cubit.state.filters;
-    final states = await _record(cubit, () => cubit.select('Cotton'));
+    final states = await _record(cubit, () => cubit.filters.select('Cotton'));
 
     expect(states, hasLength(1));
     final next = states.single;
@@ -146,12 +147,12 @@ void main() {
     final cubit = CatalogCubit(_RecordingCatalog((_) => _page(const [])));
     addTearDown(cubit.close);
     cubit
-      ..select('Cotton')
-      ..setColorFilter('Gold');
+      ..filters.select('Cotton')
+      ..filters.setColorFilter('Gold');
 
     final before = cubit.state.filters;
     final states = await _record(
-        cubit, () => cubit.selectSort(CatalogSort.priceLowToHigh));
+        cubit, () => cubit.filters.selectSort(CatalogSort.priceLowToHigh));
 
     expect(states, hasLength(1));
     expect(states.single.filters.sort, CatalogSort.priceLowToHigh);
@@ -163,11 +164,11 @@ void main() {
       () async {
     final cubit = CatalogCubit(_RecordingCatalog((_) => _page(const [])));
     addTearDown(cubit.close);
-    cubit.select('Cotton');
+    cubit.filters.select('Cotton');
 
     final states = await _record(cubit, () {
-      cubit.setColorFilter('Emerald');
-      cubit.setColorFilter('Emerald');
+      cubit.filters.setColorFilter('Emerald');
+      cubit.filters.setColorFilter('Emerald');
     });
 
     expect(states, hasLength(2));
@@ -183,7 +184,8 @@ void main() {
 
     final states = await _record(
       cubit,
-      () => cubit.setPriceRange(const Money.egp(500), const Money.egp(800)),
+      () => cubit.filters
+          .setPriceRange(const Money.egp(500), const Money.egp(800)),
     );
 
     expect(states, hasLength(1));
@@ -195,16 +197,16 @@ void main() {
       () async {
     final cubit = CatalogCubit(_RecordingCatalog((_) => _page(const [])));
     addTearDown(cubit.close);
-    cubit.select('Cotton');
+    cubit.filters.select('Cotton');
 
     final states = await _record(cubit, () {
-      cubit.setFabricWeight(FabricWeight.heavy);
-      cubit.setFabricWidth(FabricWidth.wide);
-      cubit.setFabricKeyword('silk');
-      cubit.setInStockOnly(true);
-      cubit.setSellByLengthOnly(true);
-      cubit.setMinRating(4);
-      cubit.setRemnantsOnly(true);
+      cubit.filters.setFabricWeight(FabricWeight.heavy);
+      cubit.filters.setFabricWidth(FabricWidth.wide);
+      cubit.filters.setFabricKeyword('silk');
+      cubit.filters.setInStockOnly(true);
+      cubit.filters.setSellByLengthOnly(true);
+      cubit.filters.setMinRating(4);
+      cubit.filters.setRemnantsOnly(true);
     });
 
     expect(states, hasLength(7));
@@ -224,19 +226,19 @@ void main() {
     final cubit = CatalogCubit(_RecordingCatalog((_) => _page(const [])));
     addTearDown(cubit.close);
     cubit
-      ..select('Cotton')
-      ..selectSort(CatalogSort.name)
-      ..setColorFilter('Gold')
-      ..setPriceRange(const Money.egp(100), const Money.egp(900))
-      ..setFabricWeight(FabricWeight.heavy)
-      ..setFabricWidth(FabricWidth.wide)
-      ..setFabricKeyword('silk')
-      ..setInStockOnly(true)
-      ..setSellByLengthOnly(true)
-      ..setMinRating(4)
-      ..setRemnantsOnly(true);
+      ..filters.select('Cotton')
+      ..filters.selectSort(CatalogSort.name)
+      ..filters.setColorFilter('Gold')
+      ..filters.setPriceRange(const Money.egp(100), const Money.egp(900))
+      ..filters.setFabricWeight(FabricWeight.heavy)
+      ..filters.setFabricWidth(FabricWidth.wide)
+      ..filters.setFabricKeyword('silk')
+      ..filters.setInStockOnly(true)
+      ..filters.setSellByLengthOnly(true)
+      ..filters.setMinRating(4)
+      ..filters.setRemnantsOnly(true);
 
-    final states = await _record(cubit, cubit.clearFabricFilters);
+    final states = await _record(cubit, cubit.filters.clearFabricFilters);
 
     expect(states, hasLength(1));
     final filters = states.single.filters;
@@ -258,9 +260,9 @@ void main() {
     final repository = _RecordingCatalog((_) => _page(const []));
     final cubit = CatalogCubit(repository);
     addTearDown(cubit.close);
-    cubit.select('Cotton');
+    cubit.filters.select('Cotton');
 
-    final states = await _record(cubit, cubit.clearFilters);
+    final states = await _record(cubit, cubit.filters.clearFilters);
     await Future<void>.delayed(Duration.zero);
 
     expect(states, hasLength(1));
@@ -330,11 +332,14 @@ void main() {
       () async {
     final repository = _RecordingCatalog((_) => _page([_product('p1')]));
     final cubit = CatalogCubit(repository);
+    final suggestions = CatalogSearchSuggestionsCubit(repository);
     addTearDown(cubit.close);
+    addTearDown(suggestions.close);
 
     final states = <CatalogState>[];
     final subscription = cubit.stream.listen(states.add);
     cubit.updateQuery(' velvet ');
+    suggestions.updateQuery(' velvet ');
     expect(states, isEmpty);
 
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -342,7 +347,7 @@ void main() {
 
     expect(states, isNotEmpty);
     expect(states.first.filters.query, ' velvet ');
-    expect(states.first.recentQueries, ['velvet']);
+    expect(suggestions.state.recentQueries, ['velvet']);
     expect(repository.calls, isNotEmpty);
   });
 
@@ -374,7 +379,8 @@ void main() {
     await cubit.load();
 
     final before = cubit.state;
-    final states = await _record(cubit, () => cubit.setInStockOnly(true));
+    final states =
+        await _record(cubit, () => cubit.filters.setInStockOnly(true));
 
     expect(states, hasLength(1));
     final next = states.single;
@@ -384,8 +390,6 @@ void main() {
     expect(next.status, before.status);
     expect(next.hasMore, before.hasMore);
     expect(next.nextCursor, before.nextCursor);
-    expect(next.suggestions, before.suggestions);
-    expect(next.flashSales, before.flashSales);
     expect(next.carouselIndex, before.carouselIndex);
   });
 }

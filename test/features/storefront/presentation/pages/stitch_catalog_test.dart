@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -300,7 +300,7 @@ void main() {
       );
       // Badge appears after selecting a filter.
       final catalogContext = tester.element(find.byType(CatalogPage));
-      catalogContext.read<CatalogCubit>().select('Silk');
+      catalogContext.read<CatalogCubit>().filters.select('Silk');
       await tester.pump();
 
       expect(

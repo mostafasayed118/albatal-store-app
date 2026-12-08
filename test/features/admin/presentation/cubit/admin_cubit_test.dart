@@ -5,9 +5,9 @@ import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
-import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -31,7 +31,8 @@ AdminOrder _orderForCustomer(String id, String profileId) => AdminOrder(
     );
 
 class _SeededAdminCubit extends AdminCubit {
-  _SeededAdminCubit(super.repository);
+  _SeededAdminCubit(super.orders,
+      {required super.access, required super.customers});
 
   void seed(AdminState state) => emit(state);
 }
@@ -47,7 +48,7 @@ void main() {
     test('a failed detail load clears the previously selected order', () async {
       when(() => repo.getOrderDetails('b'))
           .thenAnswer((_) async => const Failure(AppError('gone')));
-      final cubit = _SeededAdminCubit(repo)
+      final cubit = _SeededAdminCubit(repo, access: repo, customers: repo)
         ..seed(AdminState(
           status: AdminStatus.ready,
           selectedOrder: _order('a', AdminOrderStatus.paid),
@@ -64,7 +65,7 @@ void main() {
         () async {
       when(() => repo.getOrderDetails('b'))
           .thenAnswer((_) async => const Success(null));
-      final cubit = _SeededAdminCubit(repo)
+      final cubit = _SeededAdminCubit(repo, access: repo, customers: repo)
         ..seed(AdminState(
           status: AdminStatus.ready,
           selectedOrder: _order('a', AdminOrderStatus.paid),
@@ -85,13 +86,12 @@ void main() {
       build: () {
         when(() => repo.getAllOrders(status: any(named: 'status'))).thenAnswer(
             (_) async => Success([_order('o1', AdminOrderStatus.paid)]));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.loadOrders(),
       expect: () => [
         isA<AdminState>()
-            .having((s) => s.status, 'status', AdminStatus.loading)
-            .having((s) => s.statusFilter, 'statusFilter', isNull),
+            .having((s) => s.status, 'status', AdminStatus.loading),
         isA<AdminState>()
             .having((s) => s.status, 'status', AdminStatus.ready)
             .having((s) => s.orders.length, 'orders.length', 1)
@@ -107,7 +107,7 @@ void main() {
         when(() => repo.getAllOrders(status: any(named: 'status'))).thenAnswer(
             (_) async => const Failure(AppError('Failed to load orders',
                 code: kAdminOrdersLoadFailed)));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.loadOrders(),
       expect: () => [
@@ -123,28 +123,24 @@ void main() {
       ],
     );
 
-    blocTest<AdminCubit, AdminState>(
-      'filteredOrders filters by typed status',
-      build: () {
-        when(() => repo.getAllOrders(status: any(named: 'status')))
-            .thenAnswer((_) async => Success([
-                  _order('o1', AdminOrderStatus.placed),
-                  _order('o2', AdminOrderStatus.shipped),
-                ]));
-        return AdminCubit(repo);
-      },
-      act: (cubit) => cubit.loadOrders(status: AdminOrderStatus.shipped),
-      expect: () => [
-        isA<AdminState>()
-            .having((s) => s.status, 'status', AdminStatus.loading),
-        isA<AdminState>()
-            .having((s) => s.status, 'status', AdminStatus.ready)
-            .having(
-                (s) => s.statusFilter, 'statusFilter', AdminOrderStatus.shipped)
-            .having((s) => s.filteredOrders.map((o) => o.id).toList(),
-                'filteredOrders', ['o2']),
-      ],
-    );
+    test('filtered queue narrows by typed status', () async {
+      when(() => repo.getAllOrders(status: any(named: 'status')))
+          .thenAnswer((_) async => Success([
+                _order('o1', AdminOrderStatus.placed),
+                _order('o2', AdminOrderStatus.shipped),
+              ]));
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
+      addTearDown(cubit.close);
+      final filters = AdminOrdersFilterCubit();
+
+      await cubit.loadOrders(status: AdminOrderStatus.shipped);
+      filters.setStatusFilter(AdminOrderStatus.shipped);
+
+      expect(cubit.state.status, AdminStatus.ready);
+      expect(cubit.state.orders, hasLength(2));
+      expect(
+          filters.state.applyTo(cubit.state.orders).map((o) => o.id), ['o2']);
+    });
 
     test('a superseded filter response cannot overwrite the active queue',
         () async {
@@ -154,7 +150,7 @@ void main() {
           .thenAnswer((_) => paid.future);
       when(() => repo.getAllOrders(status: AdminOrderStatus.shipped))
           .thenAnswer((_) => shipped.future);
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       // The admin taps Paid and then Shipped before Paid resolves.
@@ -163,7 +159,6 @@ void main() {
 
       shipped.complete(Success([_order('s1', AdminOrderStatus.shipped)]));
       await second;
-      expect(cubit.state.statusFilter, AdminOrderStatus.shipped);
       expect(cubit.state.orders.single.id, 's1');
 
       paid.complete(Success([_order('p1', AdminOrderStatus.paid)]));
@@ -171,7 +166,6 @@ void main() {
 
       expect(cubit.state.orders.single.id, 's1',
           reason: 'the paid response belongs to a filter the admin left');
-      expect(cubit.state.statusFilter, AdminOrderStatus.shipped);
       expect(cubit.state.status, AdminStatus.ready);
     });
 
@@ -182,7 +176,7 @@ void main() {
           .thenAnswer((_) => paid.future);
       when(() => repo.getAllOrders(status: AdminOrderStatus.shipped))
           .thenAnswer((_) => shipped.future);
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       final first = cubit.loadOrders(status: AdminOrderStatus.paid);
@@ -206,7 +200,7 @@ void main() {
       'emits the access-denied code so the page can localize it',
       build: () {
         when(() => repo.isCurrentUserAdmin()).thenAnswer((_) async => false);
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.checkAdmin(),
       expect: () => [
@@ -223,7 +217,7 @@ void main() {
       build: () {
         when(() => repo.getOrderDetails('o1')).thenAnswer(
             (_) async => Success(_order('o1', AdminOrderStatus.paid)));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.loadOrderDetails('o1'),
       expect: () => [
@@ -240,7 +234,7 @@ void main() {
       build: () {
         when(() => repo.getOrderDetails('missing'))
             .thenAnswer((_) async => const Success(null));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.loadOrderDetails('missing'),
       expect: () => [
@@ -257,7 +251,7 @@ void main() {
       build: () {
         when(() => repo.getOrderDetails('o1')).thenAnswer(
             (_) async => const Failure(AppError('Failed to load order')));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.loadOrderDetails('o1'),
       expect: () => [
@@ -276,7 +270,7 @@ void main() {
       final orderA = Completer<Result<AdminOrder?>>();
       when(() => repo.getOrderDetails('b')).thenAnswer((_) => orderB.future);
       when(() => repo.getOrderDetails('a')).thenAnswer((_) => orderA.future);
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       // Opening order B and then order A before B resolves.
@@ -301,7 +295,7 @@ void main() {
       final orderA = Completer<Result<AdminOrder?>>();
       when(() => repo.getOrderDetails('b')).thenAnswer((_) => orderB.future);
       when(() => repo.getOrderDetails('a')).thenAnswer((_) => orderA.future);
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       final first = cubit.loadOrderDetails('b');
@@ -331,7 +325,7 @@ void main() {
             )).thenAnswer((_) async => const Success(null));
         when(() => repo.getAllOrders(status: any(named: 'status'))).thenAnswer(
             (_) async => Success([_order('o1', AdminOrderStatus.processing)]));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) =>
           cubit.updateOrderStatus('o1', AdminOrderStatus.processing),
@@ -355,7 +349,7 @@ void main() {
             )).thenAnswer((_) async => const Success(null));
         when(() => repo.getAllOrders(status: any(named: 'status'))).thenAnswer(
             (_) async => Success([_order('o1', AdminOrderStatus.processing)]));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       seed: () =>
           AdminState(selectedOrder: _order('o1', AdminOrderStatus.paid)),
@@ -394,7 +388,7 @@ void main() {
         // contains the order — the detail must not read as "order not found".
         when(() => repo.getAllOrders(status: any(named: 'status')))
             .thenAnswer((_) async => const Success([]));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       seed: () =>
           AdminState(selectedOrder: _order('o1', AdminOrderStatus.paid)),
@@ -425,18 +419,20 @@ void main() {
           )).thenAnswer((_) async => const Success(null));
       when(() => repo.getAllOrders(status: AdminOrderStatus.paid))
           .thenAnswer((_) async => const Success([]));
-      final cubit = _SeededAdminCubit(repo)
-        ..seed(AdminState(
-          status: AdminStatus.ready,
-          orders: [_order('o1', AdminOrderStatus.paid)],
-          selectedOrder: _order('o1', AdminOrderStatus.paid),
-          statusFilter: AdminOrderStatus.paid,
-        ));
+      final cubit = _SeededAdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
+      // The reload after the write replays the last queue filter.
+      when(() => repo.getAllOrders(status: AdminOrderStatus.paid))
+          .thenAnswer((_) async => const Success([]));
+      await cubit.loadOrders(status: AdminOrderStatus.paid);
+      cubit.seed(AdminState(
+        status: AdminStatus.ready,
+        orders: [_order('o1', AdminOrderStatus.paid)],
+        selectedOrder: _order('o1', AdminOrderStatus.paid),
+      ));
 
       await cubit.updateOrderStatus('o1', AdminOrderStatus.cancelled);
 
-      expect(cubit.state.statusFilter, AdminOrderStatus.paid);
       expect(cubit.state.orders, isEmpty,
           reason: 'the order left the active queue');
       expect(cubit.state.selectedOrder?.id, 'o1',
@@ -453,7 +449,7 @@ void main() {
           )).thenAnswer((_) async => const Success(null));
       when(() => repo.getAllOrders(status: any(named: 'status')))
           .thenAnswer((_) async => const Success([]));
-      final cubit = _SeededAdminCubit(repo)
+      final cubit = _SeededAdminCubit(repo, access: repo, customers: repo)
         ..seed(AdminState(
           status: AdminStatus.ready,
           selectedOrder: _order('o1', AdminOrderStatus.processing),
@@ -480,7 +476,7 @@ void main() {
             )).thenAnswer((_) async => const Success(null));
         when(() => repo.getAllOrders(status: any(named: 'status')))
             .thenAnswer((_) async => const Success([]));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       seed: () =>
           AdminState(selectedOrder: _order('o1', AdminOrderStatus.paid)),
@@ -505,7 +501,7 @@ void main() {
                 ))
             .thenAnswer((_) async =>
                 const Failure(AppError('Failed to update order status')));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.updateOrderStatus('o1', AdminOrderStatus.cancelled),
       expect: () => [
@@ -513,64 +509,6 @@ void main() {
             .having((s) => s.status, 'status', AdminStatus.error)
             .having((s) => s.errorMessage, 'errorMessage',
                 'Failed to update order status'),
-      ],
-    );
-  });
-
-  group('AdminCubit low stock', () {
-    blocTest<AdminCubit, AdminState>(
-      'loadLowStockProducts emits typed variants on Success',
-      build: () {
-        when(() => repo.getLowStockProducts(threshold: 5))
-            .thenAnswer((_) async => const Success([
-                  LowStockVariant(
-                    variantId: 'v1',
-                    productName: 'Silk',
-                    size: '1m',
-                    color: 'Emerald',
-                    stock: 2,
-                  ),
-                ]));
-        return AdminCubit(repo);
-      },
-      act: (cubit) => cubit.loadLowStockProducts(),
-      expect: () => [
-        isA<AdminState>()
-            .having((s) => s.status, 'status', AdminStatus.ready)
-            .having((s) => s.lowStockProducts.length, 'lowStock.length', 1)
-            .having((s) => s.lowStockProducts[0].variantId, 'variantId', 'v1'),
-      ],
-    );
-
-    blocTest<AdminCubit, AdminState>(
-      'updateStock reloads low stock on Success',
-      build: () {
-        when(() => repo.updateStock('v1', 9))
-            .thenAnswer((_) async => const Success(null));
-        when(() => repo.getLowStockProducts(threshold: 5))
-            .thenAnswer((_) async => const Success([]));
-        return AdminCubit(repo);
-      },
-      act: (cubit) => cubit.updateStock('v1', 9),
-      verify: (_) {
-        verify(() => repo.updateStock('v1', 9)).called(1);
-        verify(() => repo.getLowStockProducts(threshold: 5)).called(1);
-      },
-    );
-
-    blocTest<AdminCubit, AdminState>(
-      'updateStock emits error on Failure',
-      build: () {
-        when(() => repo.updateStock('v1', 9)).thenAnswer(
-            (_) async => const Failure(AppError('Failed to update stock')));
-        return AdminCubit(repo);
-      },
-      act: (cubit) => cubit.updateStock('v1', 9),
-      expect: () => [
-        isA<AdminState>()
-            .having((s) => s.status, 'status', AdminStatus.error)
-            .having((s) => s.errorMessage, 'errorMessage',
-                'Failed to update stock'),
       ],
     );
   });
@@ -585,7 +523,7 @@ void main() {
       build: () {
         when(() => repo.setMembershipTier('profile-9', 'premium'))
             .thenAnswer((_) async => const Success(null));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.setMembershipTier('profile-9', 'premium'),
       expect: () => [
@@ -607,7 +545,7 @@ void main() {
       build: () {
         when(() => repo.setMembershipTier('profile-9', 'standard'))
             .thenAnswer((_) async => const Success(null));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.setMembershipTier('profile-9', 'standard'),
       expect: () => [],
@@ -622,7 +560,7 @@ void main() {
       build: () {
         when(() => repo.setMembershipTier('profile-OTHER', 'premium'))
             .thenAnswer((_) async => const Success(null));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.setMembershipTier('profile-OTHER', 'premium'),
       expect: () => [],
@@ -637,7 +575,7 @@ void main() {
       build: () {
         when(() => repo.setMembershipTier('profile-9', 'premium')).thenAnswer(
             (_) async => const Failure(AppError('tier change rejected')));
-        return AdminCubit(repo);
+        return AdminCubit(repo, access: repo, customers: repo);
       },
       act: (cubit) => cubit.setMembershipTier('profile-9', 'premium'),
       expect: () => [

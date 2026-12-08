@@ -14,6 +14,7 @@ import '../../domain/entities/admin_order.dart';
 import '../../domain/orders_csv_exporter.dart';
 import '../admin_order_status_label.dart';
 import '../cubit/admin_cubit.dart';
+import '../cubit/admin_orders_filter_cubit.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_kpi_strip.dart';
 import '../widgets/dashboard/admin_order_tile.dart';
@@ -36,6 +37,10 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   @override
   void initState() {
     super.initState();
+    // Entering the queue always loads the unfiltered list (legacy
+    // AdminCubit.loadOrders() cleared the status filter); reset the
+    // view-only status filter to keep the bar and the queue in sync.
+    context.read<AdminOrdersFilterCubit>().setStatusFilter(null);
     context.read<AdminCubit>().loadOrders();
   }
 
@@ -43,13 +48,18 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
   /// rows, not every loaded order — so the CSV always matches what the
   /// screen shows.
   Future<void> _exportCsv() async {
-    final orders = context.read<AdminCubit>().state.filteredOrders;
+    final orders = _filteredOrders(context);
     if (orders.isEmpty) return;
     await widget.shareService.shareFile(
       fileName: ordersCsvFileName(DateTime.now()),
       content: buildOrdersCsv(orders),
       mimeType: 'text/csv',
     );
+  }
+
+  List<AdminOrder> _filteredOrders(BuildContext context) {
+    final admin = context.read<AdminCubit>().state;
+    return context.read<AdminOrdersFilterCubit>().state.applyTo(admin.orders);
   }
 
   @override
@@ -62,24 +72,28 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
           // Exporting is only meaningful with rows to export, so the
           // action disables itself on an empty queue rather than sharing
           // a header-only file.
-          BlocBuilder<AdminCubit, AdminState>(
-            buildWhen: (prev, next) =>
-                prev.filteredOrders.isEmpty != next.filteredOrders.isEmpty,
-            builder: (context, state) => IconButton(
-              tooltip: l10n.exportOrdersCsv,
-              onPressed: state.filteredOrders.isEmpty
-                  ? null
-                  : () => unawaited(_exportCsv()),
-              icon: const Icon(Icons.share_outlined),
+          BlocBuilder<AdminOrdersFilterCubit, AdminOrdersFilterState>(
+            builder: (context, filters) => BlocBuilder<AdminCubit, AdminState>(
+              buildWhen: (prev, next) =>
+                  prev.status != next.status ||
+                  !identical(prev.orders, next.orders),
+              builder: (context, state) => IconButton(
+                tooltip: l10n.exportOrdersCsv,
+                onPressed: filters.applyTo(state.orders).isEmpty
+                    ? null
+                    : () => unawaited(_exportCsv()),
+                icon: const Icon(Icons.share_outlined),
+              ),
             ),
           ),
           PopupMenuButton<String>(
             key: const ValueKey('adminOrderStatusFilter'),
             icon: const Icon(Icons.filter_list),
             onSelected: (value) {
-              context.read<AdminCubit>().loadOrders(
-                    status: value == _allStatuses ? null : _statusByName(value),
-                  );
+              final status =
+                  value == _allStatuses ? null : _statusByName(value);
+              context.read<AdminOrdersFilterCubit>().setStatusFilter(status);
+              context.read<AdminCubit>().loadOrders(status: status);
             },
             itemBuilder: (_) => [
               PopupMenuItem(value: _allStatuses, child: Text(l10n.allOrders)),
@@ -99,97 +113,99 @@ class _AdminOrdersPageState extends State<AdminOrdersPage> {
         ],
       ),
       body: BlocBuilder<AdminCubit, AdminState>(
-        // Queue views only: low-stock loads, order-detail loads and
-        // tier writes emit without touching `orders`/`statusFilter`
-        // (audit 2026-09-21 perf LOW).
+        // Queue views only: order-detail loads and tier writes emit
+        // without touching `orders` (audit 2026-09-21 perf LOW).
         buildWhen: (a, b) =>
-            a.status != b.status ||
-            a.statusFilter != b.statusFilter ||
-            a.paymentFilter != b.paymentFilter ||
-            a.dateRange != b.dateRange ||
-            a.orderSearch != b.orderSearch ||
-            !identical(a.orders, b.orders),
-        builder: (context, state) {
-          if (state.status == AdminStatus.loading) {
-            return const FeedbackView(type: FeedbackViewType.loading);
-          }
-          if (state.status == AdminStatus.error) {
-            // A failed load must not read as an empty queue.
-            return AdminErrorFeedback(
-              errorCode: state.errorCode,
-              errorMessage: state.errorMessage,
-              onRetry: () => context.read<AdminCubit>().loadOrders(),
+            a.status != b.status || !identical(a.orders, b.orders),
+        builder: (context, state) =>
+            BlocBuilder<AdminOrdersFilterCubit, AdminOrdersFilterState>(
+          builder: (context, filters) {
+            if (state.status == AdminStatus.loading) {
+              return const FeedbackView(type: FeedbackViewType.loading);
+            }
+            if (state.status == AdminStatus.error) {
+              // A failed load must not read as an empty queue.
+              return AdminErrorFeedback(
+                errorCode: state.errorCode,
+                errorMessage: state.errorMessage,
+                onRetry: () => context.read<AdminCubit>().loadOrders(),
+              );
+            }
+            final orders = filters.applyTo(state.orders);
+            // KPIs describe the loaded queue, not the filtered view — they
+            // are the frame's header, not a readout of the controls below.
+            final awaiting = state.orders
+                .where((o) =>
+                    o.status == AdminOrderStatus.pending ||
+                    o.status == AdminOrderStatus.placed)
+                .length;
+            // Money that was cancelled or refunded is not revenue.
+            final revenueMinor = state.orders
+                .where((o) =>
+                    o.status != AdminOrderStatus.cancelled &&
+                    o.status != AdminOrderStatus.refunded)
+                .fold<int>(0, (sum, o) => sum + o.total.minorUnits);
+            final scheme = Theme.of(context).colorScheme;
+            // Distinguish "nothing ordered yet" from "the filters hid
+            // everything": the second one is fixed by changing a filter,
+            // not by refreshing.
+            final filteredOut = state.orders.isNotEmpty && orders.isEmpty;
+            final content = orders.isEmpty
+                ? FeedbackView(
+                    type: FeedbackViewType.empty,
+                    icon: Icons.receipt_long_outlined,
+                    title:
+                        filteredOut ? l10n.noResultsFound : l10n.noOrdersFound,
+                    body: filteredOut ? null : l10n.noOrdersFoundBody,
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    itemCount: orders.length,
+                    itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
+                  );
+            return Column(
+              children: [
+                // Desktop-only: the strip is the frame's header, but
+                // stacking three cards above a phone list costs more than
+                // it explains.
+                LayoutBuilder(
+                  builder: (context, constraints) => constraints.maxWidth >= 700
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                              16, 12, 16, 0),
+                          child: AdminKpiStrip(items: [
+                            AdminKpi(
+                              label: l10n.adminKpiOrders,
+                              value: '${state.orders.length}',
+                              icon: Icons.receipt_long,
+                              color: scheme.primary,
+                            ),
+                            AdminKpi(
+                              label: l10n.adminKpiAwaitingPayment,
+                              value: '$awaiting',
+                              icon: Icons.pending_actions,
+                              color: scheme.secondary,
+                            ),
+                            AdminKpi(
+                              label: l10n.adminKpiRevenue,
+                              value: moneyText(l10n, Money(revenueMinor)),
+                              icon: Icons.payments_outlined,
+                              color: scheme.tertiary,
+                            ),
+                          ]),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+                AdminOrderFilterBar(
+                  filters: filters,
+                  orders: state.orders,
+                ),
+                const SizedBox(height: 4),
+                Expanded(child: content),
+              ],
             );
-          }
-          final orders = state.filteredOrders;
-          // KPIs describe the loaded queue, not the filtered view — they are
-          // the frame's header, not a readout of the controls below them.
-          final awaiting = state.orders
-              .where((o) =>
-                  o.status == AdminOrderStatus.pending ||
-                  o.status == AdminOrderStatus.placed)
-              .length;
-          // Money that was cancelled or refunded is not revenue.
-          final revenueMinor = state.orders
-              .where((o) =>
-                  o.status != AdminOrderStatus.cancelled &&
-                  o.status != AdminOrderStatus.refunded)
-              .fold<int>(0, (sum, o) => sum + o.total.minorUnits);
-          final scheme = Theme.of(context).colorScheme;
-          // Distinguish "nothing ordered yet" from "the filters hid
-          // everything": the second one is fixed by changing a filter, not
-          // by refreshing.
-          final filteredOut = state.orders.isNotEmpty && orders.isEmpty;
-          final content = orders.isEmpty
-              ? FeedbackView(
-                  type: FeedbackViewType.empty,
-                  icon: Icons.receipt_long_outlined,
-                  title: filteredOut ? l10n.noResultsFound : l10n.noOrdersFound,
-                  body: filteredOut ? null : l10n.noOrdersFoundBody,
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  itemCount: orders.length,
-                  itemBuilder: (_, i) => AdminOrderTile(order: orders[i]),
-                );
-          return Column(
-            children: [
-              // Desktop-only: the strip is the frame's header, but stacking
-              // three cards above a phone list costs more than it explains.
-              LayoutBuilder(
-                builder: (context, constraints) => constraints.maxWidth >= 700
-                    ? Padding(
-                        padding:
-                            const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
-                        child: AdminKpiStrip(items: [
-                          AdminKpi(
-                            label: l10n.adminKpiOrders,
-                            value: '${state.orders.length}',
-                            icon: Icons.receipt_long,
-                            color: scheme.primary,
-                          ),
-                          AdminKpi(
-                            label: l10n.adminKpiAwaitingPayment,
-                            value: '$awaiting',
-                            icon: Icons.pending_actions,
-                            color: scheme.secondary,
-                          ),
-                          AdminKpi(
-                            label: l10n.adminKpiRevenue,
-                            value: moneyText(l10n, Money(revenueMinor)),
-                            icon: Icons.payments_outlined,
-                            color: scheme.tertiary,
-                          ),
-                        ]),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              AdminOrderFilterBar(state: state),
-              const SizedBox(height: 4),
-              Expanded(child: content),
-            ],
-          );
-        },
+          },
+        ),
       ),
     );
   }

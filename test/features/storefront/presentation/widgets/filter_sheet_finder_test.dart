@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_filters.dart';
 import 'package:al_batal_elite/features/storefront/presentation/catalog_fabric_label.dart';
@@ -194,7 +194,7 @@ void main() {
     blocTest<CatalogCubit, CatalogState>(
       'setFabricWeight updates filters',
       build: () => CatalogCubit(StubCatalogRepository()),
-      act: (cubit) => cubit.setFabricWeight(FabricWeight.heavy),
+      act: (cubit) => cubit.filters.setFabricWeight(FabricWeight.heavy),
       expect: () => [
         isA<CatalogState>().having(
           (s) => s.filters.weight,
@@ -208,10 +208,10 @@ void main() {
       'facet setters compose; clearFabricFilters resets only facets',
       build: () => CatalogCubit(StubCatalogRepository()),
       act: (cubit) {
-        cubit.setFabricKeyword('silk');
-        cubit.setInStockOnly(true);
-        cubit.setMinRating(4.0);
-        cubit.clearFabricFilters();
+        cubit.filters.setFabricKeyword('silk');
+        cubit.filters.setInStockOnly(true);
+        cubit.filters.setMinRating(4.0);
+        cubit.filters.clearFabricFilters();
       },
       expect: () => [
         isA<CatalogState>(),

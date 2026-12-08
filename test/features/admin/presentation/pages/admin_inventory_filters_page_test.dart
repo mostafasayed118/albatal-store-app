@@ -1,7 +1,7 @@
-import 'package:al_batal_elite/core/error/result.dart';
+﻿import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
-import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_inventory_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -41,8 +41,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: BlocProvider<AdminCubit>(
-        create: (_) => AdminCubit(repo),
+      home: BlocProvider<AdminLowStockCubit>(
+        create: (_) => AdminLowStockCubit(sales: repo, catalog: repo),
         child: const AdminInventoryPage(),
       ),
     ));

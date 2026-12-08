@@ -119,8 +119,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     catalog.updateQuery('silk');
+    catalog.suggestions.updateQuery('silk');
     await tester.pump(const Duration(milliseconds: 350));
     catalog.updateQuery('');
+    catalog.suggestions.updateQuery('');
     await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.byType(HomeRecentQueries), findsOneWidget);
@@ -134,7 +136,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(catalog.state.recentQueries, isEmpty);
+    expect(catalog.suggestions.state.recentQueries, isEmpty);
     expect(find.byType(HomeRecentQueries), findsNothing);
   });
 
@@ -232,15 +234,14 @@ void main() {
   testWidgets('a flash sale for an unknown product falls back to the first',
       (tester) async {
     _useTallViewport(tester);
-    final catalog = CatalogCubit(
-      _HomeCatalog(
-        flashSale: FlashSale(
-          productId: 'missing-product',
-          discountPct: 25,
-          endsAt: DateTime.now().add(const Duration(hours: 1)),
-        ),
+    final home = _HomeCatalog(
+      flashSale: FlashSale(
+        productId: 'missing-product',
+        discountPct: 25,
+        endsAt: DateTime.now().add(const Duration(hours: 1)),
       ),
     );
+    final catalog = CatalogCubit(home);
     await catalog.load();
 
     await tester.pumpWidget(_app(_router(), catalog));
@@ -248,6 +249,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(HomeFlashSaleCard), findsOneWidget);
-    expect(catalog.state.flashSales.single.productId, 'missing-product');
+    expect(catalog.flash.state.flashSales.single.productId, 'missing-product');
   });
 }

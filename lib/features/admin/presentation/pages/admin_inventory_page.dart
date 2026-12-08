@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,7 +8,8 @@ import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../domain/entities/low_stock_variant.dart';
-import '../cubit/admin_cubit.dart';
+import '../cubit/admin_low_stock_cubit.dart';
+import '../cubit/admin_status.dart';
 import '../widgets/admin_error_feedback.dart';
 import '../widgets/dashboard/admin_stock_tile.dart';
 import '../widgets/dialog_controllers.dart';
@@ -57,7 +58,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
   @override
   void initState() {
     super.initState();
-    context.read<AdminCubit>().loadLowStockProducts();
+    context.read<AdminLowStockCubit>().loadLowStockProducts();
   }
 
   @override
@@ -65,7 +66,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
     final l10n = context.l10n;
     return ResponsiveScaffold(
       appBar: AppBar(title: Text(l10n.inventory)),
-      body: BlocListener<AdminCubit, AdminState>(
+      body: BlocListener<AdminLowStockCubit, AdminLowStockState>(
         listener: (context, state) {
           // Optimistic acks lie when the write fails; confirm only what
           // the repository actually did.
@@ -86,7 +87,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
             _awaitingStockUpdate = false;
           }
         },
-        child: BlocBuilder<AdminCubit, AdminState>(
+        child: BlocBuilder<AdminLowStockCubit, AdminLowStockState>(
           builder: (context, state) {
             if (state.status == AdminStatus.loading) {
               return const FeedbackView(type: FeedbackViewType.loading);
@@ -98,10 +99,10 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
                 errorCode: state.errorCode,
                 errorMessage: state.errorMessage,
                 onRetry: () =>
-                    context.read<AdminCubit>().loadLowStockProducts(),
+                    context.read<AdminLowStockCubit>().loadLowStockProducts(),
               );
             }
-            final products = state.lowStockProducts;
+            final products = state.products;
             if (products.isEmpty) {
               return Center(
                 child: Column(
@@ -223,7 +224,7 @@ class _AdminInventoryPageState extends State<AdminInventoryPage>
               }
               hapticTap();
               _awaitingStockUpdate = true;
-              context.read<AdminCubit>().updateStock(
+              context.read<AdminLowStockCubit>().updateStock(
                     product.variantId,
                     newStock,
                   );

@@ -4,6 +4,7 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'package:al_batal_elite/shared/smoke/admin_read_scenarios.dart';
 import 'package:al_batal_elite/shared/smoke/smoke_scenario.dart';
 import 'package:flutter/material.dart';
@@ -50,8 +51,11 @@ void main() {
   test('the dashboard scenario retries once after a session-settle error',
       () async {
     final repository = _RetryRepository();
-    final cubit = AdminCubit(repository);
+    final cubit =
+        AdminCubit(repository, access: repository, customers: repository);
+    final lowStock = AdminLowStockCubit(sales: repository, catalog: repository);
     addTearDown(cubit.close);
+    addTearDown(lowStock.close);
     final router = GoRouter(routes: [
       GoRoute(path: '/', builder: (_, __) => const SizedBox.shrink()),
     ]);
@@ -63,6 +67,7 @@ void main() {
       log: (message) async => logs.add(message),
       pump: ([duration = const Duration(milliseconds: 1)]) async {},
       adminCubit: cubit,
+      lowStockCubit: lowStock,
     );
 
     final checks = await adminReadScenarios()['admin_dashboard_data']!(ctx);
@@ -72,6 +77,6 @@ void main() {
     expect(checks.every((c) => c.ok), isTrue);
     expect(cubit.state.status, AdminStatus.ready);
     expect(cubit.state.errorMessage, isNull);
-    expect(cubit.state.lowStockProducts, hasLength(1));
+    expect(lowStock.state.products, hasLength(1));
   });
 }

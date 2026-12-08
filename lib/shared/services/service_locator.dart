@@ -8,6 +8,7 @@ import '../../features/addresses/data/local_address_repository.dart';
 import '../../features/addresses/domain/repositories/address_repository.dart';
 import '../../features/admin/data/admin_instapay_store.dart';
 import '../../features/admin/data/supabase_admin_repository.dart';
+import '../../features/admin/domain/repositories/admin_access_port.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
 import '../../features/admin/domain/repositories/admin_collections_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
@@ -129,6 +130,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<AdminSalesPort>(() => getIt<AdminRepository>())
     ..registerLazySingleton<AdminOrdersPort>(() => getIt<AdminRepository>())
     ..registerLazySingleton<AdminCatalogPort>(() => getIt<AdminRepository>())
+    ..registerLazySingleton<AdminAccessPort>(() => getIt<AdminRepository>())
     ..registerLazySingleton<AdminWholesalePricesPort>(
         () => getIt<AdminRepository>())
     ..registerLazySingleton<AdminCollectionsPort>(

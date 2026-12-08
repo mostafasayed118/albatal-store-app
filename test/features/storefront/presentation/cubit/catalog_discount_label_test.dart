@@ -1,10 +1,11 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/filter_sheet.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
@@ -66,23 +67,23 @@ Widget _filterHarness(CatalogState state) => MaterialApp(
 
 void main() {
   group('CatalogCubit — flash poll deep-equal skip (review-batch-med)', () {
-    blocTest<CatalogCubit, CatalogState>(
+    blocTest<FlashSaleCubit, FlashSaleState>(
       'emits once for two identical polls',
-      build: () => CatalogCubit(_FlashCatalog()),
+      build: () => FlashSaleCubit(_FlashCatalog()),
       act: (cubit) async {
         await cubit.loadFlashSales();
         await cubit.loadFlashSales();
       },
       expect: () => [
-        CatalogState(
-          flashSales: [const FlashSale(productId: 'p1', discountPct: 20)],
+        const FlashSaleState(
+          flashSales: [FlashSale(productId: 'p1', discountPct: 20)],
         ),
       ],
     );
 
     test('changed sales emit a second state', () async {
       final repo = _FlashCatalog();
-      final cubit = CatalogCubit(repo);
+      final cubit = FlashSaleCubit(repo);
       await cubit.loadFlashSales();
       expect(cubit.state.flashSales, hasLength(1));
       repo.sales = const [

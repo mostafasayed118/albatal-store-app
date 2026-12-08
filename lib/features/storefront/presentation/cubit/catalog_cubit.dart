@@ -2,44 +2,44 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 
-import '../../../../core/entities/money.dart';
 import '../../../../core/entities/product.dart';
 import '../../../../core/error/result.dart';
 import '../../../../shared/services/connectivity_gate.dart';
 import '../../../../shared/utils/app_durations.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../../domain/entities/catalog_page.dart';
-import '../../domain/entities/flash_sale.dart';
 import '../../domain/repositories/catalog_repository.dart';
-import 'catalog_filter_controller.dart';
+import 'catalog_filters_cubit.dart';
+import 'catalog_search_suggestions_cubit.dart';
 import 'catalog_state.dart';
-import 'flash_sale_ticker.dart';
+import 'flash_sale_cubit.dart';
 
 export '../../domain/entities/catalog_filters.dart'
     show CatalogFilters, CatalogSort, CatalogPriceBounds;
 
 /// Re-exported for backward compatibility: every consumer (pages, tests)
 /// historically imported [CatalogState]/[CatalogStatus] from this file.
+export 'catalog_filters_cubit.dart' show CatalogFilterChange;
 export 'catalog_state.dart';
 
+/// Owner of catalog products and keyset paging.
+///
+/// The filter draft lives in [filters] ([CatalogFiltersCubit]); this cubit
+/// mirrors its values into [CatalogState.filters] for the render pipeline and
+/// reads them for every fetch. Flash sales and search suggestions live in
+/// their own cubits (`FlashSaleCubit`, `CatalogSearchSuggestionsCubit`).
 final class CatalogCubit extends Cubit<CatalogState> {
-  /// Flash-sale list refresh cadence. Named so tests can reference the
-  /// contract instead of re-typing the literal (audit 2026-09-21).
-  static const flashPollInterval = Duration(seconds: 60);
-
   /// Keyset page size. Small enough that the first paint is quick, large
   /// enough that a phone grid gets several scrollfuls per request.
   static const pageSize = 24;
 
   CatalogCubit(
     this._repository, {
-    DateTime Function()? now,
     this.gate,
     CatalogPagingRepository? paging,
     CatalogFacetsRepository? facets,
     int? pageSize,
   })  : _pageSize = pageSize ?? CatalogCubit.pageSize,
-        _now = now ?? DateTime.now,
         _paging = paging ??
             (_repository is CatalogPagingRepository
                 ? _repository as CatalogPagingRepository
@@ -51,13 +51,30 @@ final class CatalogCubit extends Cubit<CatalogState> {
                     ? paging as CatalogFacetsRepository
                     : null)),
         super(CatalogState()) {
-    // Countdown ticking lives in FlashSaleTicker (server-driven); the
-    // legacy 1Hz saleSeconds timer was removed (audit P4) — nothing
-    // consumed it and it rebuilt memo caches every second.
-    _flashTicker = FlashSaleTicker(now: _now);
+    filters = CatalogFiltersCubit(onChanged: _onFiltersChanged);
+    // Flash sales and search suggestions are separate state machines
+    // composed here: the catalog owns their lifetime, they own their
+    // behavior. Pages bind to them through this cubit
+    // (`catalog.flash`, `catalog.suggestions`).
+    flash = FlashSaleCubit(
+      _repository,
+      findLoadedProduct: (id) => state.findProductById(id),
+      fetchProduct: fetchProductById,
+    );
+    suggestions = CatalogSearchSuggestionsCubit(_repository);
   }
 
   final CatalogRepository _repository;
+
+  /// Draft/committed filter owner. Widgets bind to it for setter calls; its
+  /// values are projected into [CatalogState.filters] synchronously.
+  late final CatalogFiltersCubit filters;
+
+  /// Flash-sale polling/state owner (extracted from this cubit).
+  late final FlashSaleCubit flash;
+
+  /// Search-suggestion + recent-query owner (extracted from this cubit).
+  late final CatalogSearchSuggestionsCubit suggestions;
 
   /// Instance page size. Defaults to the legacy 24 for HomePage; the catalog
   /// screen switches it to 12 through [setPageSize].
@@ -84,14 +101,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// persistent-cache fallback does the actual cache restore.
   final ConnectivityGate? gate;
 
-  /// Injectable clock so the flash countdown is testable deterministically.
-  final DateTime Function() _now;
-  late final FlashSaleTicker _flashTicker;
   Timer? _queryDebounce;
-
-  /// Pure filter computation (Task 5.10). No state, no emits, no I/O.
-  final CatalogFilterController _filterController =
-      const CatalogFilterController();
 
   /// Monotonic token for [load]. A response is applied only while its
   /// generation is still the latest, so two overlapping loads can never
@@ -112,39 +122,27 @@ final class CatalogCubit extends Cubit<CatalogState> {
     await loadFirstPage();
   }
 
-  /// Search-suggestion generation: a slow response for an older query can
-  /// never overwrite the newest suggestion list.
-  int _suggestionGeneration = 0;
-
   /// Facet generation: a slow facet response for an older filter set can
-  /// never overwrite the newest values (same contract as suggestions).
+  /// never overwrite the newest values.
   int _facetsGeneration = 0;
 
-  /// Countdown ticks (audit P3): 1Hz remaining values on a dedicated
-  /// broadcast stream instead of `CatalogState` — ticks never change
-  /// state equality, so no catalog listener ever rebuilds from them.
-  final _flashCountdown = StreamController<Duration>.broadcast();
-
-  /// Live flash-sale countdown; single-value events once per second.
-  /// Emits the initial remaining value immediately on
-  /// [startFlashSale], clamps at `Duration.zero`, and closes with the
-  /// cubit. No widget reads the countdown today; the stream keeps the
-  /// capability available without polluting state equality.
-  Stream<Duration> get flashCountdown => _flashCountdown.stream;
-
-  /// Widget-owned 60s flash poll moved here (audit Task 8a): the poll
-  /// now survives page navigation and dies with the cubit, instead of
-  /// being recreated/disposed on every HomePage mount. Interval and
-  /// fire-and-forget semantics unchanged.
-  Timer? _flashPollTimer;
-
-  /// Flash sales load once at app start; the 60s poll owns refreshes.
-  /// Filter/search reloads must not re-fetch or restart the poll.
-  bool _flashStarted = false;
-
-  /// Single-flight guard for [loadFlashSales] (T5): poll ticks and page
-  /// retries join the running request instead of stacking duplicates.
-  Future<void>? _flashLoadInFlight;
+  /// Projects a [CatalogFiltersCubit] change into render state with the
+  /// exact emission shape of the legacy in-cubit setter.
+  void _onFiltersChanged(CatalogFilters filters, CatalogFilterChange change) {
+    if (isClosed) return;
+    switch (change) {
+      case CatalogFilterChange.draft:
+        emit(state.copyWith(filters: filters));
+      case CatalogFilterChange.apply:
+        // Drop the previous filter set's facets immediately; stale bounds
+        // must not drive the slider while the new facet request is in
+        // flight.
+        emit(state.copyWith(filters: filters, clearFacets: true));
+      case CatalogFilterChange.clear:
+        _queryDebounce?.cancel();
+        emit(state.copyWith(filters: filters));
+    }
+  }
 
   Future<void> load() => loadFirstPage(startFlash: true);
 
@@ -169,12 +167,6 @@ final class CatalogCubit extends Cubit<CatalogState> {
       cursor: cursor,
       limit: limit,
     );
-  }
-
-  Future<Result<List<String>>> _fetchSuggestions(String query) {
-    final paging = _paging;
-    if (paging != null) return paging.fetchSearchSuggestions(query);
-    return _repository.fetchSearchSuggestions(query);
   }
 
   /// Switch the page size (the catalog screen uses 12, HomePage keeps 24)
@@ -205,7 +197,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     CatalogCursor? cursor;
     for (var i = 0; i <= page; i++) {
       final result = await _fetchPage(
-        filters: state.filters,
+        filters: filters.state,
         cursor: cursor,
         limit: _pageSize,
       );
@@ -253,7 +245,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     late final Result<List<String>> categoryResult;
     final cachedCategories = _categoriesCache;
     await Future.wait([
-      _fetchPage(filters: state.filters, limit: _pageSize)
+      _fetchPage(filters: filters.state, limit: _pageSize)
           .then((r) => pageResult = r),
       cachedCategories != null
           ? Future<Result<List<String>>>.value(Success(cachedCategories))
@@ -285,12 +277,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
           nextCursor: page.nextCursor,
           clearNextCursor: page.nextCursor == null,
         ));
-        // Flash sales load once at app start; the poll owns later refreshes.
-        // Filter/search reloads must not restart it (and must not leave a
-        // pending poll timer in a widget test).
-        if (startFlash && !_flashStarted) {
-          _flashStarted = true;
-          unawaited(loadFlashSales());
+        // Flash sales load once at app start; the poll owns later
+        // refreshes. Filter/search reloads must not restart it.
+        if (startFlash) {
+          unawaited(flash.start());
         }
         // 085: refresh server facets for this filter set. Fire-and-forget:
         // a missing RPC falls back to page-derived values, never an error.
@@ -322,7 +312,7 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final generation = _loadGeneration;
     emit(state.copyWith(isLoadingMore: true, loadMoreError: false));
     final result = await _fetchPage(
-      filters: state.filters,
+      filters: filters.state,
       cursor: cursor,
       limit: _pageSize,
     );
@@ -361,12 +351,10 @@ final class CatalogCubit extends Cubit<CatalogState> {
   /// Commits a full filter set and resets the cursor. The filter sheet
   /// calls this once on Apply, so ten field changes are one request, not
   /// ten.
-  void applyFilters(CatalogFilters filters) {
-    if (filters == state.filters) return;
+  void applyFilters(CatalogFilters next) {
+    if (next == filters.state) return;
     _queryDebounce?.cancel();
-    // Drop the previous filter set's facets immediately; stale bounds must
-    // not drive the slider while the new facet request is in flight.
-    emit(state.copyWith(filters: filters, clearFacets: true));
+    filters.apply(next);
     unawaited(loadFirstPage());
   }
 
@@ -374,8 +362,8 @@ final class CatalogCubit extends Cubit<CatalogState> {
     final repository = _facets;
     if (repository == null) return;
     final generation = ++_facetsGeneration;
-    final filters = state.filters;
-    final result = await repository.fetchCatalogFacets(filters: filters);
+    final current = filters.state;
+    final result = await repository.fetchCatalogFacets(filters: current);
     if (isClosed || generation != _facetsGeneration) return;
     result.when(
       success: (facets) => emit(state.copyWith(
@@ -387,174 +375,16 @@ final class CatalogCubit extends Cubit<CatalogState> {
     );
   }
 
-  Future<void> _loadSuggestions(String query) async {
-    final generation = ++_suggestionGeneration;
-    if (query.isEmpty) {
-      if (state.suggestions.isNotEmpty) {
-        emit(state.copyWith(suggestions: const []));
-      }
-      return;
-    }
-    final result = await _fetchSuggestions(query);
-    if (isClosed || generation != _suggestionGeneration) return;
-    result.when(
-      success: (suggestions) => emit(state.copyWith(suggestions: suggestions)),
-      failure: (_) {
-        // RPC not applied / offline: the page falls back to its local
-        // name matcher. Never surface a suggestion failure.
-        if (state.suggestions.isNotEmpty) {
-          emit(state.copyWith(suggestions: const []));
-        }
-      },
-    );
-  }
-
-  /// Loads active flash sales from the repository and binds the countdown.
-  ///
-  /// Calls [_repository.getActiveFlashSales] and emits [state.flashSales].
-  /// When the first sale carries an [FlashSale.endsAt], it drives
-  /// [startFlashSale] so ticks flow on [flashCountdown]. When the sales
-  /// list empties on a refresh, the ticker is cancelled (Task 11 gating)
-  /// so it never ticks while [CatalogState.flashSales] is empty. Failures
-  /// are swallowed so catalog loading never regresses to error due to a
-  /// flash-sale fetch issue.
-  ///
-  /// Also owns the 60s refresh poll (moved from HomePage, audit Task 8a):
-  /// [loadFlashSales] is the entry point both for the initial load and
-  /// for the periodic tick, and [_flashPollTimer] starts on the first
-  /// call and is cancelled in [close].
-  Future<void> loadFlashSales() {
-    // T5 ownership: the cubit is the single owner of the startup fetch.
-    // A concurrent caller (poll tick, retry, page) joins the in-flight
-    // future instead of issuing a duplicate request.
-    final inFlight = _flashLoadInFlight;
-    if (inFlight != null) return inFlight;
-    final future = _loadFlashSalesOnce().whenComplete(() {
-      _flashLoadInFlight = null;
-    });
-    _flashLoadInFlight = future;
-    return future;
-  }
-
-  Future<void> _loadFlashSalesOnce() async {
-    if (isClosed) return;
-    // Start the poll once — subsequent calls are refreshes driven by
-    // the poll itself (or explicit retry paths) and must not stack
-    // additional timers.
-    _flashPollTimer ??= Timer.periodic(
-      flashPollInterval,
-      (_) {
-        // Fire-and-forget: a tick is a refresh, not a state machine
-        // transition; loadFlashSales already guards empty/failed loads.
-        unawaited(loadFlashSales());
-      },
-    );
-    final result = await _repository.getActiveFlashSales();
-    if (isClosed) return;
-    result.when(
-      success: (sales) {
-        // The first sale's product may sit beyond the loaded keyset pages
-        // (the old client had the full catalog in memory). Resolve it by id
-        // once, not on every poll.
-        if (sales.isNotEmpty) {
-          final first = sales.first;
-          if (state.flashProduct?.id != first.productId) {
-            unawaited(_resolveFlashProduct(first.productId));
-          }
-        }
-        // Deep-equal polls emit nothing: the 60s refresh otherwise
-        // rebuilds every flash listener (and restarts the ticker) even
-        // when the server returned an identical list.
-        if (_flashSalesEqual(sales, state.flashSales)) return;
-        emit(state.copyWith(
-          flashSales: sales,
-          clearFlashProduct: sales.isEmpty,
-        ));
-        if (sales.isNotEmpty) {
-          final endsAt = sales.first.endsAt;
-          if (endsAt != null) startFlashSale(end: endsAt);
-        } else {
-          // Ticker gating (audit Task 11): the sales list emptied on
-          // refresh — stop the countdown so the 1Hz ticker stays silent
-          // while flashSales is empty. The cubit owns ticker lifecycle
-          // (see flash_sale_ticker.dart).
-          _flashTicker.cancel();
-        }
-      },
-      failure: (_) {
-        // Swallow — flash sales are non-critical.
-      },
-    );
-  }
-
-  /// Draft setter: the page commits with [applyFilters]. Kept emit-only so
-  /// existing filter-sheet tests pin the old single-emission contract.
-  void select(String category) => emit(state.copyWith(
-      filters: _filterController.withCategory(state.filters, category)));
-
-  /// Live search with a 300ms debounce. The query change resets the
-  /// cursor and loads a fresh server page; suggestions are fetched with
-  /// their own generation guard so a stale response cannot overwrite a
-  /// newer query. The text field itself is controller-driven.
+  /// Live search with a 300ms debounce. The query change resets the cursor
+  /// and loads a fresh server page; suggestion fetching is owned by
+  /// `CatalogSearchSuggestionsCubit` (fed by the same text field).
   void updateQuery(String query) {
     _queryDebounce?.cancel();
     _queryDebounce = Timer(AppDurations.searchDebounce, () {
       if (isClosed) return;
-      final trimmed = query.trim();
-      final recents = trimmed.isEmpty
-          ? state.recentQueries
-          : [trimmed, ...state.recentQueries.where((r) => r != trimmed)]
-              .take(5)
-              .toList();
-      emit(state.copyWith(
-        filters: _filterController.withQuery(state.filters, query),
-        recentQueries: recents,
-      ));
+      filters.setQuery(query);
       unawaited(loadFirstPage());
-      unawaited(_loadSuggestions(trimmed));
     });
-  }
-
-  void selectSort(CatalogSort sort) => emit(
-      state.copyWith(filters: _filterController.withSort(state.filters, sort)));
-
-  void setColorFilter(String color) => emit(state.copyWith(
-      filters: _filterController.withColorFilter(state.filters, color)));
-
-  void setPriceRange(Money min, Money max) => emit(state.copyWith(
-      filters: _filterController.withPriceRange(state.filters, min, max)));
-
-  /// Attribute-finder facets (Batch 3 #4). Draft setters; the filter sheet
-  /// commits the whole set once through [applyFilters].
-  void setFabricWeight(FabricWeight weight) => emit(state.copyWith(
-      filters: _filterController.withFabricWeight(state.filters, weight)));
-
-  void setFabricWidth(FabricWidth width) => emit(state.copyWith(
-      filters: _filterController.withFabricWidth(state.filters, width)));
-
-  void setFabricKeyword(String keyword) => emit(state.copyWith(
-      filters: _filterController.withFabricKeyword(state.filters, keyword)));
-
-  void setInStockOnly(bool value) => emit(state.copyWith(
-      filters: _filterController.withInStockOnly(state.filters, value)));
-
-  void setSellByLengthOnly(bool value) => emit(state.copyWith(
-      filters: _filterController.withSellByLengthOnly(state.filters, value)));
-
-  void setMinRating(double value) => emit(state.copyWith(
-      filters: _filterController.withMinRating(state.filters, value)));
-
-  void clearFabricFilters() => emit(state.copyWith(
-      filters: _filterController.clearedFabricFilters(state.filters)));
-
-  /// Remnants only (Batch 3 #3).
-  void setRemnantsOnly(bool value) => emit(state.copyWith(
-      filters: _filterController.withRemnantsOnly(state.filters, value)));
-
-  /// Draft reset. Pages that need a server reload call [applyFilters].
-  void clearFilters() {
-    _queryDebounce?.cancel();
-    emit(state.copyWith(filters: _filterController.cleared()));
   }
 
   /// Resolves one product by id, using the loaded pages first. Exposed for
@@ -587,61 +417,14 @@ final class CatalogCubit extends Cubit<CatalogState> {
     );
   }
 
-  Future<void> _resolveFlashProduct(String id) async {
-    final cached = state.findProductById(id);
-    if (cached != null) {
-      if (state.flashProduct?.id != id) {
-        emit(state.copyWith(flashProduct: cached));
-      }
-      return;
-    }
-    try {
-      final result = await _repository.fetchProductById(id);
-      if (isClosed || state.flashProduct?.id == id) return;
-      result.when(
-        success: (product) => emit(state.copyWith(flashProduct: product)),
-        failure: (_) {
-          // Non-critical: home falls back to the first visible card.
-        },
-      );
-    } catch (_) {
-      // Flash-sale decoration must never break the catalog load.
-    }
-  }
-
   void carousel(int index) => emit(state.copyWith(carouselIndex: index));
-
-  /// Starts the flash-sale countdown ending at [end].
-  ///
-  /// Delegates ticking to [FlashSaleTicker]; remaining values stream on
-  /// [flashCountdown] (audit P3 — state equality is never touched).
-  void startFlashSale({required DateTime end}) {
-    _flashTicker.start(end, onTick: _flashCountdown.add);
-  }
 
   @override
   Future<void> close() {
-    _flashTicker.cancel();
     _queryDebounce?.cancel();
-    _flashPollTimer?.cancel();
-    unawaited(_flashCountdown.close());
+    unawaited(filters.close());
+    unawaited(flash.close());
+    unawaited(suggestions.close());
     return super.close();
-  }
-
-  void deleteRecentQuery(String q) {
-    emit(state.copyWith(
-        recentQueries: state.recentQueries.where((r) => r != q).toList()));
-  }
-
-  /// Element-wise equality for flash polls (covers the empty==empty case
-  /// too). [FlashSale] is value-compared, so identical server payloads
-  /// decode to equal lists.
-  bool _flashSalesEqual(List<FlashSale> a, List<FlashSale> b) {
-    if (identical(a, b)) return true;
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 }

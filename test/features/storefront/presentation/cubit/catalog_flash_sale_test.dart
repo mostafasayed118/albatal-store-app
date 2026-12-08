@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/auth/presentation/cubit/auth_cubit.dart';
@@ -106,7 +106,7 @@ void main() {
     expect(find.text('-15%'), findsWidgets);
     // Verify cubit actually holds server flashSales.
     final ctx = tester.element(find.byType(HomePage));
-    final cubit = ctx.read<CatalogCubit>();
+    final cubit = ctx.read<CatalogCubit>().flash;
     expect(cubit.state.flashSales, isNotEmpty);
     expect(cubit.state.flashSales.first.discountPct, 15);
     expect(cubit.state.flashSales.first.productId, 'p1');

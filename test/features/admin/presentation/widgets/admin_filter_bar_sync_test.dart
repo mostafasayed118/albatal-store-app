@@ -1,5 +1,5 @@
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
-import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_products_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/widgets/catalog/admin_product_filter_bar.dart';
 import 'package:al_batal_elite/features/admin/presentation/widgets/orders/admin_order_filter_bar.dart';
@@ -20,13 +20,14 @@ Widget _app(Widget child, Widget Function(Widget) wrap) => MaterialApp(
 void main() {
   testWidgets('order filter bar mirrors a query set on the cubit later',
       (tester) async {
-    final cubit = AdminCubit(_MockAdminRepository());
-    Widget wrap(Widget child) =>
-        BlocProvider<AdminCubit>.value(value: cubit, child: child);
+    final filters = AdminOrdersFilterCubit();
+    Widget wrap(Widget child) => BlocProvider<AdminOrdersFilterCubit>.value(
+        value: filters, child: child);
 
     await tester.pumpWidget(_app(
       const AdminOrderFilterBar(
-        state: AdminState(status: AdminStatus.ready),
+        filters: AdminOrdersFilterState(),
+        orders: [],
       ),
       wrap,
     ));
@@ -34,10 +35,9 @@ void main() {
 
     // The cubit clears/changes the query while the bar stays mounted (e.g.
     // a programmatic reset); the field must follow the applied filter.
+    filters.setOrderSearch('laila');
     await tester.pumpWidget(_app(
-      const AdminOrderFilterBar(
-        state: AdminState(status: AdminStatus.ready, orderSearch: 'laila'),
-      ),
+      AdminOrderFilterBar(filters: filters.state, orders: const []),
       wrap,
     ));
     await tester.pump();

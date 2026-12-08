@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
@@ -87,7 +87,7 @@ void main() {
       when(() => repo.getAllOrders(
               status: any(named: 'status'), limit: any(named: 'limit')))
           .thenAnswer((_) async => const Success([]));
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       AdminOrderStatus? invoked;
@@ -118,7 +118,7 @@ void main() {
       when(() => repo.getAllOrders(
               status: any(named: 'status'), limit: any(named: 'limit')))
           .thenAnswer((_) async => const Success([]));
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       AdminOrderStatus? invoked;

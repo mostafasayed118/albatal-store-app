@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:al_batal_elite/core/entities/money.dart';
@@ -11,6 +11,8 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_coupons_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_dashboard_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_image_manager_page.dart';
@@ -153,7 +155,16 @@ void main() {
   Widget harness(Widget child) => MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: BlocProvider.value(value: AdminCubit(repo), child: child),
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(
+                value: AdminCubit(repo, access: repo, customers: repo)),
+            BlocProvider.value(
+                value: AdminLowStockCubit(sales: repo, catalog: repo)),
+            BlocProvider.value(value: AdminOrdersFilterCubit()),
+          ],
+          child: child,
+        ),
       );
 
   tearDown(() {
@@ -216,13 +227,17 @@ void main() {
         ],
       );
       addTearDown(router.dispose);
-      final adminCubit = AdminCubit(repo);
+      final adminCubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(adminCubit.close);
 
       // The cubit sits above the router, as it does in the app (the routed
       // pages read it from the root providers).
-      await tester.pumpWidget(BlocProvider.value(
-        value: adminCubit,
+      await tester.pumpWidget(MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: adminCubit),
+          BlocProvider.value(
+              value: AdminLowStockCubit(sales: repo, catalog: repo)),
+        ],
         child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

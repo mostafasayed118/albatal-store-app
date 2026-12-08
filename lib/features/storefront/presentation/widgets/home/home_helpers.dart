@@ -4,16 +4,16 @@ import '../../cubit/catalog_cubit.dart';
 /// Whether [HomePage]'s outer catalog [BlocBuilder] should rebuild for the
 /// transition [previous] → [current] (audit Task 11).
 ///
-/// Compares only the fields the home page actually renders: [CatalogStatus],
-/// the product list (drives [CatalogState.visible] and
-/// [CatalogState.featuredProducts]), categories, [CatalogFilters], recent
-/// queries, and [CatalogState.flashSales] (banner presence plus
-/// [CatalogState.discountLabel]).
+/// Compares only the fields the home page actually renders from
+/// [CatalogState]: [CatalogStatus], the product list (drives
+/// [CatalogState.visible] and [CatalogState.featuredProducts]), categories,
+/// [CatalogFilters] and facets. Flash sales and search suggestions now have
+/// their own cubits and builders, so they no longer participate here.
 ///
-/// The flash countdown needs no exclusion clause (audit P3): ticks flow
-/// on the cubit's [CatalogCubit.flashCountdown] stream and never produce
-/// a state emission at all. [CatalogState.carouselIndex] is excluded —
-/// StitchHeroCarousel owns its page position internally.
+/// The flash countdown needs no exclusion clause (audit P3): ticks flow on
+/// [FlashSaleCubit.countdown] and never produce a state emission at all.
+/// [CatalogState.carouselIndex] is excluded — StitchHeroCarousel owns its
+/// page position internally.
 ///
 /// List fields are compared by identity: the cubit assigns fresh list
 /// instances only when the underlying data changes (copyWith passes the
@@ -28,11 +28,7 @@ bool homeBuildWhen(CatalogState previous, CatalogState current) {
   if (!identical(previous.allProducts, current.allProducts)) return true;
   if (previous.categories != current.categories) return true;
   if (previous.filters != current.filters) return true;
-  if (previous.recentQueries != current.recentQueries) return true;
-  if (previous.flashSales != current.flashSales) return true;
-  if (previous.flashProduct != current.flashProduct) return true;
   if (previous.facets != current.facets) return true;
-  if (previous.suggestions != current.suggestions) return true;
   if (previous.hasMore != current.hasMore) return true;
   if (previous.isLoadingMore != current.isLoadingMore) return true;
   if (previous.loadMoreError != current.loadMoreError) return true;

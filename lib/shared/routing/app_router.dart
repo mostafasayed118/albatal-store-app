@@ -2,8 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/admin/domain/repositories/admin_repository.dart';
+import '../../features/admin/domain/repositories/admin_access_port.dart';
+import '../../features/admin/domain/repositories/admin_catalog_port.dart';
+import '../../features/admin/domain/repositories/admin_customers_port.dart';
+import '../../features/admin/domain/repositories/admin_orders_port.dart';
+import '../../features/admin/domain/repositories/admin_sales_port.dart';
 import '../../features/admin/presentation/cubit/admin_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_low_stock_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../extensions/build_context_x.dart';
 import '../services/navigation_observer.dart';
@@ -115,8 +121,23 @@ final _routes = <RouteBase>[
       path: Routes.maintenance,
       builder: (_, state) => RoutePages.maintenance(state)),
   ShellRoute(
-    builder: (_, state, child) => BlocProvider(
-      create: (_) => AdminCubit(getIt<AdminRepository>()),
+    builder: (_, state, child) => MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          create: (_) => AdminCubit(
+            getIt<AdminOrdersPort>(),
+            access: getIt<AdminAccessPort>(),
+            customers: getIt<AdminCustomersPort>(),
+          ),
+        ),
+        BlocProvider(create: (_) => AdminOrdersFilterCubit()),
+        BlocProvider(
+          create: (_) => AdminLowStockCubit(
+            sales: getIt<AdminSalesPort>(),
+            catalog: getIt<AdminCatalogPort>(),
+          ),
+        ),
+      ],
       child: RoutePages.adminShell(child, state.uri.path),
     ),
     routes: [

@@ -15,6 +15,7 @@ import '../../domain/entities/catalog_filters.dart';
 import '../catalog_status_guard.dart';
 import '../cubit/cart_cubit.dart';
 import '../cubit/catalog_cubit.dart';
+import '../cubit/catalog_search_suggestions_cubit.dart';
 import '../cubit/recent_searches_cubit.dart';
 import '../cubit/wishlist_cubit.dart';
 import '../widgets/active_filters_bar.dart';
@@ -48,7 +49,9 @@ class _CatalogPageState extends State<CatalogPage> {
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          context.read<CatalogCubit>().updateQuery(widget.initialQuery!);
+          final catalog = context.read<CatalogCubit>();
+          catalog.updateQuery(widget.initialQuery!);
+          catalog.suggestions.updateQuery(widget.initialQuery!);
         }
       });
     }
@@ -107,48 +110,60 @@ class _CatalogPageState extends State<CatalogPage> {
               builder: (context, constraints) => CustomScrollView(
                 slivers: [
                   SliverToBoxAdapter(
-                    child:
-                        BlocBuilder<RecentSearchesCubit, RecentSearchesState>(
-                      builder: (context, recents) {
-                        final q = state.filters.query;
-                        if (q.isEmpty) {
-                          if (recents.queries.isEmpty) {
-                            return const SizedBox.shrink();
+                    child: BlocBuilder<CatalogSearchSuggestionsCubit,
+                        CatalogSearchSuggestionsState>(
+                      bloc: catalog.suggestions,
+                      builder: (context, suggestionState) =>
+                          BlocBuilder<RecentSearchesCubit, RecentSearchesState>(
+                        builder: (context, recents) {
+                          final q = state.filters.query;
+                          if (q.isEmpty) {
+                            if (recents.queries.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            return SearchSuggestionsBar(
+                              label: l.recentSearches,
+                              terms: recents.queries,
+                              onPick: (term) {
+                                _searchController.text = term;
+                                catalog.updateQuery(term);
+                                catalog.suggestions.updateQuery(term);
+                                context
+                                    .read<RecentSearchesCubit>()
+                                    .record(term);
+                              },
+                              onClear: () =>
+                                  context.read<RecentSearchesCubit>().clear(),
+                            );
                           }
+                          final terms = suggestionState.suggestions.isNotEmpty
+                              ? suggestionState.suggestions
+                              : suggestProductNames(state.allProducts, q);
                           return SearchSuggestionsBar(
-                            label: l.recentSearches,
-                            terms: recents.queries,
+                            label: l.searchSuggestions,
+                            terms: terms,
                             onPick: (term) {
                               _searchController.text = term;
                               catalog.updateQuery(term);
+                              catalog.suggestions.updateQuery(term);
                               context.read<RecentSearchesCubit>().record(term);
                             },
-                            onClear: () =>
-                                context.read<RecentSearchesCubit>().clear(),
                           );
-                        }
-                        final terms = state.suggestions.isNotEmpty
-                            ? state.suggestions
-                            : suggestProductNames(state.allProducts, q);
-                        return SearchSuggestionsBar(
-                          label: l.searchSuggestions,
-                          terms: terms,
-                          onPick: (term) {
-                            _searchController.text = term;
-                            catalog.updateQuery(term);
-                            context.read<RecentSearchesCubit>().record(term);
-                          },
-                        );
-                      },
+                        },
+                      ),
                     ),
                   ),
                   SliverToBoxAdapter(
                     child: StitchSearchBar(
                       controller: _searchController,
                       hintText: l.searchFabrics,
-                      onChanged: catalog.updateQuery,
+                      onChanged: (query) {
+                        catalog.updateQuery(query);
+                        catalog.suggestions.updateQuery(query);
+                      },
                       onSubmitted: (q) {
                         catalog.updateQuery(q);
+                        catalog.suggestions.updateQuery(q);
                         context.read<RecentSearchesCubit>().record(q);
                       },
                     ),

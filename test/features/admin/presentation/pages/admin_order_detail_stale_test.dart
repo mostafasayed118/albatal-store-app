@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../helpers/test_only_admin_repository.dart';
 
 class _SeededCubit extends AdminCubit {
-  _SeededCubit(super.repository);
+  _SeededCubit(super.orders, {required super.access, required super.customers});
 
   void seed(AdminState state) => emit(state);
 }
@@ -21,7 +21,7 @@ void main() {
       (tester) async {
     final repo = TestOnlyAdminRepository()
       ..orderDetailsResult = const Success(null);
-    final cubit = _SeededCubit(repo)
+    final cubit = _SeededCubit(repo, access: repo, customers: repo)
       ..seed(AdminState(
         status: AdminStatus.ready,
         selectedOrder: AdminOrder(

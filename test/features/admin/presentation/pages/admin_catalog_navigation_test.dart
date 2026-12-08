@@ -362,7 +362,11 @@ GoRouter _routerForCatalog({bool isAdmin = true}) {
       GoRoute(
           path: '/admin/catalog',
           builder: (_, __) => BlocProvider(
-                create: (_) => AdminCubit(getIt<AdminRepository>()),
+                create: (_) => AdminCubit(
+                  getIt<AdminRepository>(),
+                  access: getIt<AdminRepository>(),
+                  customers: getIt<AdminRepository>(),
+                ),
                 child: const AdminCatalogPage(),
               )),
       // Mirror the production routes (see app_router.dart): the hub's

@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -192,7 +192,7 @@ void main() {
   testWidgets('clear all resets filters and empties the search field',
       (tester) async {
     final catalog = await _loadedCatalog();
-    catalog.select('Silk');
+    catalog.filters.select('Silk');
     await _pumpPage(
       tester,
       catalog: catalog,
@@ -240,16 +240,16 @@ void main() {
   testWidgets('the filter badge counts every active facet', (tester) async {
     final catalog = await _loadedCatalog();
     catalog
-      ..select('Silk')
-      ..setColorFilter('Gold')
-      ..setPriceRange(const Money.egp(100), const Money.egp(2000))
-      ..setFabricWeight(FabricWeight.medium)
-      ..setFabricWidth(FabricWidth.wide)
-      ..setFabricKeyword('cotton')
-      ..setInStockOnly(true)
-      ..setSellByLengthOnly(true)
-      ..setMinRating(4.5)
-      ..setRemnantsOnly(true);
+      ..filters.select('Silk')
+      ..filters.setColorFilter('Gold')
+      ..filters.setPriceRange(const Money.egp(100), const Money.egp(2000))
+      ..filters.setFabricWeight(FabricWeight.medium)
+      ..filters.setFabricWidth(FabricWidth.wide)
+      ..filters.setFabricKeyword('cotton')
+      ..filters.setInStockOnly(true)
+      ..filters.setSellByLengthOnly(true)
+      ..filters.setMinRating(4.5)
+      ..filters.setRemnantsOnly(true);
 
     await _pumpPage(
       tester,

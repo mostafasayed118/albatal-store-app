@@ -1,3 +1,4 @@
+import 'admin_access_port.dart';
 import 'admin_catalog_port.dart';
 import 'admin_collections_port.dart';
 import 'admin_coupons_port.dart';
@@ -22,18 +23,18 @@ export 'admin_reviews_port.dart' show PendingReviewRow;
 ///
 /// Domain port for the admin feature. The data layer implements this
 /// against Supabase (see [SupabaseAdminRepository]); the presentation
-/// layer (AdminCubit) depends only on this interface and on the typed
+/// layer depends only on the narrow ports it needs and on the typed
 /// entities, never on `Map<String, dynamic>` rows or the Supabase SDK.
 ///
-/// All reads return [Result] so failures are values handled at the
+/// All reads return `Result` so failures are values handled at the
 /// cubit boundary instead of thrown exceptions crossing layers.
 ///
 /// Segregated (audit ISP): single-concern consumers depend on the narrow
 /// ports ([AdminOrdersPort], [AdminCouponsPort], [AdminCustomersPort],
-/// [AdminReviewsPort], [AdminSalesPort], [AdminCatalogPort]) instead of
-/// this ~20-method facade. This interface extends them all, so existing
-/// implementations and multi-concern consumers ([AdminCubit]) keep working
-/// unchanged.
+/// [AdminReviewsPort], [AdminSalesPort], [AdminCatalogPort],
+/// [AdminAccessPort]) instead of this ~20-method facade. This interface
+/// extends them all, so existing implementations and multi-concern
+/// consumers keep working unchanged.
 abstract interface class AdminRepository
     implements
         AdminOrdersPort,
@@ -43,7 +44,5 @@ abstract interface class AdminRepository
         AdminSalesPort,
         AdminCatalogPort,
         AdminWholesalePricesPort,
-        AdminCollectionsPort {
-  /// Check if the current user is an admin.
-  Future<bool> isCurrentUserAdmin();
-}
+        AdminCollectionsPort,
+        AdminAccessPort {}

@@ -3,7 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../generated/l10n/app_localizations.dart';
 import '../../../../../shared/extensions/build_context_x.dart';
-import '../../cubit/admin_cubit.dart';
+import '../../../domain/entities/admin_order.dart';
+import '../../cubit/admin_orders_filter_cubit.dart';
 
 /// Label for a raw `orders.payment_method` value.
 ///
@@ -32,9 +33,14 @@ String adminDateRangeLabel(AppLocalizations l, AdminOrderDateRange range) =>
 /// loaded — no repository call, and no filter option that no loaded order
 /// can match (the payment menu is built from the rows themselves).
 final class AdminOrderFilterBar extends StatefulWidget {
-  const AdminOrderFilterBar({super.key, required this.state});
+  const AdminOrderFilterBar({
+    super.key,
+    required this.filters,
+    required this.orders,
+  });
 
-  final AdminState state;
+  final AdminOrdersFilterState filters;
+  final List<AdminOrder> orders;
 
   @override
   State<AdminOrderFilterBar> createState() => _AdminOrderFilterBarState();
@@ -49,13 +55,13 @@ class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
     // Seed from the cubit: the page swaps this bar out for the loading
     // spinner on every reload, and the query survives in the cubit. An
     // empty field over a filtered list is a lie the admin cannot see.
-    _controller = TextEditingController(text: widget.state.orderSearch);
+    _controller = TextEditingController(text: widget.filters.orderSearch);
   }
 
   @override
   void didUpdateWidget(covariant AdminOrderFilterBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final query = widget.state.orderSearch;
+    final query = widget.filters.orderSearch;
     if (_controller.text != query) {
       _controller.value = TextEditingValue(
         text: query,
@@ -74,7 +80,7 @@ class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final cubit = context.read<AdminCubit>();
+    final cubit = context.read<AdminOrdersFilterCubit>();
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 0),
       child: Column(
@@ -102,7 +108,8 @@ class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
                     .setPaymentFilter(value == _allSentinel ? null : value),
                 itemBuilder: (_) => [
                   PopupMenuItem(value: _allSentinel, child: Text(l.adminAll)),
-                  for (final method in widget.state.paymentMethods)
+                  for (final method
+                      in widget.filters.paymentMethodsFor(widget.orders))
                     PopupMenuItem(
                       value: method,
                       child: Text(adminPaymentMethodLabel(l, method)),
@@ -111,7 +118,7 @@ class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
                 child: _FilterPill(
                   icon: Icons.credit_card,
                   label:
-                      '${l.adminPaymentMethod}: ${adminPaymentMethodLabel(l, widget.state.paymentFilter)}',
+                      '${l.adminPaymentMethod}: ${adminPaymentMethodLabel(l, widget.filters.paymentFilter)}',
                   scheme: scheme,
                 ),
               ),
@@ -129,7 +136,7 @@ class _AdminOrderFilterBarState extends State<AdminOrderFilterBar> {
                 child: _FilterPill(
                   icon: Icons.calendar_today_outlined,
                   label:
-                      '${l.adminDateRange}: ${adminDateRangeLabel(l, widget.state.dateRange)}',
+                      '${l.adminDateRange}: ${adminDateRangeLabel(l, widget.filters.dateRange)}',
                   scheme: scheme,
                 ),
               ),

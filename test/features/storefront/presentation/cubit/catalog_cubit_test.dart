@@ -7,6 +7,8 @@ import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_search_suggestions_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -235,10 +237,10 @@ void main() {
     });
   });
 
-  group('CatalogCubit — flash sales', () {
+  group('FlashSaleCubit — flash sales', () {
     test('a flash response that resolves after close does not emit', () async {
       final flashSales = Completer<Result<List<FlashSale>>>();
-      final cubit = CatalogCubit(_CloseAwareCatalogRepository(
+      final cubit = FlashSaleCubit(_CloseAwareCatalogRepository(
         products: Completer<Result<List<Product>>>(),
         categories: Completer<Result<List<String>>>(),
         flashSales: flashSales,
@@ -250,6 +252,35 @@ void main() {
 
       await expectLater(load, completes);
     });
+  });
+
+  group('CatalogSearchSuggestionsCubit — recent queries', () {
+    blocTest<CatalogSearchSuggestionsCubit, CatalogSearchSuggestionsState>(
+      'records recent queries after debounce settles',
+      build: () => CatalogSearchSuggestionsCubit(StubCatalogRepository()),
+      act: (cubit) {
+        cubit.updateQuery('silk');
+        cubit.updateQuery('velvet');
+      },
+      wait: const Duration(milliseconds: 500),
+      verify: (cubit) {
+        expect(cubit.state.recentQueries, ['velvet']);
+      },
+    );
+
+    blocTest<CatalogSearchSuggestionsCubit, CatalogSearchSuggestionsState>(
+      'debounces rapid queries — only the last triggers a recent record',
+      build: () => CatalogSearchSuggestionsCubit(StubCatalogRepository()),
+      act: (cubit) {
+        cubit.updateQuery('s');
+        cubit.updateQuery('si');
+        cubit.updateQuery('silk');
+      },
+      wait: const Duration(milliseconds: 500),
+      verify: (cubit) {
+        expect(cubit.state.recentQueries, ['silk']);
+      },
+    );
   });
 
   group('CatalogCubit — filtering', () {
@@ -271,7 +302,7 @@ void main() {
       'orders the full catalog by descending price',
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
-      act: (cubit) => cubit.selectSort(CatalogSort.priceHighToLow),
+      act: (cubit) => cubit.filters.selectSort(CatalogSort.priceHighToLow),
       verify: (cubit) => expect(
         cubit.state.visible.map((product) => product.price.minorUnits),
         [
@@ -294,44 +325,15 @@ void main() {
       seed: seededState,
       act: (cubit) {
         cubit.updateQuery('silk');
-        cubit.select('Silk');
-        cubit.selectSort(CatalogSort.name);
-        cubit.clearFilters();
+        cubit.filters.select('Silk');
+        cubit.filters.selectSort(CatalogSort.name);
+        cubit.filters.clearFilters();
       },
       wait: const Duration(milliseconds: 400),
       verify: (cubit) {
         expect(cubit.state.filters.category, 'All');
         expect(cubit.state.filters.query, '');
         expect(cubit.state.filters.sort, CatalogSort.featured);
-      },
-    );
-
-    blocTest<CatalogCubit, CatalogState>(
-      'records recent queries after debounce settles',
-      build: () => CatalogCubit(StubCatalogRepository()),
-      seed: seededState,
-      act: (cubit) {
-        cubit.updateQuery('silk');
-        cubit.updateQuery('velvet');
-      },
-      wait: const Duration(milliseconds: 500),
-      verify: (cubit) {
-        expect(cubit.state.recentQueries, ['velvet']);
-      },
-    );
-
-    blocTest<CatalogCubit, CatalogState>(
-      'debounces rapid queries — only the last triggers a recent record',
-      build: () => CatalogCubit(StubCatalogRepository()),
-      seed: seededState,
-      act: (cubit) {
-        cubit.updateQuery('s');
-        cubit.updateQuery('si');
-        cubit.updateQuery('silk');
-      },
-      wait: const Duration(milliseconds: 500),
-      verify: (cubit) {
-        expect(cubit.state.recentQueries, ['silk']);
       },
     );
   });
@@ -341,7 +343,7 @@ void main() {
       'filters products by color',
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
-      act: (cubit) => cubit.setColorFilter('Emerald'),
+      act: (cubit) => cubit.filters.setColorFilter('Emerald'),
       verify: (cubit) {
         expect(cubit.state.filters.colorFilter, 'Emerald');
         expect(cubit.state.visible, hasLength(1));
@@ -354,8 +356,8 @@ void main() {
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
       act: (cubit) {
-        cubit.setColorFilter('Emerald');
-        cubit.setColorFilter('Emerald');
+        cubit.filters.setColorFilter('Emerald');
+        cubit.filters.setColorFilter('Emerald');
       },
       verify: (cubit) {
         expect(cubit.state.filters.colorFilter, isEmpty);
@@ -369,8 +371,8 @@ void main() {
       'filters products by price range',
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
-      act: (cubit) =>
-          cubit.setPriceRange(const Money.egp(500), const Money.egp(800)),
+      act: (cubit) => cubit.filters
+          .setPriceRange(const Money.egp(500), const Money.egp(800)),
       verify: (cubit) {
         expect(cubit.state.filters.priceMin, const Money.egp(500));
         expect(cubit.state.filters.priceMax, const Money.egp(800));
@@ -389,7 +391,7 @@ void main() {
       'sorts products by newest (id descending)',
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
-      act: (cubit) => cubit.selectSort(CatalogSort.newest),
+      act: (cubit) => cubit.filters.selectSort(CatalogSort.newest),
       verify: (cubit) {
         expect(cubit.state.filters.sort, CatalogSort.newest);
         final ids = cubit.state.visible.map((p) => p.id).toList();
@@ -406,8 +408,9 @@ void main() {
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
       act: (cubit) {
-        cubit.select('Silk');
-        cubit.setPriceRange(const Money.egp(1200), const Money.egp(1400));
+        cubit.filters.select('Silk');
+        cubit.filters
+            .setPriceRange(const Money.egp(1200), const Money.egp(1400));
       },
       verify: (cubit) {
         // Both silk products are in this price range
@@ -421,11 +424,12 @@ void main() {
       build: () => CatalogCubit(StubCatalogRepository()),
       seed: seededState,
       act: (cubit) {
-        cubit.select('Silk');
-        cubit.setColorFilter('Emerald');
-        cubit.setPriceRange(const Money.egp(500), const Money.egp(1000));
+        cubit.filters.select('Silk');
+        cubit.filters.setColorFilter('Emerald');
+        cubit.filters
+            .setPriceRange(const Money.egp(500), const Money.egp(1000));
         cubit.updateQuery('silk');
-        cubit.clearFilters();
+        cubit.filters.clearFilters();
       },
       wait: const Duration(milliseconds: 100),
       verify: (cubit) {
@@ -455,10 +459,10 @@ void main() {
     });
   });
 
-  group('CatalogState — discountLabel', () {
+  group('FlashSaleState — discountLabel', () {
     test('derives from the first flash sale', () {
-      final s = CatalogState(
-        flashSales: const [
+      const s = FlashSaleState(
+        flashSales: [
           FlashSale(productId: 'p1', discountPct: 20),
           FlashSale(productId: 'p2', discountPct: 30),
         ],
@@ -467,7 +471,7 @@ void main() {
     });
 
     test('falls back to the legacy placeholder when no sale is active', () {
-      expect(CatalogState().discountLabel, '-15%');
+      expect(const FlashSaleState().discountLabel, '-15%');
     });
   });
 }

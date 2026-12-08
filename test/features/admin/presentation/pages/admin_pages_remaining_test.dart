@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart';
@@ -8,6 +8,8 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_sales.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_sales_dashboard_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_customers_page.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_dashboard_page.dart';
@@ -39,7 +41,8 @@ class _NoopShareService implements ShareService {
 }
 
 class _SeededAdminCubit extends AdminCubit {
-  _SeededAdminCubit(super.repository);
+  _SeededAdminCubit(super.orders,
+      {required super.access, required super.customers});
 
   void seed(AdminState state) => emit(state);
 }
@@ -284,11 +287,16 @@ void main() {
         ],
       );
       addTearDown(router.dispose);
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
+      final lowStock = AdminLowStockCubit(sales: repo, catalog: repo);
       addTearDown(cubit.close);
+      addTearDown(lowStock.close);
 
-      await tester.pumpWidget(BlocProvider<AdminCubit>.value(
-        value: cubit,
+      await tester.pumpWidget(MultiBlocProvider(
+        providers: [
+          BlocProvider<AdminCubit>.value(value: cubit),
+          BlocProvider<AdminLowStockCubit>.value(value: lowStock),
+        ],
         child: MaterialApp.router(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -321,11 +329,11 @@ void main() {
       final repo = _MockAdminRepository();
       when(() => repo.getLowStockProducts(threshold: any(named: 'threshold')))
           .thenAnswer((_) async => const Failure(AppError('stock offline')));
-      final cubit = AdminCubit(repo);
+      final cubit = AdminLowStockCubit(sales: repo, catalog: repo);
       addTearDown(cubit.close);
 
       await tester.pumpWidget(_app(
-        BlocProvider<AdminCubit>.value(
+        BlocProvider<AdminLowStockCubit>.value(
           value: cubit,
           child: const AdminInventoryPage(),
         ),
@@ -371,29 +379,34 @@ void main() {
       when(() => repo.getAllOrders(
           status: any(named: 'status'),
           limit: any(named: 'limit'))).thenAnswer((_) async => Success(first));
-      final cubit = _SeededAdminCubit(repo);
+      final cubit = _SeededAdminCubit(repo, access: repo, customers: repo);
+      final filters = AdminOrdersFilterCubit();
       addTearDown(cubit.close);
+      addTearDown(filters.close);
 
       await tester.pumpWidget(_app(
-        BlocProvider<AdminCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<AdminCubit>.value(value: cubit),
+            BlocProvider<AdminOrdersFilterCubit>.value(value: filters),
+          ],
           child: AdminOrdersPage(shareService: _NoopShareService()),
         ),
       ));
       await tester.pump();
       await tester.pump();
 
+      filters.setStatusFilter(AdminOrderStatus.placed);
       cubit.seed(AdminState(
         status: AdminStatus.ready,
         orders: first,
-        statusFilter: AdminOrderStatus.placed,
       ));
       await tester.pump();
 
+      filters.setPaymentFilter('cod');
       cubit.seed(AdminState(
         status: AdminStatus.ready,
         orders: [_order('o2', AdminOrderStatus.placed)],
-        statusFilter: AdminOrderStatus.placed,
       ));
       await tester.pump();
 
@@ -406,12 +419,16 @@ void main() {
       when(() => repo.getAllOrders(
               status: any(named: 'status'), limit: any(named: 'limit')))
           .thenAnswer((_) async => const Failure(AppError('queue offline')));
-      final cubit = AdminCubit(repo);
+      final cubit = AdminCubit(repo, access: repo, customers: repo);
       addTearDown(cubit.close);
 
       await tester.pumpWidget(_app(
-        BlocProvider<AdminCubit>.value(
-          value: cubit,
+        MultiBlocProvider(
+          providers: [
+            BlocProvider<AdminCubit>.value(value: cubit),
+            BlocProvider<AdminOrdersFilterCubit>(
+                create: (_) => AdminOrdersFilterCubit()),
+          ],
           child: AdminOrdersPage(shareService: _NoopShareService()),
         ),
       ));
