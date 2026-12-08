@@ -108,11 +108,13 @@ class CheckoutBodyState extends State<CheckoutBody> {
           ],
         ),
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => context.pop(),
           icon: const Icon(Icons.close),
         ),
         actions: [
           IconButton(
+            tooltip: context.l10n.paymobReload,
             onPressed: controller == null
                 ? null
                 : () => unawaited(controller.reload()),

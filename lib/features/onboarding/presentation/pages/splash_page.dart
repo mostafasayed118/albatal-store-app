@@ -11,6 +11,7 @@ import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/remote_config_service.dart';
 import '../../../../shared/theme/app_colors.dart';
+import '../../../../shared/utils/app_durations.dart';
 import '../cubit/onboarding_cubit.dart';
 import '../cubit/onboarding_state.dart';
 
@@ -86,7 +87,7 @@ class _SplashPageState extends State<SplashPage>
       // Bounded wait: a slow/unreachable config endpoint must not hold
       // the user on splash — defaults apply and the gate is advisory.
       try {
-        await config.refresh().timeout(const Duration(seconds: 2));
+        await config.refresh().timeout(AppDurations.splashConfigRefreshTimeout);
       } on TimeoutException {
         Log.w('remote config refresh timed out; using defaults');
       }

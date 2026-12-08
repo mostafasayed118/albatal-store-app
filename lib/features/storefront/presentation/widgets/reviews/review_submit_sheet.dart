@@ -110,11 +110,16 @@ final class ReviewSubmitSheetState extends State<ReviewSubmitSheet> {
             Row(
               children: List.generate(
                 5,
-                (i) => IconButton(
-                  onPressed: () => setState(() => _rating = i + 1),
-                  icon: Icon(
-                    i < _rating ? Icons.star : Icons.star_border,
-                    color: Theme.of(context).colorScheme.secondary,
+                (i) => Semantics(
+                  button: true,
+                  selected: i < _rating,
+                  label: l.reviewStarLabel(i + 1),
+                  child: IconButton(
+                    onPressed: () => setState(() => _rating = i + 1),
+                    icon: Icon(
+                      i < _rating ? Icons.star : Icons.star_border,
+                      color: Theme.of(context).colorScheme.secondary,
+                    ),
                   ),
                 ),
               ),

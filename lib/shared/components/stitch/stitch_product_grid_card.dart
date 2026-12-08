@@ -198,8 +198,8 @@ class StitchProductGridCard extends StatelessWidget {
                               button: true,
                               label: '${l.addToCart}, ${product.name}',
                               child: SizedBox(
-                                width: 36,
-                                height: 36,
+                                width: 48,
+                                height: 48,
                                 child: FilledButton(
                                   key:
                                       ValueKey('catalogQuickAdd_${product.id}'),
@@ -212,7 +212,7 @@ class StitchProductGridCard extends StatelessWidget {
                                         AppColors.secondaryContainer,
                                     foregroundColor: AppColors.onPrimary,
                                     padding: EdgeInsets.zero,
-                                    minimumSize: const Size(36, 36),
+                                    minimumSize: const Size(48, 48),
                                     shape: const CircleBorder(),
                                   ),
                                   child: const Icon(

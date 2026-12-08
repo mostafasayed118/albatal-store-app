@@ -72,7 +72,7 @@ class VariantSelector extends StatelessWidget {
                     Row(
                       children: [
                         IconButton(
-                          tooltip: l.cutLength,
+                          tooltip: l.decreaseValue,
                           onPressed: () {
                             final current = double.tryParse(state.length) ??
                                 product.minCutMeters ??
@@ -84,9 +84,9 @@ class VariantSelector extends StatelessWidget {
                         Text(
                             // One-decimal cut-length label, rendered inline
                             // (lengths are doubles, not Money minor units).
-                            '${(double.tryParse(state.length) ?? product.minCutMeters ?? 1.0).toStringAsFixed(1)} m'),
+                            '${(double.tryParse(state.length) ?? product.minCutMeters ?? 1.0).toStringAsFixed(1)} ${l.unitM}'),
                         IconButton(
-                          tooltip: l.cutLength,
+                          tooltip: l.increaseValue,
                           onPressed: () {
                             final current = double.tryParse(state.length) ??
                                 product.minCutMeters ??

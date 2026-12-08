@@ -105,7 +105,7 @@ class CartItemTile extends StatelessWidget {
                           },
                           style: TextButton.styleFrom(
                             foregroundColor: scheme.error,
-                            minimumSize: const Size(44, 44),
+                            minimumSize: const Size(48, 48),
                             padding: const EdgeInsetsDirectional.symmetric(
                                 horizontal: 12),
                             textStyle: Theme.of(context).textTheme.labelLarge,
@@ -120,7 +120,7 @@ class CartItemTile extends StatelessWidget {
                             context.read<CartCubit>().remove(item.key);
                           },
                           style: TextButton.styleFrom(
-                            minimumSize: const Size(44, 44),
+                            minimumSize: const Size(48, 48),
                             padding: const EdgeInsetsDirectional.symmetric(
                                 horizontal: 12),
                             textStyle: Theme.of(context).textTheme.labelLarge,
