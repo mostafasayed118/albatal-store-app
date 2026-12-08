@@ -6,6 +6,7 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'package:al_batal_elite/shared/services/service_locator.dart';
 import 'package:al_batal_elite/shared/smoke/smoke_harness.dart';
 import 'package:al_batal_elite/shared/smoke/smoke_runner.dart';
@@ -80,12 +81,14 @@ SmokeContext _context({
   required GoRouter router,
   required List<String> logs,
   required AdminCubit cubit,
+  required AdminLowStockCubit lowStockCubit,
 }) =>
     SmokeContext(
       router: router,
       log: (m) async => logs.add(m),
       pump: ([duration = const Duration(milliseconds: 1)]) async {},
       adminCubit: cubit,
+      lowStockCubit: lowStockCubit,
     );
 
 /// Advances the test clock past the harness's real-timer pumps (1s settle
@@ -102,10 +105,13 @@ AdminCubit _cubit(_FakeAdminRepository repo) {
     getIt.unregister<AdminRepository>();
   }
   getIt.registerSingleton<AdminRepository>(repo);
-  final cubit = AdminCubit(repo);
+  final cubit = AdminCubit(repo, access: repo, customers: repo);
   getIt.unregister<AdminRepository>();
   return cubit;
 }
+
+AdminLowStockCubit _lowStock(_FakeAdminRepository repo) =>
+    AdminLowStockCubit(sales: repo, catalog: repo);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -146,6 +152,7 @@ void main() {
       router: _FakeGoRouter(),
       logs: logs,
       cubit: _cubit(_FakeAdminRepository()),
+      lowStockCubit: _lowStock(_FakeAdminRepository()),
     );
 
     final runner = SmokeRunner(
@@ -178,6 +185,7 @@ void main() {
       router: _FakeGoRouter(),
       logs: logs,
       cubit: _cubit(_FakeAdminRepository()),
+      lowStockCubit: _lowStock(_FakeAdminRepository()),
     );
 
     final runner = SmokeRunner(
@@ -211,6 +219,7 @@ void main() {
       home: SmokeHarness(
         router: router,
         adminCubit: _cubit(repo),
+        lowStockCubit: _lowStock(repo),
         exitApp: (code) => exitCode = code,
         child: const Scaffold(body: Text('app')),
       ),
@@ -234,6 +243,7 @@ void main() {
       home: SmokeHarness(
         router: _FakeGoRouter(),
         adminCubit: _cubit(repo),
+        lowStockCubit: _lowStock(repo),
         exitApp: (code) => exitCode = code,
         child: const Scaffold(body: SizedBox()),
       ),
@@ -253,6 +263,7 @@ void main() {
       home: SmokeHarness(
         router: _FakeGoRouter(),
         adminCubit: _cubit(repo),
+        lowStockCubit: _lowStock(repo),
         exitApp: (code) => exitCode = code,
         child: const Scaffold(body: SizedBox()),
       ),

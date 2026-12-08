@@ -8,7 +8,8 @@ import 'package:mocktail/mocktail.dart';
 class _MockAdminRepository extends Mock implements AdminRepository {}
 
 class _SeededAdminCubit extends AdminCubit {
-  _SeededAdminCubit(super.repository);
+  _SeededAdminCubit(super.orders,
+      {required super.access, required super.customers});
 
   void seed(AdminState state) => emit(state);
 }
@@ -26,7 +27,8 @@ void main() {
   test('clearSelectedOrder drops the detail view without touching the queue',
       () {
     final order = _order('o1');
-    final cubit = _SeededAdminCubit(_MockAdminRepository())
+    final repo = _MockAdminRepository();
+    final cubit = _SeededAdminCubit(repo, access: repo, customers: repo)
       ..seed(AdminState(
         status: AdminStatus.ready,
         orders: [order],

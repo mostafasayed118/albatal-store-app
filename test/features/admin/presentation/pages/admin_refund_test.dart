@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -37,7 +37,7 @@ void main() {
 
   setUp(() {
     repo = _MockAdminRepository();
-    cubit = AdminCubit(repo);
+    cubit = AdminCubit(repo, access: repo, customers: repo);
     addTearDown(cubit.close);
     when(() => repo.getAllOrders(status: any(named: 'status')))
         .thenAnswer((_) async => Success([_order(AdminOrderStatus.paid)]));

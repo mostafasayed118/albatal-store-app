@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/cubit/admin_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 
 /// One observable outcome of a smoke-scenario step.
 ///
@@ -25,6 +26,7 @@ class SmokeContext {
     required this.log,
     required this.pump,
     required this.adminCubit,
+    required this.lowStockCubit,
   });
 
   /// The app's real router — scenarios navigate through actual routes, so
@@ -40,6 +42,7 @@ class SmokeContext {
 
   /// App-scope cubits captured at harness start.
   final AdminCubit adminCubit;
+  final AdminLowStockCubit lowStockCubit;
 }
 
 /// A scenario receives a [SmokeContext] and reports [SmokeCheck]s.

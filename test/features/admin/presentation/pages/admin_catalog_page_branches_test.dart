@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/error/app_error.dart';
+﻿import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_catalog_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
@@ -20,7 +20,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider(
-          create: (_) => AdminCubit(repo),
+          create: (_) => AdminCubit(repo, access: repo, customers: repo),
           child: const AdminCatalogPage(),
         ),
       );
@@ -64,7 +64,7 @@ void main() {
         GoRoute(
           path: '/admin/catalog',
           builder: (_, __) => BlocProvider(
-            create: (_) => AdminCubit(repo),
+            create: (_) => AdminCubit(repo, access: repo, customers: repo),
             child: const AdminCatalogPage(),
           ),
         ),

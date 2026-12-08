@@ -1,9 +1,9 @@
-import 'package:al_batal_elite/core/entities/product.dart';
+﻿import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
-import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 // Transitive dep of flutter_test; adding it to pubspec.yaml requires human
 // approval per AGENTS.md, hence the scoped lint suppression.
 // ignore: depend_on_referenced_packages
@@ -37,9 +37,9 @@ void main() {
   test('flashCountdown ticks every second (audit P3 stream contract)', () {
     fakeAsync((a) {
       final base = DateTime(2026);
-      final cubit = CatalogCubit(_StubRepo(), now: () => base.add(a.elapsed));
+      final cubit = FlashSaleCubit(_StubRepo(), now: () => base.add(a.elapsed));
       final ticks = <Duration>[];
-      final sub = cubit.flashCountdown.listen(ticks.add);
+      final sub = cubit.countdown.listen(ticks.add);
       cubit.startFlashSale(end: base.add(const Duration(seconds: 3)));
       a.flushMicrotasks();
       expect(ticks.single.inSeconds, 3);
@@ -55,9 +55,9 @@ void main() {
   test('flash timer cancels on close and reaches zero', () {
     fakeAsync((a) {
       final base = DateTime(2026);
-      final cubit = CatalogCubit(_StubRepo(), now: () => base.add(a.elapsed));
+      final cubit = FlashSaleCubit(_StubRepo(), now: () => base.add(a.elapsed));
       final ticks = <Duration>[];
-      final sub = cubit.flashCountdown.listen(ticks.add);
+      final sub = cubit.countdown.listen(ticks.add);
       cubit.startFlashSale(end: base.add(const Duration(seconds: 1)));
       a.elapse(const Duration(seconds: 2));
       expect(ticks.last, Duration.zero);

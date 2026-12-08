@@ -18,22 +18,25 @@ Map<String, SmokeScenario> adminReadScenarios() => {
         // race on slow devices without masking real failures (the check
         // itself still fails if the second attempt errors).
         await bounded(ctx.adminCubit.loadOrders());
-        await bounded(ctx.adminCubit.loadLowStockProducts());
+        await bounded(ctx.lowStockCubit.loadLowStockProducts());
         await ctx.pump(const Duration(seconds: 3));
-        if (ctx.adminCubit.state.errorMessage != null) {
+        if (ctx.adminCubit.state.errorMessage != null ||
+            ctx.lowStockCubit.state.errorMessage != null) {
           await ctx.log('dashboard: first attempt errored, retrying after '
               'session settle');
           await bounded(ctx.adminCubit.loadOrders());
-          await bounded(ctx.adminCubit.loadLowStockProducts());
+          await bounded(ctx.lowStockCubit.loadLowStockProducts());
           await ctx.pump(const Duration(seconds: 3));
         }
         final s = ctx.adminCubit.state;
+        final stock = ctx.lowStockCubit.state;
         return [
           SmokeCheck('dashboard_status_ready',
               ok: s.status == AdminStatus.ready),
-          SmokeCheck('dashboard_no_error', ok: s.errorMessage == null),
+          SmokeCheck('dashboard_no_error',
+              ok: s.errorMessage == null && stock.errorMessage == null),
           SmokeCheck('low_stock_mapper_keeps_rows',
-              ok: s.lowStockProducts.isNotEmpty),
+              ok: stock.products.isNotEmpty),
         ];
       },
       'admin_routes_live': (ctx) async {

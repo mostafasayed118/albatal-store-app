@@ -9,6 +9,8 @@ import 'package:al_batal_elite/features/storefront/domain/entities/catalog_page.
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_search_suggestions_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Product _product(String id) => Product(
@@ -319,11 +321,16 @@ void main() {
   });
 
   test('a flash product outside the loaded page is fetched by id', () async {
-    final cubit = CatalogCubit(_PagedCatalog([
+    final repo = _PagedCatalog([
       Success(_page([_product('p1')])),
     ], flashSales: const [
       FlashSale(productId: 'p9', discountPct: 15)
-    ]));
+    ]);
+    final cubit = FlashSaleCubit(
+      repo,
+      fetchProduct: (id) async => (await repo.fetchProductById(id))
+          .when(success: (p) => p, failure: (_) => null),
+    );
 
     await cubit.loadFlashSales();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -333,11 +340,16 @@ void main() {
   });
 
   test('a failed flash product fetch degrades without throwing', () async {
-    final cubit = CatalogCubit(_PagedCatalog([
+    final repo = _PagedCatalog([
       Success(_page([_product('p1')])),
     ], flashSales: const [
       FlashSale(productId: 'p9', discountPct: 15)
-    ], failProductById: true));
+    ], failProductById: true);
+    final cubit = FlashSaleCubit(
+      repo,
+      fetchProduct: (id) async => (await repo.fetchProductById(id))
+          .when(success: (p) => p, failure: (_) => null),
+    );
 
     await cubit.loadFlashSales();
     await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -348,7 +360,7 @@ void main() {
 
   test('query suggestions come from the server with stale-query protection',
       () async {
-    final cubit = CatalogCubit(_PagedCatalog([
+    final cubit = CatalogSearchSuggestionsCubit(_PagedCatalog([
       Success(_page([_product('p1')])),
     ], suggestions: const [
       'Silk'
@@ -373,7 +385,7 @@ void main() {
       ],
       suggestions: const ['Silk'],
     );
-    final cubit = CatalogCubit(repo);
+    final cubit = CatalogSearchSuggestionsCubit(repo);
 
     cubit.updateQuery('sil');
     await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -383,8 +395,9 @@ void main() {
     cubit.updateQuery('cot');
     await Future<void>.delayed(const Duration(milliseconds: 400));
 
+    // Suggestion failures never surface: the state just empties so the
+    // page falls back to its local name matcher.
     expect(cubit.state.suggestions, isEmpty);
-    expect(cubit.state.status, isNot(CatalogStatus.error));
     await cubit.close();
   });
 

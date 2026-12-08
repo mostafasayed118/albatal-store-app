@@ -6,6 +6,7 @@ import 'package:al_batal_elite/features/admin/domain/repositories/admin_reposito
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_reviews_port.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_coupons_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_reviews_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -81,7 +82,7 @@ void main() {
         code: kAdminStockUpdateFailed,
       )),
     );
-    final cubit = AdminCubit(repository);
+    final cubit = AdminLowStockCubit(sales: repository, catalog: repository);
     addTearDown(cubit.close);
 
     await cubit.updateStock('v1', 7);

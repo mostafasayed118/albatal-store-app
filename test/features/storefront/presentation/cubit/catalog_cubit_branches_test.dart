@@ -1,10 +1,12 @@
-import 'package:al_batal_elite/core/entities/product.dart';
+﻿import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/catalog_filters.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_search_suggestions_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 // Transitive dep of flutter_test; adding it to pubspec.yaml requires human
 // approval per AGENTS.md, hence the scoped lint suppression.
 // ignore: depend_on_referenced_packages
@@ -48,13 +50,13 @@ void main() {
     final cubit = CatalogCubit(_Repo());
     addTearDown(cubit.close);
 
-    cubit.setFabricWidth(FabricWidth.wide);
+    cubit.filters.setFabricWidth(FabricWidth.wide);
     expect(cubit.state.filters.width, FabricWidth.wide);
 
-    cubit.setSellByLengthOnly(true);
+    cubit.filters.setSellByLengthOnly(true);
     expect(cubit.state.filters.sellByLengthOnly, isTrue);
 
-    cubit.setRemnantsOnly(true);
+    cubit.filters.setRemnantsOnly(true);
     expect(cubit.state.filters.remnantsOnly, isTrue);
 
     cubit.carousel(2);
@@ -62,47 +64,50 @@ void main() {
 
     fakeAsync((a) {
       final debounced = CatalogCubit(_Repo());
+      final suggestions = CatalogSearchSuggestionsCubit(_Repo());
       debounced.updateQuery('silk');
+      suggestions.updateQuery('silk');
       a.elapse(const Duration(milliseconds: 350));
-      expect(debounced.state.recentQueries, ['silk']);
+      expect(suggestions.state.recentQueries, ['silk']);
 
       debounced.updateQuery('');
+      suggestions.updateQuery('');
       a.elapse(const Duration(milliseconds: 350));
       expect(debounced.state.filters.query, isEmpty);
-      expect(debounced.state.recentQueries, ['silk'],
+      expect(suggestions.state.recentQueries, ['silk'],
           reason: 'clearing the query keeps the recorded history');
 
-      debounced.deleteRecentQuery('silk');
-      expect(debounced.state.recentQueries, isEmpty);
+      suggestions.deleteRecentQuery('silk');
+      expect(suggestions.state.recentQueries, isEmpty);
       debounced.close();
+      suggestions.close();
     });
   });
 
   test('a flash-sale fetch failure is swallowed', () async {
     final repo = _Repo()..failSales = true;
-    final cubit = CatalogCubit(repo);
+    final cubit = FlashSaleCubit(repo);
     addTearDown(cubit.close);
 
     await cubit.loadFlashSales();
 
     expect(repo.flashCalls, 1);
-    expect(cubit.state.status, CatalogStatus.initial);
     expect(cubit.state.flashSales, isEmpty);
   });
 
   test('the flash poll refreshes every 60 seconds', () {
     fakeAsync((a) {
       final repo = _Repo();
-      final cubit = CatalogCubit(repo);
+      final cubit = FlashSaleCubit(repo);
       cubit.loadFlashSales();
       a.flushMicrotasks();
       expect(repo.flashCalls, 1);
 
-      a.elapse(CatalogCubit.flashPollInterval);
+      a.elapse(FlashSaleCubit.pollInterval);
       a.flushMicrotasks();
       expect(repo.flashCalls, 2);
 
-      a.elapse(CatalogCubit.flashPollInterval);
+      a.elapse(FlashSaleCubit.pollInterval);
       a.flushMicrotasks();
       expect(repo.flashCalls, 3);
 

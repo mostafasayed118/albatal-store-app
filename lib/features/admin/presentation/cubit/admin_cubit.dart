@@ -4,213 +4,85 @@ import 'package:equatable/equatable.dart';
 import '../../../../core/error/failure_codes.dart';
 import '../../../../core/error/result.dart';
 import '../../domain/entities/admin_order.dart';
-import '../../domain/entities/low_stock_variant.dart';
-import '../../domain/repositories/admin_repository.dart';
+import '../../domain/repositories/admin_access_port.dart';
+import '../../domain/repositories/admin_customers_port.dart';
+import '../../domain/repositories/admin_orders_port.dart';
+import 'admin_status.dart';
 
-// ─── States ────────────────────────────────────────────────
+export 'admin_orders_filter_cubit.dart'
+    show AdminOrderDateRange, normalizeAdminPaymentMethod;
+export 'admin_status.dart' show AdminStatus;
 
-enum AdminStatus { initial, loading, ready, error }
+// ─── State ────────────────────────────────────────────────
 
-/// Canonical payment-method key.
+/// Order-queue state owned by [AdminCubit].
 ///
-/// Migration 041 accepted `card` and 070 normalizes new writes to
-/// `paymob_card` without backfilling, so both strings can exist in one
-/// queue. The filter must treat them as the same method instead of showing
-/// two identical labels that each hide the other's orders.
-String normalizeAdminPaymentMethod(String raw) =>
-    raw == 'card' ? 'paymob_card' : raw;
-
-/// Client-side date window for the loaded order queue.
-///
-/// The queue is already fetched in full for the active status filter; these
-/// windows only narrow what the admin is looking at, so no extra query is
-/// issued and no server date arithmetic is implied.
-enum AdminOrderDateRange {
-  all,
-  today,
-  last7Days,
-  last30Days;
-
-  /// How many days back the window reaches, including today. Null means
-  /// unbounded.
-  int? get days => switch (this) {
-        AdminOrderDateRange.all => null,
-        AdminOrderDateRange.today => 1,
-        AdminOrderDateRange.last7Days => 7,
-        AdminOrderDateRange.last30Days => 30,
-      };
-}
-
+/// View filters (status/payment/date/search) live in
+/// `AdminOrdersFilterCubit`, low stock in `AdminLowStockCubit`.
 final class AdminState extends Equatable {
   const AdminState({
     this.status = AdminStatus.initial,
     this.orders = const [],
-    this.lowStockProducts = const [],
     this.selectedOrder,
-    this.statusFilter,
-    this.paymentFilter,
-    this.dateRange = AdminOrderDateRange.all,
-    this.orderSearch = '',
     this.errorMessage,
     this.errorCode,
   });
 
   final AdminStatus status;
   final List<AdminOrder> orders;
-  final List<LowStockVariant> lowStockProducts;
+
+  /// Order opened in the detail page, if any.
   final AdminOrder? selectedOrder;
-
-  /// Queue filter. Null shows every order; [AdminOrderStatus.unknown] is
-  /// never assigned a filter (see [loadOrders]).
-  final AdminOrderStatus? statusFilter;
-
-  /// Raw `orders.payment_method` value to narrow the queue to, or null for
-  /// every method. The value comes from the loaded rows themselves (see
-  /// [paymentMethods]), so the menu can never list a method no order uses.
-  final String? paymentFilter;
-
-  /// Date window applied to [AdminOrder.placedAt] (local time).
-  final AdminOrderDateRange dateRange;
-
-  /// Free-text search over order id and customer name, normalized to lower
-  /// case. Empty means no search.
-  final String orderSearch;
 
   final String? errorMessage;
 
   /// App-authored failure code; drives localization at the render site.
   final String? errorCode;
 
-  /// Distinct payment methods present in the loaded queue, sorted so the
-  /// menu is stable between builds.
-  List<String> get paymentMethods {
-    final values = orders
-        .map((o) => o.paymentMethod)
-        .whereType<String>()
-        .where((m) => m.isNotEmpty)
-        .map(normalizeAdminPaymentMethod)
-        .toSet()
-        .toList()
-      ..sort();
-    return values;
-  }
-
-  /// Memoized per instance via [Expando] — the same contract as
-  /// `CatalogState`'s memo fields ("equal states always derive equal
-  /// views"; memo data is deliberately NOT in `props`). An [Expando]
-  /// keyed on `this` keeps [AdminState]'s constructor `const` (every
-  /// memo-field approach would have broken ~20 const construction sites
-  /// for a ≤50-row queue).
-  static final Expando<
-          ({Object key, List<AdminOrder> source, List<AdminOrder> filtered})>
-      _filteredMemo = Expando('adminFilteredOrders');
-
-  /// The loaded queue after status, payment, date and search filters.
-  ///
-  /// Memoized per state. The memo key carries the four filter inputs plus
-  /// today's date, so a state keeps returning the same list all day and a
-  /// new day re-derives the "today" window instead of serving yesterday's.
-  List<AdminOrder> get filteredOrders {
-    final query = orderSearch.trim().toLowerCase();
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    if (statusFilter == null &&
-        paymentFilter == null &&
-        dateRange == AdminOrderDateRange.all &&
-        query.isEmpty) {
-      return orders;
-    }
-    final key = (statusFilter, paymentFilter, dateRange, query, today);
-    final cached = _filteredMemo[this];
-    if (cached != null &&
-        cached.key == key &&
-        identical(cached.source, orders)) {
-      return cached.filtered;
-    }
-    final filtered = orders.where((o) => _matches(o, query, today)).toList();
-    _filteredMemo[this] = (key: key, source: orders, filtered: filtered);
-    return filtered;
-  }
-
-  bool _matches(AdminOrder order, String query, DateTime today) {
-    if (statusFilter != null && order.status != statusFilter) return false;
-    if (paymentFilter != null) {
-      final method = order.paymentMethod;
-      if (method == null ||
-          normalizeAdminPaymentMethod(method) != paymentFilter) {
-        return false;
-      }
-    }
-    final days = dateRange.days;
-    if (days != null) {
-      // Day-based windows, local time: "today" starts at midnight and
-      // "last 7 days" reaches six days back, matching the label's count.
-      final boundary = today.subtract(Duration(days: days - 1));
-      if (order.placedAt.toLocal().isBefore(boundary)) return false;
-    }
-    if (query.isEmpty) return true;
-    final haystack = '${order.id} ${order.customerName ?? ''}'.toLowerCase();
-    return haystack.contains(query);
-  }
-
   AdminState copyWith({
     AdminStatus? status,
     List<AdminOrder>? orders,
-    List<LowStockVariant>? lowStockProducts,
     AdminOrder? selectedOrder,
-    AdminOrderStatus? statusFilter,
-    String? paymentFilter,
-    AdminOrderDateRange? dateRange,
-    String? orderSearch,
     String? errorMessage,
     String? errorCode,
     bool clearSelectedOrder = false,
-    bool clearStatusFilter = false,
-    bool clearPaymentFilter = false,
   }) =>
       AdminState(
         status: status ?? this.status,
         orders: orders ?? this.orders,
-        lowStockProducts: lowStockProducts ?? this.lowStockProducts,
         selectedOrder:
             clearSelectedOrder ? null : (selectedOrder ?? this.selectedOrder),
-        statusFilter:
-            clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
-        paymentFilter:
-            clearPaymentFilter ? null : (paymentFilter ?? this.paymentFilter),
-        dateRange: dateRange ?? this.dateRange,
-        orderSearch: orderSearch ?? this.orderSearch,
         errorMessage: errorMessage,
         errorCode: errorCode,
       );
 
   @override
-  List<Object?> get props => [
-        status,
-        orders,
-        lowStockProducts,
-        selectedOrder,
-        statusFilter,
-        paymentFilter,
-        dateRange,
-        orderSearch,
-        errorMessage,
-        errorCode,
-      ];
+  List<Object?> get props =>
+      [status, orders, selectedOrder, errorMessage, errorCode];
 }
 
 // ─── Cubit ─────────────────────────────────────────────────
 
-/// Presentation-layer state machine for the admin screens.
+/// Presentation-layer state machine for the admin order surfaces.
 ///
-/// Consumes `Result` values from [AdminRepository] — errors are
-/// translated into user-safe [AdminState.errorMessage] strings here, the
-/// single place admin failures become UI state. No exceptions are caught
-/// (none escape the repository) and no raw row maps appear in state.
+/// Consumes `Result` values from the narrow [AdminOrdersPort],
+/// [AdminAccessPort] and [AdminCustomersPort] — errors are translated into
+/// user-safe [AdminState.errorMessage] strings here, the single place admin
+/// failures become UI state. No exceptions are caught (none escape the
+/// repository) and no raw row maps appear in state.
 class AdminCubit extends Cubit<AdminState> {
-  AdminCubit(this._adminRepository) : super(const AdminState());
+  AdminCubit(
+    AdminOrdersPort orders, {
+    required AdminAccessPort access,
+    required AdminCustomersPort customers,
+  })  : _orders = orders,
+        _access = access,
+        _customers = customers,
+        super(const AdminState());
 
-  final AdminRepository _adminRepository;
+  final AdminOrdersPort _orders;
+  final AdminAccessPort _access;
+  final AdminCustomersPort _customers;
 
   /// Request token for [loadOrders]. A response is applied only while it is
   /// still the newest queue read, so a slow filter cannot overwrite the queue
@@ -221,15 +93,20 @@ class AdminCubit extends Cubit<AdminState> {
   /// must never let B's slower response replace A's detail.
   int _detailsRequestId = 0;
 
+  /// Status of the latest queue read, replayed after a write so the reload
+  /// keeps the queue the admin is looking at. Owned here (not in state):
+  /// the view filter itself lives in `AdminOrdersFilterCubit`.
+  AdminOrderStatus? _lastStatus;
+
   /// Access probe for admin navigation hubs.
   ///
   /// Returns whether the current user is an admin. Repository errors
   /// propagate unchanged so each page keeps its localized copy.
-  Future<bool> ensureAdmin() => _adminRepository.isCurrentUserAdmin();
+  Future<bool> ensureAdmin() => _access.isCurrentUserAdmin();
 
   /// Check if current user is admin.
   Future<void> checkAdmin() async {
-    final isAdmin = await _adminRepository.isCurrentUserAdmin();
+    final isAdmin = await _access.isCurrentUserAdmin();
     if (isClosed) return;
     if (!isAdmin) {
       emit(state.copyWith(
@@ -242,13 +119,10 @@ class AdminCubit extends Cubit<AdminState> {
 
   /// Load orders with optional status filter.
   Future<void> loadOrders({AdminOrderStatus? status}) async {
+    _lastStatus = status;
     final requestId = ++_ordersRequestId;
-    emit(state.copyWith(
-      status: AdminStatus.loading,
-      statusFilter: status,
-      clearStatusFilter: status == null,
-    ));
-    final result = await _adminRepository.getAllOrders(status: status);
+    emit(state.copyWith(status: AdminStatus.loading));
+    final result = await _orders.getAllOrders(status: status);
     if (isClosed || requestId != _ordersRequestId) return;
     switch (result) {
       case Success(:final value):
@@ -262,27 +136,6 @@ class AdminCubit extends Cubit<AdminState> {
     }
   }
 
-  /// Narrows the loaded queue without a server round-trip. The three
-  /// setters below are view-only: they never call the repository, because
-  /// the status filter already fetched the queue they operate on.
-  void setOrderSearch(String value) {
-    if (state.orderSearch == value) return;
-    emit(state.copyWith(orderSearch: value));
-  }
-
-  void setPaymentFilter(String? method) {
-    if (state.paymentFilter == method) return;
-    emit(state.copyWith(
-      paymentFilter: method,
-      clearPaymentFilter: method == null,
-    ));
-  }
-
-  void setDateRange(AdminOrderDateRange range) {
-    if (state.dateRange == range) return;
-    emit(state.copyWith(dateRange: range));
-  }
-
   /// Load order details.
   Future<void> loadOrderDetails(String orderId) async {
     final requestId = ++_detailsRequestId;
@@ -292,7 +145,7 @@ class AdminCubit extends Cubit<AdminState> {
       status: AdminStatus.loading,
       clearSelectedOrder: true,
     ));
-    final result = await _adminRepository.getOrderDetails(orderId);
+    final result = await _orders.getOrderDetails(orderId);
     if (isClosed || requestId != _detailsRequestId) return;
     switch (result) {
       case Success(:final value):
@@ -329,12 +182,12 @@ class AdminCubit extends Cubit<AdminState> {
     // Keep the legacy call shape when no carrier is supplied so existing
     // mocktail stubs (and the queue path) match exactly.
     final result = carrier == null
-        ? await _adminRepository.updateOrderStatus(
+        ? await _orders.updateOrderStatus(
             orderId,
             status,
             trackingNumber: trackingNumber,
           )
-        : await _adminRepository.updateOrderStatus(
+        : await _orders.updateOrderStatus(
             orderId,
             status,
             trackingNumber: trackingNumber,
@@ -344,7 +197,7 @@ class AdminCubit extends Cubit<AdminState> {
     switch (result) {
       case Success():
         // Reload orders after status update so the queue reflects it.
-        await loadOrders(status: state.statusFilter);
+        await loadOrders(status: _lastStatus);
         if (isClosed) return;
         // The write is confirmed, so the open detail must stay valid even
         // when the new status no longer matches the active filter. Apply
@@ -374,50 +227,13 @@ class AdminCubit extends Cubit<AdminState> {
   /// Records a refund (accounting only) and reloads the detail. The page's
   /// listener confirms only once the reloaded order actually reads refunded.
   Future<void> markRefunded(String orderId, {String? note}) async {
-    final result =
-        await _adminRepository.markOrderRefunded(orderId, note: note);
+    final result = await _orders.markOrderRefunded(orderId, note: note);
     if (isClosed) return;
     switch (result) {
       case Success():
-        await loadOrders(status: state.statusFilter);
+        await loadOrders(status: _lastStatus);
         if (isClosed) return;
         await loadOrderDetails(orderId);
-      case Failure(:final error):
-        emit(state.copyWith(
-          status: AdminStatus.error,
-          errorMessage: error.message,
-          errorCode: error.code,
-        ));
-    }
-  }
-
-  /// Load low stock products.
-  Future<void> loadLowStockProducts({int threshold = 5}) async {
-    final result =
-        await _adminRepository.getLowStockProducts(threshold: threshold);
-    if (isClosed) return;
-    switch (result) {
-      case Success(:final value):
-        emit(state.copyWith(
-          status: AdminStatus.ready,
-          lowStockProducts: value,
-        ));
-      case Failure(:final error):
-        emit(state.copyWith(
-          status: AdminStatus.error,
-          errorMessage: error.message,
-          errorCode: error.code,
-        ));
-    }
-  }
-
-  /// Update variant stock.
-  Future<void> updateStock(String variantId, int newStock) async {
-    final result = await _adminRepository.updateStock(variantId, newStock);
-    if (isClosed) return;
-    switch (result) {
-      case Success():
-        await loadLowStockProducts();
       case Failure(:final error):
         emit(state.copyWith(
           status: AdminStatus.error,
@@ -433,7 +249,7 @@ class AdminCubit extends Cubit<AdminState> {
   /// this emits, so pages can verify acks against state like every other
   /// admin transition. Failures surface through the shared error channel.
   Future<void> setMembershipTier(String profileId, String tier) async {
-    final result = await _adminRepository.setMembershipTier(profileId, tier);
+    final result = await _customers.setMembershipTier(profileId, tier);
     if (isClosed) return;
     switch (result) {
       case Success():

@@ -11,8 +11,13 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_catalog.dart
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_access_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_customers_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_orders_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_sales_port.dart';
 import 'package:al_batal_elite/features/auth/domain/entities/auth_outcome.dart';
 import 'package:al_batal_elite/features/auth/domain/repositories/auth_repository.dart';
 import 'package:al_batal_elite/features/auth/domain/repositories/order_snapshot_port.dart';
@@ -235,6 +240,7 @@ void main() {
       'a non-null exit hook mounts the smoke harness and builds the '
       'lazy addresses provider', (tester) async {
     final persistence = MemoryStorefrontPersistence();
+    final admin = _Admin();
 
     getIt
       ..registerSingleton<CartRepository>(persistence)
@@ -253,7 +259,12 @@ void main() {
       ..registerSingleton<DeepLinkService>(_DeepLinks())
       ..registerSingleton<ConnectivityGate>(ConnectivityGate())
       ..registerSingleton<ShareService>(_Share())
-      ..registerSingleton<AdminRepository>(_Admin())
+      ..registerSingleton<AdminRepository>(admin)
+      ..registerSingleton<AdminOrdersPort>(admin)
+      ..registerSingleton<AdminAccessPort>(admin)
+      ..registerSingleton<AdminCustomersPort>(admin)
+      ..registerSingleton<AdminSalesPort>(admin)
+      ..registerSingleton<AdminCatalogPort>(admin)
       ..registerSingleton<AdminInstapayPort>(_Instapay());
 
     addTearDown(() async {

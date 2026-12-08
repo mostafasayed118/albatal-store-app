@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/admin/presentation/cubit/admin_cubit.dart';
+import '../../features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'admin_read_scenarios.dart';
 import 'smoke_runner.dart';
 import 'smoke_scenario.dart';
@@ -57,6 +58,7 @@ class SmokeHarness extends StatefulWidget {
     required this.child,
     required this.router,
     required this.adminCubit,
+    required this.lowStockCubit,
     this.exitApp,
   });
 
@@ -66,6 +68,7 @@ class SmokeHarness extends StatefulWidget {
   final Widget child;
   final GoRouter router;
   final AdminCubit adminCubit;
+  final AdminLowStockCubit lowStockCubit;
 
   @override
   State<SmokeHarness> createState() => _SmokeHarnessState();
@@ -127,6 +130,7 @@ class _SmokeHarnessState extends State<SmokeHarness> {
       log: _log,
       pump: _pump,
       adminCubit: widget.adminCubit,
+      lowStockCubit: widget.lowStockCubit,
     );
     final runner = SmokeRunner(
       context: ctx,

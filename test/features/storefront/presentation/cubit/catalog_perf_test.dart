@@ -1,4 +1,4 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
@@ -6,6 +6,8 @@ import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.da
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_search_suggestions_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/cart_page.dart';
@@ -59,11 +61,11 @@ void main() {
 
     test('countdown ticks never emit catalog states (memo stays warm)',
         () async {
-      final cubit = CatalogCubit(MockCatalogRepository());
-      final states = <CatalogState>[];
+      final cubit = FlashSaleCubit(MockCatalogRepository());
+      final states = <FlashSaleState>[];
       final stateSub = cubit.stream.listen(states.add);
       final ticks = <Duration>[];
-      final tickSub = cubit.flashCountdown.listen(ticks.add);
+      final tickSub = cubit.countdown.listen(ticks.add);
 
       cubit.startFlashSale(end: DateTime.now().add(const Duration(hours: 1)));
       await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -95,15 +97,20 @@ void main() {
       when(() => repo.getActiveFlashSales())
           .thenAnswer((_) async => const Success([]));
       final cubit = CatalogCubit(repo);
+      final suggestions = CatalogSearchSuggestionsCubit(repo);
 
       cubit.updateQuery('s');
       cubit.updateQuery('si');
       cubit.updateQuery('silk');
+      suggestions.updateQuery('s');
+      suggestions.updateQuery('si');
+      suggestions.updateQuery('silk');
       await Future<void>.delayed(const Duration(milliseconds: 500));
 
       expect(cubit.state.filters.query, 'silk');
-      expect(cubit.state.recentQueries, const ['silk']);
+      expect(suggestions.state.recentQueries, const ['silk']);
       await cubit.close();
+      await suggestions.close();
     });
   });
 
@@ -178,19 +185,6 @@ void main() {
             base, base.copyWith(filters: const CatalogFilters(query: 'silk'))),
         isTrue,
       );
-      expect(
-        homeBuildWhen(base, base.copyWith(recentQueries: const ['silk'])),
-        isTrue,
-      );
-      expect(
-        homeBuildWhen(
-          base,
-          base.copyWith(flashSales: const [
-            FlashSale(productId: 'p1', discountPct: 15),
-          ]),
-        ),
-        isTrue,
-      );
     });
 
     test('ignores carouselIndex-only emits (no widget reads it)', () {
@@ -205,11 +199,11 @@ void main() {
       final repo = MockCatalogRepository();
       when(() => repo.getActiveFlashSales())
           .thenAnswer((_) async => const Success<List<FlashSale>>([]));
-      final cubit = CatalogCubit(repo);
-      final states = <CatalogState>[];
+      final cubit = FlashSaleCubit(repo);
+      final states = <FlashSaleState>[];
       final stateSub = cubit.stream.listen(states.add);
       final ticks = <Duration>[];
-      final tickSub = cubit.flashCountdown.listen(ticks.add);
+      final tickSub = cubit.countdown.listen(ticks.add);
 
       await cubit.loadFlashSales();
 
@@ -239,9 +233,9 @@ void main() {
             ? Success<List<FlashSale>>([sale])
             : const Success<List<FlashSale>>([]);
       });
-      final cubit = CatalogCubit(repo);
+      final cubit = FlashSaleCubit(repo);
       final ticks = <Duration>[];
-      final tickSub = cubit.flashCountdown.listen(ticks.add);
+      final tickSub = cubit.countdown.listen(ticks.add);
 
       await cubit.loadFlashSales();
       // Stream delivery is a microtask after startFlashSale's synchronous

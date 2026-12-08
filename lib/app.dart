@@ -8,8 +8,13 @@ import 'core/entities/product.dart';
 import 'core/entities/profile.dart';
 import 'features/addresses/domain/repositories/address_repository.dart';
 import 'features/addresses/presentation/cubit/addresses_cubit.dart';
-import 'features/admin/domain/repositories/admin_repository.dart';
+import 'features/admin/domain/repositories/admin_access_port.dart';
+import 'features/admin/domain/repositories/admin_catalog_port.dart';
+import 'features/admin/domain/repositories/admin_customers_port.dart';
+import 'features/admin/domain/repositories/admin_orders_port.dart';
+import 'features/admin/domain/repositories/admin_sales_port.dart';
 import 'features/admin/presentation/cubit/admin_cubit.dart';
+import 'features/admin/presentation/cubit/admin_low_stock_cubit.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/auth/domain/repositories/order_snapshot_port.dart';
 import 'features/auth/domain/repositories/profile_repository.dart';
@@ -398,9 +403,19 @@ final class _AlBatalAppState extends State<AlBatalApp> {
               BlocProvider.value(value: _recentlyViewedCubit),
               BlocProvider.value(value: _addressesCubit),
               BlocProvider.value(value: _authCubit),
-              if (widget.exitApp != null)
+              if (widget.exitApp != null) ...[
                 BlocProvider(
-                    create: (_) => AdminCubit(getIt<AdminRepository>())),
+                    create: (_) => AdminCubit(
+                          getIt<AdminOrdersPort>(),
+                          access: getIt<AdminAccessPort>(),
+                          customers: getIt<AdminCustomersPort>(),
+                        )),
+                BlocProvider(
+                    create: (_) => AdminLowStockCubit(
+                          sales: getIt<AdminSalesPort>(),
+                          catalog: getIt<AdminCatalogPort>(),
+                        )),
+              ],
             ],
             child: BlocBuilder<SettingsCubit, SettingsState>(
                 buildWhen: (a, b) =>
@@ -421,6 +436,8 @@ final class _AlBatalAppState extends State<AlBatalApp> {
                               ? SmokeHarness(
                                   router: _router,
                                   adminCubit: context.read<AdminCubit>(),
+                                  lowStockCubit:
+                                      context.read<AdminLowStockCubit>(),
                                   exitApp: widget.exitApp,
                                   child: child!)
                               : PushVerificationListener(

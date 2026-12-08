@@ -3,6 +3,7 @@ import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -35,12 +36,15 @@ void main() {
     registerFallbackValue(AdminOrderStatus.placed);
   });
 
-  Future<AdminCubit> loaded(List<AdminOrder> orders) async {
+  /// Loads [orders] into the queue cubit and returns it with a fresh filter
+  /// cubit over that queue.
+  Future<({AdminCubit orders, AdminOrdersFilterCubit filters})> loaded(
+      List<AdminOrder> orders) async {
     when(() => repo.getAllOrders(status: any(named: 'status')))
         .thenAnswer((_) async => Success(orders));
-    final cubit = AdminCubit(repo);
+    final cubit = AdminCubit(repo, access: repo, customers: repo);
     await cubit.loadOrders();
-    return cubit;
+    return (orders: cubit, filters: AdminOrdersFilterCubit());
   }
 
   final now = DateTime.now();
@@ -82,79 +86,84 @@ void main() {
 
   test('payment filter narrows the queue and the menu uses real values',
       () async {
-    final cubit = await loaded(queue);
-    expect(cubit.state.paymentMethods, ['cod', 'instapay', 'paymob_card']);
+    final (:orders, :filters) = await loaded(queue);
+    expect(filters.state.paymentMethodsFor(orders.state.orders),
+        ['cod', 'instapay', 'paymob_card']);
 
-    cubit.setPaymentFilter('cod');
-    expect(cubit.state.filteredOrders.map((o) => o.id), ['ORD-1', 'ORD-3']);
+    filters.setPaymentFilter('cod');
+    expect(filters.state.applyTo(orders.state.orders).map((o) => o.id),
+        ['ORD-1', 'ORD-3']);
 
-    cubit.setPaymentFilter(null);
-    expect(cubit.state.filteredOrders, hasLength(4));
+    filters.setPaymentFilter(null);
+    expect(filters.state.applyTo(orders.state.orders), hasLength(4));
   });
 
   test('date windows are day-based, not 24h-based', () async {
-    final cubit = await loaded(queue);
+    final (:orders, :filters) = await loaded(queue);
 
-    cubit.setDateRange(AdminOrderDateRange.today);
-    expect(cubit.state.filteredOrders.map((o) => o.id), ['ORD-1']);
-
-    cubit.setDateRange(AdminOrderDateRange.last7Days);
-    expect(cubit.state.filteredOrders.map((o) => o.id), ['ORD-1', 'ORD-2']);
-
-    cubit.setDateRange(AdminOrderDateRange.last30Days);
+    filters.setDateRange(AdminOrderDateRange.today);
     expect(
-      cubit.state.filteredOrders.map((o) => o.id),
+        filters.state.applyTo(orders.state.orders).map((o) => o.id), ['ORD-1']);
+
+    filters.setDateRange(AdminOrderDateRange.last7Days);
+    expect(filters.state.applyTo(orders.state.orders).map((o) => o.id),
+        ['ORD-1', 'ORD-2']);
+
+    filters.setDateRange(AdminOrderDateRange.last30Days);
+    expect(
+      filters.state.applyTo(orders.state.orders).map((o) => o.id),
       ['ORD-1', 'ORD-2', 'ORD-3'],
     );
 
-    cubit.setDateRange(AdminOrderDateRange.all);
-    expect(cubit.state.filteredOrders, hasLength(4));
+    filters.setDateRange(AdminOrderDateRange.all);
+    expect(filters.state.applyTo(orders.state.orders), hasLength(4));
   });
 
   test('search matches order id and customer name, case-insensitively',
       () async {
-    final cubit = await loaded(queue);
+    final (:orders, :filters) = await loaded(queue);
 
-    cubit.setOrderSearch('ord-4');
-    expect(cubit.state.filteredOrders.single.id, 'ORD-4');
+    filters.setOrderSearch('ord-4');
+    expect(filters.state.applyTo(orders.state.orders).single.id, 'ORD-4');
 
-    cubit.setOrderSearch('LAILA');
-    expect(cubit.state.filteredOrders.single.id, 'ORD-2');
+    filters.setOrderSearch('LAILA');
+    expect(filters.state.applyTo(orders.state.orders).single.id, 'ORD-2');
 
-    cubit.setOrderSearch('  ');
-    expect(cubit.state.filteredOrders, hasLength(4));
+    filters.setOrderSearch('  ');
+    expect(filters.state.applyTo(orders.state.orders), hasLength(4));
   });
 
   test('status, payment and date filters compose', () async {
-    final cubit = await loaded(queue);
+    final (:orders, :filters) = await loaded(queue);
 
-    await cubit.loadOrders(status: AdminOrderStatus.delivered);
-    cubit.setPaymentFilter('cod');
-    cubit.setDateRange(AdminOrderDateRange.last30Days);
+    filters.setStatusFilter(AdminOrderStatus.delivered);
+    await orders.loadOrders(status: AdminOrderStatus.delivered);
+    filters.setPaymentFilter('cod');
+    filters.setDateRange(AdminOrderDateRange.last30Days);
 
     // ORD-3 is delivered + cod + inside 30 days. ORD-4 fails payment and
     // date; ORD-1/2 fail status.
-    expect(cubit.state.filteredOrders.single.id, 'ORD-3');
+    expect(filters.state.applyTo(orders.state.orders).single.id, 'ORD-3');
   });
 
   test('filters survive a reload and apply to the new queue', () async {
-    final cubit = await loaded(queue);
-    cubit.setPaymentFilter('instapay');
+    final (:orders, :filters) = await loaded(queue);
+    filters.setPaymentFilter('instapay');
 
     when(() => repo.getAllOrders(status: any(named: 'status')))
         .thenAnswer((_) async => Success([queue[1]]));
-    await cubit.loadOrders();
+    await orders.loadOrders();
 
-    expect(cubit.state.filteredOrders.single.id, 'ORD-2');
+    expect(filters.state.applyTo(orders.state.orders).single.id, 'ORD-2');
 
     when(() => repo.getAllOrders(status: any(named: 'status')))
         .thenAnswer((_) async => Success([queue[0]]));
-    await cubit.loadOrders();
-    expect(cubit.state.filteredOrders, isEmpty);
+    await orders.loadOrders();
+    expect(filters.state.applyTo(orders.state.orders), isEmpty);
   });
 
   test('card and paymob_card are one method, not two labels', () async {
-    final cubit = await loaded([
+    final (:orders, :filters) = await loaded([
       _order(
         id: 'pre-070',
         status: AdminOrderStatus.placed,
@@ -178,21 +187,22 @@ void main() {
       ),
     ]);
 
-    expect(cubit.state.paymentMethods, ['cod', 'paymob_card']);
+    expect(filters.state.paymentMethodsFor(orders.state.orders),
+        ['cod', 'paymob_card']);
 
-    cubit.setPaymentFilter('paymob_card');
-    expect(
-        cubit.state.filteredOrders.map((o) => o.id), ['pre-070', 'post-070']);
+    filters.setPaymentFilter('paymob_card');
+    expect(filters.state.applyTo(orders.state.orders).map((o) => o.id),
+        ['pre-070', 'post-070']);
   });
 
   test('setters ignore redundant values', () async {
-    final cubit = await loaded(queue);
-    final before = cubit.state;
+    final (:orders, :filters) = await loaded(queue);
+    final before = filters.state;
 
-    cubit.setOrderSearch('');
-    cubit.setPaymentFilter(null);
-    cubit.setDateRange(AdminOrderDateRange.all);
+    filters.setOrderSearch('');
+    filters.setPaymentFilter(null);
+    filters.setDateRange(AdminOrderDateRange.all);
 
-    expect(cubit.state, same(before));
+    expect(filters.state, same(before));
   });
 }

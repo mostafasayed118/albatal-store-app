@@ -1,8 +1,9 @@
-import 'package:al_batal_elite/core/entities/money.dart';
+﻿import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/presentation/cubit/admin_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_orders_filter_cubit.dart';
 import 'package:al_batal_elite/features/admin/presentation/pages/admin_orders_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/services/share_service.dart';
@@ -81,8 +82,15 @@ void main() {
   Widget harness() => MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: BlocProvider<AdminCubit>(
-          create: (_) => AdminCubit(repo),
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<AdminCubit>(
+              create: (_) => AdminCubit(repo, access: repo, customers: repo),
+            ),
+            BlocProvider<AdminOrdersFilterCubit>(
+              create: (_) => AdminOrdersFilterCubit(),
+            ),
+          ],
           child: AdminOrdersPage(shareService: _SilentShareService()),
         ),
       );
@@ -174,14 +182,18 @@ void main() {
       (tester) async {
     when(() => repo.getAllOrders(status: any(named: 'status')))
         .thenAnswer((_) async => Success(queue));
-    final cubit = AdminCubit(repo);
+    final cubit = AdminCubit(repo, access: repo, customers: repo);
+    final filters = AdminOrdersFilterCubit();
     await cubit.loadOrders();
 
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: BlocProvider<AdminCubit>.value(
-        value: cubit,
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider<AdminCubit>.value(value: cubit),
+          BlocProvider<AdminOrdersFilterCubit>.value(value: filters),
+        ],
         child: AdminOrdersPage(shareService: _SilentShareService()),
       ),
     ));

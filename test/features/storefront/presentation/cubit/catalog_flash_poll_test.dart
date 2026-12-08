@@ -1,10 +1,11 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/flash_sale_cubit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -24,7 +25,7 @@ void main() {
       return completer.future;
     });
 
-    final cubit = CatalogCubit(repo);
+    final cubit = FlashSaleCubit(repo);
     final first = cubit.loadFlashSales();
     final second = cubit.loadFlashSales();
 
@@ -48,7 +49,7 @@ void main() {
         )
       ]);
     });
-    final cubit = CatalogCubit(repo);
+    final cubit = FlashSaleCubit(repo);
 
     await cubit.loadFlashSales();
     expect(cubit.state.flashSales.single.discountPct, 10);
