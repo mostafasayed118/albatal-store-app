@@ -177,7 +177,9 @@ void main() {
       expect(order.items, isEmpty);
     });
 
-    test('an unknown status degrades to placed', () async {
+    test('an unknown status degrades to pending', () async {
+      // Full-check P2-50: the repository now shares OrderStatus.fromName,
+      // whose fail-soft fallback is pending (active tab), not placed.
       final chain = _FakeChain([_orderRow(status: 'teleported')]);
       when(() => client.from('orders'))
           .thenAnswer((_) => _FakeQueryBuilder(chain));
@@ -185,7 +187,7 @@ void main() {
       final result = await repo().readOrders();
 
       final order = (result as Success<List<Order>>).value.single;
-      expect(order.status, OrderStatus.placed);
+      expect(order.status, OrderStatus.pending);
     });
 
     test('a non-map address snapshot leaves the address null', () async {

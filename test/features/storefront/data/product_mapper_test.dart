@@ -98,11 +98,15 @@ void main() {
   test(
       'fromRow degrades malformed variants and price types instead of '
       'throwing', () {
+    // Full-check P1-13: a non-numeric (zero) base_price now skips the row
+    // instead of rendering a free product; that case is covered in
+    // product_mapper_full_check_test.dart. This test keeps a valid price
+    // so the variant/category degradation below stays exercised.
     final product = ProductCodec.fromRow(
       {
         'id': 'p1',
         'name': 'Cotton',
-        'base_price': 'not-a-number',
+        'base_price': 50000,
         'categories': 'garbage',
       },
       [
@@ -113,7 +117,7 @@ void main() {
     );
 
     expect(product, isNotNull);
-    expect(product!.price.minorUnits, 0);
+    expect(product!.price.minorUnits, 50000);
     expect(product.category, '');
     expect(product.sizes, ['M']);
     expect(product.colors, ['Emerald']);

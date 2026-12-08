@@ -158,10 +158,6 @@ final class SupabaseOrdersRepository implements OrdersRepository {
     );
   }
 
-  static OrderStatus _parseStatus(String status) {
-    return OrderStatus.values.firstWhere(
-      (e) => e.name == status,
-      orElse: () => OrderStatus.placed,
-    );
-  }
+  static OrderStatus _parseStatus(String status) =>
+      OrderStatus.fromName(status);
 }

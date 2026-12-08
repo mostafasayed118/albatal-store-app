@@ -250,6 +250,11 @@ final class CatalogState extends Equatable {
       final filtered = allProducts.where(current.matches).toList();
       switch (current.sort) {
         case CatalogSort.featured:
+        case CatalogSort.newest:
+          // Server order is authoritative for both: featured is the
+          // catalog default order, and newest already reaches the RPC as
+          // the `newest` sort (created_at DESC, migration 083). Re-sorting
+          // newest by id here would destroy that order.
           break;
         case CatalogSort.priceLowToHigh:
           filtered.sort((a, b) => a.price.compareTo(b.price));
@@ -257,8 +262,6 @@ final class CatalogState extends Equatable {
           filtered.sort((a, b) => b.price.compareTo(a.price));
         case CatalogSort.name:
           filtered.sort((a, b) => a.name.compareTo(b.name));
-        case CatalogSort.newest:
-          filtered.sort((a, b) => b.id.compareTo(a.id));
       }
       _m.visible = filtered;
       _m.visibleKey = current;
