@@ -1019,5 +1019,18 @@
   "adminCollectionDescription": "Description",
   "adminCollectionImageUrl": "Cover image URL",
   "adminCollectionSortOrder": "Sort order",
-  "adminCollectionPickProducts": "Products"
+  "adminCollectionPickProducts": "Products",
+  "passwordWeak": "Password must contain at least one letter and one digit",
+  "paymobReload": "Reload page",
+  "reviewStarLabel": "{stars} stars",
+  "@reviewStarLabel": {
+    "placeholders": {
+      "stars": {"type": "int"}
+    }
+  },
+  "increaseValue": "Increase",
+  "decreaseValue": "Decrease",
+  "unitCm": "cm",
+  "unitM": "m",
+  "adminInvalidAmount": "Enter a valid amount greater than zero"
 }

@@ -119,8 +119,10 @@ void main() {
       expect(find.byIcon(Icons.visibility), findsOneWidget);
     });
 
-    testWidgets('invalid email and short password block submission',
+    testWidgets('invalid email and empty password block submission',
         (tester) async {
+      // Full-check P2-49: sign-in accepts legacy short passwords; only an
+      // empty password field blocks submission now.
       final auth = AuthPageFakeAuthRepository();
       final cubit = _cubit(auth);
       addTearDown(cubit.close);
@@ -130,12 +132,11 @@ void main() {
 
       await tester.pumpWidget(_app(router));
       await tester.pumpAndSettle();
-      await _enterCredentials(tester, email: 'not-an-email', password: 'short');
+      await _enterCredentials(tester, email: 'not-an-email', password: '');
       await _tapSignIn(tester);
 
       expect(find.text('Please enter a valid email'), findsOneWidget);
-      expect(
-          find.text('Password must be at least 8 characters'), findsOneWidget);
+      expect(find.text('This field is required'), findsOneWidget);
       expect(auth.signInCalls, isEmpty);
     });
 

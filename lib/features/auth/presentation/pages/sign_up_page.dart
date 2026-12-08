@@ -33,6 +33,15 @@ String? passwordValidator(String? value, {String? tooShortMessage}) =>
             'Password must be at least $minPasswordLength characters'
         : null;
 
+/// Password rule for sign-in: any non-empty value is accepted so legacy
+/// short passwords still sign in; only an empty field is blocked here.
+/// Strength belongs to sign-up/reset, not to authentication of an
+/// existing credential.
+String? signInPasswordValidator(String? value, {String? requiredMessage}) =>
+    (value == null || value.isEmpty)
+        ? requiredMessage ?? 'Password is required'
+        : null;
+
 /// Password rule for NEW accounts: [passwordValidator] plus at least one
 /// letter and one digit (audit 2026-09-14). Length-only passwords like
 /// `12345678` or `longenough` are no longer accepted at sign-up.
@@ -145,14 +154,12 @@ class _SignUpPageState extends State<SignUpPage> {
                       onToggleObscure: () =>
                           setState(() => _obscure = !_obscure),
                       // State the full rule up front so the user never has
-                      // to learn it from a validation error. Uses the
-                      // existing localized too-short copy; the letter+digit
-                      // fallback stays English until the next l10n
-                      // regen (lib-only scope — no .arb edits in this slice).
+                      // to learn it from a validation error.
                       helperText: l.passwordTooShort,
                       validator: (v) => signUpPasswordValidator(
                         v,
                         tooShortMessage: l.passwordTooShort,
+                        tooWeakMessage: l.passwordWeak,
                       ),
                     ),
                     const SizedBox(height: 16),

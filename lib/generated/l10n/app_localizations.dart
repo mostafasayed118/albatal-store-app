@@ -4501,6 +4501,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Products'**
   String get adminCollectionPickProducts;
+
+  /// No description provided for @passwordWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must contain at least one letter and one digit'**
+  String get passwordWeak;
+
+  /// No description provided for @paymobReload.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload page'**
+  String get paymobReload;
+
+  /// No description provided for @reviewStarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{stars} stars'**
+  String reviewStarLabel(int stars);
+
+  /// No description provided for @increaseValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase'**
+  String get increaseValue;
+
+  /// No description provided for @decreaseValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease'**
+  String get decreaseValue;
+
+  /// No description provided for @unitCm.
+  ///
+  /// In en, this message translates to:
+  /// **'cm'**
+  String get unitCm;
+
+  /// No description provided for @unitM.
+  ///
+  /// In en, this message translates to:
+  /// **'m'**
+  String get unitM;
+
+  /// No description provided for @adminInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount greater than zero'**
+  String get adminInvalidAmount;
 }
 
 class _AppLocalizationsDelegate

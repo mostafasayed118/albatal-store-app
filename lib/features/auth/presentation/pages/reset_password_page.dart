@@ -9,7 +9,7 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../auth_failure_listener.dart';
 import '../cubit/auth_cubit.dart';
-import 'sign_up_page.dart' show passwordValidator;
+import 'sign_up_page.dart' show signUpPasswordValidator;
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -90,10 +90,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                   obscureText: _obscure,
                   textInputAction: TextInputAction.next,
-                  // Unified 8-char rule: the sign-up constant is the
-                  // source (imported above), not a page-local literal.
-                  validator: (v) =>
-                      passwordValidator(v, tooShortMessage: l.passwordTooShort),
+                  // New passwords must meet the sign-up rule (length plus
+                  // letter and digit), not the legacy sign-in rule.
+                  validator: (v) => signUpPasswordValidator(
+                    v,
+                    tooShortMessage: l.passwordTooShort,
+                    tooWeakMessage: l.passwordWeak,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(

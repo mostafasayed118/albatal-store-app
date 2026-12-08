@@ -2415,4 +2415,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminCollectionPickProducts => 'المنتجات';
+
+  @override
+  String get passwordWeak => 'كلمة المرور يجب أن تحتوي على حرف ورقم على الأقل';
+
+  @override
+  String get paymobReload => 'إعادة تحميل الصفحة';
+
+  @override
+  String reviewStarLabel(int stars) {
+    return '$stars نجوم';
+  }
+
+  @override
+  String get increaseValue => 'زيادة';
+
+  @override
+  String get decreaseValue => 'نقصان';
+
+  @override
+  String get unitCm => 'سم';
+
+  @override
+  String get unitM => 'م';
+
+  @override
+  String get adminInvalidAmount => 'أدخل مبلغًا صحيحًا أكبر من صفر';
 }
