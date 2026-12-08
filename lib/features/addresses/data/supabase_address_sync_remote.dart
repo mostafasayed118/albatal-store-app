@@ -27,8 +27,7 @@ final class SupabaseAddressSyncRemote implements AddressSyncRemote {
     if (userId == null) return const [];
     final rows = await _client
         .from('addresses')
-        .select(
-            'id, recipient, line, city, country, phone, is_default')
+        .select('id, recipient, line, city, country, phone, is_default')
         .eq('user_id', userId);
     return parseAddressRows(rows);
   }
@@ -54,10 +53,8 @@ final class SupabaseAddressSyncRemote implements AddressSyncRemote {
     }
     // Delete server rows the local book no longer has (one read, then
     // one delete) so a removed address cannot be resurrected on pull.
-    final existing = await _client
-        .from('addresses')
-        .select('id')
-        .eq('user_id', userId);
+    final existing =
+        await _client.from('addresses').select('id').eq('user_id', userId);
     final keep = {for (final a in addresses) a.id};
     final stale = <String>[];
     for (final row in existing) {

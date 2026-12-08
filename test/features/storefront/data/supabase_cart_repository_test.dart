@@ -18,8 +18,8 @@ Product _product(String id) => Product(
       imageColor: 0,
     );
 
-CartItem _item(String id, {int quantity = 1}) =>
-    CartItem(product: _product(id), color: 'Emerald', length: '2m', quantity: quantity);
+CartItem _item(String id, {int quantity = 1}) => CartItem(
+    product: _product(id), color: 'Emerald', length: '2m', quantity: quantity);
 
 class _FakeLocal implements CartRepository, CartBatchHydration {
   _FakeLocal([List<CartItem>? seed]) : items = [...?seed];
@@ -175,12 +175,12 @@ void main() {
         session: _FakeSession('customer@example.com'),
       );
 
-      final result = await repo.readCart(
-          _lookup({'p1': _product('p1'), 'p2': _product('p2')}));
+      final result = await repo
+          .readCart(_lookup({'p1': _product('p1'), 'p2': _product('p2')}));
 
       final items = (result as Success<List<CartItem>>).value;
-      expect(items.map((i) => (i.product.id, i.quantity)),
-          [('p1', 3), ('p2', 1)]);
+      expect(
+          items.map((i) => (i.product.id, i.quantity)), [('p1', 3), ('p2', 1)]);
       expect(local.items.length, 2);
       expect(remote.lastPushed?.length, 2);
     });

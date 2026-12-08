@@ -123,13 +123,11 @@ Future<void> configureDependencies() async {
     // the address book must observe the same on-device store.
     // Cloud sync (migration 095): local-first decorator; guests behave
     // exactly as before and the sign-out wipe stays local-only.
-    ..registerLazySingleton<AddressRepository>(
-        () => SupabaseAddressRepository(
-              local: getIt<LocalAddressRepository>(),
-              remote: SupabaseAddressSyncRemote(
-                  client: getIt<SupabaseClient>()),
-              session: getIt<AuthSessionPort>(),
-            ))
+    ..registerLazySingleton<AddressRepository>(() => SupabaseAddressRepository(
+          local: getIt<LocalAddressRepository>(),
+          remote: SupabaseAddressSyncRemote(client: getIt<SupabaseClient>()),
+          session: getIt<AuthSessionPort>(),
+        ))
     ..registerLazySingleton<AdminRepository>(
         () => SupabaseAdminRepository(client: getIt<SupabaseClient>()))
     // Narrow admin ports (audit Top-5 #5 ISP): single-concern pages depend
