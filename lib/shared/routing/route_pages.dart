@@ -73,6 +73,7 @@ import '../../features/storefront/presentation/pages/orders_page.dart';
 import '../../features/storefront/presentation/pages/reviews_page.dart';
 import '../../features/storefront/presentation/pages/wishlist_page.dart';
 import '../../features/support/domain/repositories/support_repository.dart';
+import '../../features/support/presentation/cubit/support_cubit.dart';
 import '../../features/support/presentation/pages/support_pages.dart';
 import '../components/app_shell.dart';
 import '../services/analytics_service.dart';
@@ -362,8 +363,12 @@ abstract final class RoutePages {
         repository: getIt<AdminRepository>(),
       );
 
-  static Widget support() =>
-      SupportPage(supportRepository: getIt<SupportRepository>());
+  static Widget support() => BlocProvider(
+        // P2-23: the channel read lives in the cubit (MW-4 guardrail);
+        // the page only subscribes to its state.
+        create: (_) => SupportCubit(getIt<SupportRepository>())..load(),
+        child: const SupportPage(),
+      );
 
   static Widget privacyPolicy() => const PrivacyPolicyPage();
 

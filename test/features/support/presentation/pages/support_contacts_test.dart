@@ -1,8 +1,10 @@
 import 'package:al_batal_elite/features/support/data/local_support_repository.dart';
 import 'package:al_batal_elite/features/support/domain/entities/support_channel.dart';
+import 'package:al_batal_elite/features/support/presentation/cubit/support_cubit.dart';
 import 'package:al_batal_elite/features/support/presentation/pages/support_pages.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Guards the owner-verified support contacts: no fake numbers or
@@ -44,10 +46,13 @@ void main() {
   group('SupportPage', () {
     testWidgets('renders repository channels, never hardcoded contacts',
         (tester) async {
-      await tester.pumpWidget(const MaterialApp(
+      await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: SupportPage(supportRepository: LocalSupportRepository()),
+        home: BlocProvider(
+          create: (_) => SupportCubit(const LocalSupportRepository())..load(),
+          child: const SupportPage(),
+        ),
       ));
       await tester.pumpAndSettle();
 

@@ -14,6 +14,7 @@ import 'package:al_batal_elite/features/settings/presentation/pages/settings_pag
 import 'package:al_batal_elite/features/support/data/local_support_repository.dart';
 import 'package:al_batal_elite/features/support/domain/entities/support_channel.dart';
 import 'package:al_batal_elite/features/support/domain/repositories/support_repository.dart';
+import 'package:al_batal_elite/features/support/presentation/cubit/support_cubit.dart';
 import 'package:al_batal_elite/features/support/presentation/pages/support_pages.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -68,8 +69,11 @@ void main() {
             ),
             GoRoute(
               path: '/support',
-              builder: (_, __) => const SupportPage(
-                  supportRepository: LocalSupportRepository()),
+              builder: (_, __) => BlocProvider(
+                create: (_) =>
+                    SupportCubit(const LocalSupportRepository())..load(),
+                child: const SupportPage(),
+              ),
             ),
             ...extra,
           ],
@@ -179,8 +183,10 @@ void main() {
         routes: [
           GoRoute(
             path: '/support',
-            builder: (_, __) =>
-                const SupportPage(supportRepository: _NoChannels()),
+            builder: (_, __) => BlocProvider(
+              create: (_) => SupportCubit(const _NoChannels())..load(),
+              child: const SupportPage(),
+            ),
           ),
           GoRoute(
               path: '/privacy-policy',
