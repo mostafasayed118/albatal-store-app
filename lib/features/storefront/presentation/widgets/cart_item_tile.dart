@@ -77,6 +77,7 @@ class CartItemTile extends StatelessWidget {
               ProductImagePlaceholder(
                 imageColor: item.product.imageColor,
                 imageAsset: item.product.imageAsset,
+                semanticsLabel: item.product.name,
                 // 72px slot at ~2x dpr: no full-resolution decode for a
                 // thumbnail.
                 cacheExtent: 144,

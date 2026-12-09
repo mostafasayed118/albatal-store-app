@@ -7,10 +7,16 @@ import '../../../../shared/components/scrollable_center.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/theme/app_colors.dart';
 
+/// Listing id used only when the platform package name cannot be
+/// read (tests, desktop) — the running app's own id is authoritative.
+const _fallbackPackageId = 'com.albatal.elite';
+
 /// Play Store listing URL for [packageId] (P2-59). Top-level so the
-/// URL shape is unit-testable without a platform channel.
-Uri playStoreListingUri(String packageId) =>
-    Uri.parse('https://play.google.com/store/apps/details?id=$packageId');
+/// URL shape is unit-testable without a platform channel. An empty id
+/// (a platform channel that answered with nothing) falls back instead
+/// of producing a listing URL with an empty id parameter.
+Uri playStoreListingUri(String packageId) => Uri.parse(
+    'https://play.google.com/store/apps/details?id=${packageId.isEmpty ? _fallbackPackageId : packageId}');
 
 /// Full-screen service/forced-update gate (feature-batch §13). Shown
 /// when remote config flips maintenance mode, or the running version is
@@ -21,10 +27,6 @@ class MaintenancePage extends StatelessWidget {
 
   /// True when shown for a forced update rather than maintenance.
   final bool isUpdate;
-
-  /// Listing id used only when the platform package name cannot be
-  /// read (tests, desktop) — the running app's own id is authoritative.
-  static const _fallbackPackageId = 'com.albatal.elite';
 
   Future<void> _openStore() async {
     // P2-59: resolve the running app's package id at tap time instead
@@ -66,7 +68,10 @@ class MaintenancePage extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               isUpdate ? l.updateRequiredBody : l.maintenanceBody,
-              style: TextStyle(color: scheme.onSurfaceVariant),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
             if (isUpdate &&

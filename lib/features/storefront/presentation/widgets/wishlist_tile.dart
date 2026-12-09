@@ -38,6 +38,7 @@ class WishlistTile extends StatelessWidget {
                     child: ProductImagePlaceholder(
                         imageColor: product.imageColor,
                         imageAsset: product.imageAsset,
+                        semanticsLabel: product.name,
                         cacheExtent: 360,
                         constraints: const BoxConstraints.expand()),
                   ),
