@@ -210,8 +210,8 @@ final class SupabasePagingCatalogRepository implements CatalogPagingRepository {
       // Pre-migration / RPC-unavailable fallback: the old bounded query
       // still renders the first page (and the client-side visible filter
       // applies the active facets), so the storefront does not hard-fail
-      // before 083 is applied. loadMore intentionally still fails: there
-      // is no cursor without the RPC.
+      // before 083 is applied. Cursor pages intentionally still fail:
+      // there is no cursor without the RPC.
       if (cursor == null) {
         Result<CatalogPage>? fallbackResult;
         try {

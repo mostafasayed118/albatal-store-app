@@ -26,6 +26,16 @@ CatalogPage _page(List<Product> products,
         {bool hasMore = false, CatalogCursor? cursor}) =>
     CatalogPage(products: products, hasMore: hasMore, nextCursor: cursor);
 
+/// Facets whose total keeps `loadPage` unclamped (5 pages at size 24), so
+/// page-jump tests exercise the walk instead of the totalPages clamp.
+const _manyFacets = CatalogFacets(
+  minPrice: Money.zero,
+  maxPrice: Money.egp(1000),
+  colors: ['Emerald'],
+  categoryCounts: {'Silk': 100},
+  total: 100,
+);
+
 class _PagedCatalog
     implements
         CatalogRepository,
@@ -234,24 +244,40 @@ void main() {
     await cubit.close();
   });
 
-  test('loadMore appends the next page and clears the cursor at the end',
+  test('loadPage walks keyset pages, shows the target page and caches it',
       () async {
     final p1 = _product('p1');
     final p2 = _product('p2');
+    // Queue order follows the live walk: first load, then loadPage(1)
+    // re-walks from page zero (cursor null, then the p1 cursor).
     final repo = _PagedCatalog([
       Success(
           _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
       Success(_page([p2])),
-    ]);
+    ])
+      ..facets = _manyFacets;
     final cubit = CatalogCubit(repo);
 
     await cubit.load();
-    await cubit.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.state.totalPages, 5);
 
-    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
-    expect(cubit.state.hasMore, isFalse);
-    expect(cubit.state.nextCursor, isNull);
-    expect(repo.calls.last.cursor?.id, 'p1');
+    await cubit.loadPage(1);
+
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+    expect(cubit.state.pageIndex, 1);
+    expect(repo.calls.map((c) => c.cursor?.id), [null, null, 'p1']);
+
+    // Fetched pages are cached: jumping back and forth issues no fetch.
+    final callsAfterWalk = repo.calls.length;
+    await cubit.loadPage(0);
+    expect(cubit.state.pageIndex, 0);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p1']);
+    await cubit.loadPage(1);
+    expect(repo.calls.length, callsAfterWalk);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
     await cubit.close();
   });
 
@@ -275,28 +301,37 @@ void main() {
     await cubit.close();
   });
 
-  test('loadMore failure keeps loaded items and retry succeeds', () async {
+  test('loadPage failure keeps the visible page and a repeat call retries',
+      () async {
     final p1 = _product('p1');
     final p2 = _product('p2');
+    // load, then a loadPage(1) walk that fails on its second fetch, then
+    // the retry walk (no partial cache survives the failed attempt).
     final repo = _PagedCatalog([
       Success(
           _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
       const Failure(AppError('offline', code: 'load_failed')),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
       Success(_page([p2])),
-    ]);
+    ])
+      ..facets = _manyFacets;
     final cubit = CatalogCubit(repo);
     await cubit.load();
+    await Future<void>.delayed(Duration.zero);
 
-    await cubit.loadMore();
+    await cubit.loadPage(1);
     expect(cubit.state.allProducts.map((p) => p.id), ['p1']);
+    expect(cubit.state.pageIndex, 0);
     expect(cubit.state.loadMoreError, isTrue);
-    expect(cubit.state.hasMore, isTrue);
 
-    // Old behaviour: a second loadMore() retried the failed page.
-    // New behaviour: scroll-driven loadMore() is gated on loadMoreError;
-    // the explicit footer retry is retryLoadMore().
-    await cubit.retryLoadMore();
-    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    // The user's page tap is the retry: loadPage has no error gate, so
+    // the same call re-walks from page zero and lands on page two.
+    await cubit.loadPage(1);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+    expect(cubit.state.pageIndex, 1);
     expect(cubit.state.loadMoreError, isFalse);
     await cubit.close();
   });
@@ -471,32 +506,49 @@ void main() {
     );
   });
 
-  test('repeated loadMore after a failure issues no further page requests',
+  test('repeated loadPage calls after a failure re-walk until one succeeds',
       () async {
     final p1 = _product('p1');
+    final p2 = _product('p2');
+    // The queue interleaves walk successes with failures so each
+    // loadPage(1) attempt costs two fetches (page 0, then page 1).
     final repo = _PagedCatalog([
       Success(
           _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
       const Failure(AppError('offline', code: 'load_failed')),
-      Success(_page([_product('p2')])),
-    ]);
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      const Failure(AppError('offline', code: 'load_failed')),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(_page([p2])),
+    ])
+      ..facets = _manyFacets;
     final cubit = CatalogCubit(repo);
 
     await cubit.load();
-    await cubit.loadMore();
+    await Future<void>.delayed(Duration.zero);
+    expect(repo.calls.length, 1);
+
+    // Live loadPage has no loadMoreError gate: every call reissues the
+    // full walk, so repeated page taps keep retrying while offline.
+    await cubit.loadPage(1);
     expect(cubit.state.loadMoreError, isTrue);
-    final callsAfterFailure = repo.calls.length;
+    expect(repo.calls.length, 3);
+    expect(repo.calls.last.cursor?.id, 'p1');
 
-    // Simulates repeated scroll notifications in the prefetch zone.
-    await cubit.loadMore();
-    await cubit.loadMore();
-    await cubit.loadMore();
-    expect(repo.calls.length, callsAfterFailure);
+    await cubit.loadPage(1);
+    expect(cubit.state.loadMoreError, isTrue);
+    expect(repo.calls.length, 5);
+    // Each attempt restarts the walk at page zero.
+    expect(repo.calls[3].cursor, isNull);
 
-    // The footer's explicit retry is the only path that reissues the fetch.
-    await cubit.retryLoadMore();
-    expect(repo.calls.length, callsAfterFailure + 1);
-    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    await cubit.loadPage(1);
+    expect(repo.calls.length, 7);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+    expect(cubit.state.pageIndex, 1);
     expect(cubit.state.loadMoreError, isFalse);
     await cubit.close();
   });
@@ -521,31 +573,40 @@ void main() {
     await cubit.close();
   });
 
-  test('appending a page keeps visible sorted and the id memo correct',
+  test('switching pages keeps visible sorted and the id memo follows',
       () async {
     final p1 = _product('p1');
     final p2 = _product('p2');
     final repo = _PagedCatalog([
       Success(
           _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
+      Success(
+          _page([p1], hasMore: true, cursor: const CatalogCursor(id: 'p1'))),
       Success(_page([p2])),
-    ]);
+    ])
+      ..facets = _manyFacets;
     final cubit = CatalogCubit(repo);
 
     // Apply the sort first so the first page is still p1.
     cubit.applyFilters(const CatalogFilters(sort: CatalogSort.name));
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(cubit.state.visible.map((p) => p.id), ['p1']);
-    // Prime the id memo on the pre-append state so the append path must
-    // extend it rather than build it fresh.
+    // Prime the id memo on page zero.
     expect(cubit.state.findProductById('p1')?.id, 'p1');
 
-    await cubit.loadMore();
+    await cubit.loadPage(1);
 
-    // A stale memo would still show only p1 after the append.
-    expect(cubit.state.visible.map((p) => p.id), ['p1', 'p2']);
+    // The visible page is now page two only; a stale memo would still
+    // resolve p1 (or miss p2) after the switch.
+    expect(cubit.state.visible.map((p) => p.id), ['p2']);
     expect(cubit.state.findProductById('p2')?.id, 'p2');
-    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    expect(cubit.state.findProductById('p1'), isNull);
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+
+    // Jumping back serves the cached first page with its own memo.
+    await cubit.loadPage(0);
+    expect(cubit.state.visible.map((p) => p.id), ['p1']);
+    expect(cubit.state.findProductById('p1')?.id, 'p1');
     await cubit.close();
   });
 }

@@ -86,7 +86,7 @@ final class CatalogState extends Equatable {
   /// spinner renders instead of replacing the list.
   final bool isLoadingMore;
 
-  /// The last [loadMore] failed; the already-loaded pages stay visible and
+  /// The last page fetch failed; the already-loaded pages stay visible and
   /// the footer offers Retry.
   final bool loadMoreError;
 
@@ -287,12 +287,6 @@ final class CatalogState extends Equatable {
   CatalogState copyWith({
     CatalogStatus? status,
     List<Product>? allProducts,
-
-    /// Products appended by a later keyset page. The resulting list is a
-    /// new object, so filter/sort memos are correctly recomputed; the
-    /// id→product memo is extended instead, which is provably equivalent
-    /// to rebuilding it from the full list (last write wins on duplicates).
-    List<Product>? appendProducts,
     List<String>? categories,
     CatalogFilters? filters,
     int? carouselIndex,
@@ -313,10 +307,7 @@ final class CatalogState extends Equatable {
     int? pageIndex,
     int? totalPages,
   }) {
-    final baseProducts = allProducts ?? this.allProducts;
-    final resolvedProducts = appendProducts == null
-        ? baseProducts
-        : [...baseProducts, ...appendProducts];
+    final resolvedProducts = allProducts ?? this.allProducts;
     final resolvedFilters = filters ?? this.filters;
     final next = CatalogState(
       status: status ?? this.status,
@@ -345,15 +336,6 @@ final class CatalogState extends Equatable {
     if (identical(resolvedProducts, this.allProducts) &&
         resolvedFilters == this.filters) {
       next._m.adopt(_m);
-    } else if (appendProducts != null && appendProducts.isNotEmpty) {
-      final previousById = _m.byId;
-      if (previousById != null) {
-        final extended = Map<String, Product>.from(previousById);
-        for (final product in appendProducts) {
-          extended[product.id] = product;
-        }
-        next._m.byId = extended;
-      }
     }
     return next;
   }
