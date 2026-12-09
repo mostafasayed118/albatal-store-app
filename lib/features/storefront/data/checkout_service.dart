@@ -9,6 +9,7 @@ import '../../../../core/error/app_error.dart';
 import '../../../../core/error/result.dart';
 import '../../../../core/utils/safe_parse.dart';
 import '../../../../shared/services/logger.dart';
+import '../../../../shared/services/remote_config_service.dart';
 import '../../payments/payments.dart';
 import '../domain/entities/pending_order.dart';
 import '../domain/pricing/cut_length_pricing.dart';
@@ -26,9 +27,24 @@ import '../domain/repositories/checkout_repository.dart';
 /// product/variant identifiers, quantities, the address snapshot,
 /// and an idempotency key. All money is computed server-side.
 class CheckoutService implements CheckoutRepository {
-  CheckoutService({required SupabaseClient client}) : _client = client;
+  CheckoutService(
+      {required SupabaseClient client, RemoteConfigService? remoteConfig})
+      : _client = client,
+        _remoteConfig = remoteConfig;
 
   final SupabaseClient _client;
+
+  /// Server-driven capability source (P1-18): the `app_config`
+  /// snapshot behind the sample/metered gates and the wholesale
+  /// ladder estimates this service sends for server validation.
+  /// Null (tests, pre-DI) resolves to
+  /// [ServerCheckoutCapabilities.fallback] — the exact pre-P1-18
+  /// compile-time behavior.
+  final RemoteConfigService? _remoteConfig;
+
+  ServerCheckoutCapabilities get _capabilities => _remoteConfig == null
+      ? ServerCheckoutCapabilities.fallback
+      : ServerCheckoutCapabilities.fromConfigValues(_remoteConfig.values);
 
   /// Minor-unit extractor for server-computed money fields.
   ///
@@ -60,14 +76,19 @@ class CheckoutService implements CheckoutRepository {
     String? couponCode,
     String? idempotencyKey,
   }) async {
-    // 077: the server prices sample lines and validates metered cuts,
-    // so each path is gated on its own capability flag — never on one
-    // shared switch. A line type the server cannot price fails closed
-    // here before any RPC goes out.
+    // 077 (+P1-18): the server prices sample lines and validates
+    // metered cuts, so each path is gated on its own capability flag
+    // — never on one shared switch. The flags (and the wholesale
+    // ladder below) now resolve from `app_config` via the remote
+    // config snapshot, falling back to the compile-time constants
+    // when no fetch has landed. A line type the server cannot price
+    // fails closed here before any RPC goes out; the RPC itself
+    // remains the pricing authority.
+    final capabilities = _capabilities;
     final hasSample = items.any((item) => item.sample);
     final hasMetered = items.any((item) => item.cutMeters != null);
-    if ((hasSample && !serverSampleCheckoutEnabled) ||
-        (hasMetered && !serverMeteredCheckoutEnabled)) {
+    if ((hasSample && !capabilities.sampleCheckoutEnabled) ||
+        (hasMetered && !capabilities.meteredCheckoutEnabled)) {
       return const Failure(
         AppError('This checkout option is not available',
             code: kCheckoutFailedCode),
@@ -89,29 +110,36 @@ class CheckoutService implements CheckoutRepository {
           'p_address': address == null
               ? <String, dynamic>{}
               : AddressCodec.toSnapshotJson(address),
-          'p_items': items
-              .map((item) => {
-                    'product_id': item.product.id,
-                    'size': item.length,
-                    'color': item.color,
-                    'quantity': item.quantity,
-                    // Sample lines are flagged so the server prices them
-                    // at the fixed sample price (migration 077); the
-                    // wrapper rejects sample lines carrying metered keys.
-                    if (item.sample) 'sample': true,
-                    // Metered lines carry the cut meters plus the client
-                    // estimate so the server can cross-check; when the
-                    // wholesale tier dropped the per-meter price, the
-                    // discounted value rides along as `tiered_price`
-                    // (minor units) for server-side validation.
-                    if (item.cutMeters case final meters?) ...{
-                      'meters': meters,
-                      'line_total': item.effectiveLineTotal.minorUnits,
-                      if (item.effectivePerMeterPrice! != item.product.price)
-                        'tiered_price': item.effectivePerMeterPrice!.minorUnits,
-                    },
-                  })
-              .toList(),
+          'p_items': items.map((item) {
+            // P1-18: estimates price off the fetched ladder (fallback
+            // when unfetched) so a server-side tier change is what
+            // the RPC cross-checks against its own authority values.
+            final perMeter =
+                item.effectivePerMeterPriceWithTiers(capabilities.tiers);
+            return <String, dynamic>{
+              'product_id': item.product.id,
+              'size': item.length,
+              'color': item.color,
+              'quantity': item.quantity,
+              // Sample lines are flagged so the server prices them
+              // at the fixed sample price (migration 077); the
+              // wrapper rejects sample lines carrying metered keys.
+              if (item.sample) 'sample': true,
+              // Metered lines carry the cut meters plus the client
+              // estimate so the server can cross-check; when the
+              // wholesale tier dropped the per-meter price, the
+              // discounted value rides along as `tiered_price`
+              // (minor units) for server-side validation.
+              if (item.cutMeters case final meters?) ...{
+                'meters': meters,
+                'line_total': item
+                    .effectiveLineTotalWithTiers(capabilities.tiers)
+                    .minorUnits,
+                if (perMeter != null && perMeter != item.product.price)
+                  'tiered_price': perMeter.minorUnits,
+              },
+            };
+          }).toList(),
           // §8: only sent when a coupon validated — the pre-049 RPC
           // would reject an unknown parameter, so absence == compatibility.
           if (couponCode != null) 'p_coupon_code': couponCode,

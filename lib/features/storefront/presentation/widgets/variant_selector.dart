@@ -16,9 +16,17 @@ import 'stock_badge.dart';
 /// Color, length, and quantity selectors.
 class VariantSelector extends StatelessWidget {
   const VariantSelector(
-      {super.key, required this.product, required this.state});
+      {super.key,
+      required this.product,
+      required this.state,
+      this.capabilities = ServerCheckoutCapabilities.fallback});
   final Product product;
   final DetailsState state;
+
+  /// Server-driven checkout capabilities (P1-18), resolved at the
+  /// composition root. Defaults to the compile-time fallback so
+  /// pre-DI widget tests keep the historical behavior.
+  final ServerCheckoutCapabilities capabilities;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +74,8 @@ class VariantSelector extends StatelessWidget {
                   Text(l.length,
                       style: Theme.of(context).textTheme.titleMedium),
                   const SizedBox(height: 8),
-                  if (product.sellByLength && serverMeteredCheckoutEnabled) ...[
+                  if (product.sellByLength &&
+                      capabilities.meteredCheckoutEnabled) ...[
                     // §10: cut-length stepper for sell-by-the-meter rolls
                     // (0.5 m steps, min cut clamped in the cubit).
                     Row(
@@ -101,10 +110,14 @@ class VariantSelector extends StatelessWidget {
                         style: Theme.of(context).textTheme.bodySmall),
                     // Wave C: running metered line price (tier-aware)
                     // + the wholesale tier ladder.
-                    MeteredPriceLine(product: product, state: state),
+                    MeteredPriceLine(
+                        product: product,
+                        state: state,
+                        capabilities: capabilities),
                     const SizedBox(height: 8),
                     PricingTierTable(
-                        meters: double.tryParse(state.length) ?? 0),
+                        meters: double.tryParse(state.length) ?? 0,
+                        capabilities: capabilities),
                     const SizedBox(height: 8),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,

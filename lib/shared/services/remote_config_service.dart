@@ -71,6 +71,15 @@ class RemoteConfigService {
   bool? _maintenanceMode;
   bool? _updateRequired;
 
+  /// Raw fetched values as an unmodifiable snapshot of the last
+  /// successful fetch (empty until the first [refresh] lands).
+  /// Feature layers parse their own typed views from this map — e.g.
+  /// the server checkout capabilities resolved by
+  /// `ServerCheckoutCapabilities.fromConfigValues` (P1-18) — so this
+  /// shared service stays free of feature-domain types. A failed
+  /// fetch keeps the previous snapshot, never a partial one.
+  Map<String, String> get values => Map.unmodifiable(_cache);
+
   static const keyMaintenanceMode = 'maintenance_mode';
   static const keyMinSupportedVersion = 'min_supported_version';
 

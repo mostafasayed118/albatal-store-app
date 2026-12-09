@@ -48,6 +48,7 @@ import '../../features/payments/presentation/pages/paymob_checkout_page.dart';
 import '../../features/settings/presentation/pages/maintenance_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/storefront/domain/entities/product_review.dart';
+import '../../features/storefront/domain/pricing/cut_length_pricing.dart';
 import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/catalog_repository.dart';
 import '../../features/storefront/domain/repositories/checkout_repository.dart';
@@ -157,6 +158,13 @@ abstract final class RoutePages {
         // source), not only the persistence store it mirrors.
         onViewed: getIt.isRegistered<RecentlyViewedCubit>()
             ? getIt<RecentlyViewedCubit>().record
+            : null,
+        // P1-18: server-driven checkout capabilities resolved from
+        // the app_config snapshot; null keeps the compile-time
+        // fallback ladder/flags in pre-DI tests.
+        capabilities: getIt.isRegistered<RemoteConfigService>()
+            ? ServerCheckoutCapabilities.fromConfigValues(
+                getIt<RemoteConfigService>().values)
             : null,
       );
 
