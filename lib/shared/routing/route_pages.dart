@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:go_router/go_router.dart';
 
+import '../../core/entities/money.dart';
 import '../../core/entities/order.dart';
 
 import '../../features/addresses/presentation/pages/addresses_page.dart';
@@ -41,7 +42,6 @@ import '../../features/auth/presentation/pages/sign_up_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/onboarding/presentation/pages/splash_page.dart';
 import '../../features/payments/domain/repositories/payment_service.dart';
-import '../../features/payments/presentation/cubit/payment_cubit.dart';
 import '../../features/payments/presentation/pages/instapay_instructions_page.dart';
 import '../../features/payments/presentation/pages/payment_method_page.dart';
 import '../../features/payments/presentation/pages/paymob_checkout_page.dart';
@@ -85,6 +85,7 @@ import '../services/share_service.dart';
 import '../services/storage_service.dart';
 import '../services/whatsapp_share_service.dart';
 import '../settings_account_adapter.dart';
+import 'payment_route_args.dart';
 
 /// Page construction for the route table (audit 2026-09-21, P2): the
 /// composition-root logic — service location, `getIt.isRegistered`
@@ -220,9 +221,16 @@ abstract final class RoutePages {
   static Widget resetPassword() => const ResetPasswordPage();
 
   static Widget paymentMethod(GoRouterState s) => PaymentMethodPage(
-        args: s.extra is Map<String, dynamic>
-            ? s.extra as Map<String, dynamic>
-            : {},
+        // P1-08: typed payload instead of the former untyped map. A
+        // payload-less deep link falls back to empty args, which the
+        // page blocks on with its missing-order-reference copy.
+        args: s.extra is PaymentMethodArgs
+            ? s.extra as PaymentMethodArgs
+            : const PaymentMethodArgs(
+                orderId: '',
+                total: Money.zero,
+                customerEmail: '',
+              ),
         // Composition root resolves the service (audit 2026-09-13:
         // payments getIt x2 closed — verifier must-fix #1).
         paymentService: getIt<PaymentService>(),
@@ -231,21 +239,18 @@ abstract final class RoutePages {
   static Widget paymobCheckout(GoRouterState s) => PaymobCheckoutPage(
       checkoutUrl: s.extra is String ? s.extra as String : '');
 
-  /// No path change (router review gate): the shared PaymentCubit
-  /// stays load-bearing via `extra['cubit']`; `extra['orderId']` is
-  /// carried additively for the page's rehydration path.
+  /// P1-08: no live cubit crosses the route boundary anymore. The
+  /// extra carries typed ids only ([InstapayInstructionsArgs]); the
+  /// page builds its own cubit from the composition-root service and
+  /// resumes the server session by order id. A payload-less deep link
+  /// passes null args and renders the session-missing body.
   static Widget instapayInstructions(GoRouterState s) {
     final extra = s.extra;
-    final map = extra is Map<String, dynamic> ? extra : null;
-    final cubit = map?['cubit'];
-    final orderId = map?['orderId'];
     final compressor =
         getIt.isRegistered<ImageCompressor>() ? getIt<ImageCompressor>() : null;
     return InstapayInstructionsPage(
       imageCompressor: compressor,
-      cubit: cubit is PaymentCubit ? cubit : null,
-      orderId: orderId is String ? orderId : null,
-      // Rehydration path resolves at the composition root.
+      args: extra is InstapayInstructionsArgs ? extra : null,
       paymentService: getIt<PaymentService>(),
     );
   }

@@ -22,6 +22,7 @@ import 'package:al_batal_elite/features/storefront/presentation/widgets/checkout
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/safe_bottom_bar.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_primary_cta.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:al_batal_elite/shared/theme/app_colors.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -186,11 +187,11 @@ void main() {
           value: cart,
           child: PaymentMethodPage(
             paymentCubit: cubit,
-            args: const {
-              'orderId': 'ord-123',
-              'total': Money.egp(100),
-              'customerEmail': 'a@b.c',
-            },
+            args: const PaymentMethodArgs(
+              orderId: 'ord-123',
+              total: Money.egp(100),
+              customerEmail: 'a@b.c',
+            ),
           ),
         ),
       ));
@@ -346,11 +347,11 @@ void main() {
           value: cart,
           child: PaymentMethodPage(
             paymentCubit: cubit,
-            args: const {
-              'orderId': 'ord-123',
-              'total': Money.egp(100),
-              'customerEmail': 'a@b.c',
-            },
+            args: const PaymentMethodArgs(
+              orderId: 'ord-123',
+              total: Money.egp(100),
+              customerEmail: 'a@b.c',
+            ),
           ),
         ),
       ));

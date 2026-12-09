@@ -17,6 +17,7 @@ class InstapayStub implements PaymentService {
   final StreamController<PaymentResult> watchController =
       StreamController<PaymentResult>.broadcast();
   final List<Map<String, dynamic>> proofCalls = [];
+  final List<String> initiateOrderIds = [];
 
   void setInitiation(InstapayInitiation initiation) => _initiation = initiation;
 
@@ -45,6 +46,7 @@ class InstapayStub implements PaymentService {
   @override
   Future<InstapayInitiation> initiateInstapayPayment(
       {required String orderId}) async {
+    initiateOrderIds.add(orderId);
     return _initiation;
   }
 

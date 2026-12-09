@@ -13,6 +13,7 @@ import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cub
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/checkout_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -87,8 +88,8 @@ Widget _harness(CheckoutCubit checkout) {
       GoRoute(
         path: '/payment-method',
         builder: (_, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return Scaffold(body: Text('payment:${extra?['orderId']}'));
+          final extra = state.extra as PaymentMethodArgs?;
+          return Scaffold(body: Text('payment:${extra?.orderId}'));
         },
       ),
     ],

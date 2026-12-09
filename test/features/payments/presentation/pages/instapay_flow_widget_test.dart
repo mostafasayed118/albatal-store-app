@@ -5,6 +5,7 @@ import 'package:al_batal_elite/features/payments/presentation/pages/instapay_ins
 import 'package:al_batal_elite/features/payments/presentation/pages/payment_method_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,19 +43,19 @@ void main() {
                 value: cart,
                 child: PaymentMethodPage(
                   paymentCubit: cubit,
-                  args: const {
-                    'orderId': 'ord-server-123',
-                    'total': Money(129000),
-                    'customerEmail': 'a@b.c',
-                  },
+                  args: const PaymentMethodArgs(
+                    orderId: 'ord-server-123',
+                    total: Money(129000),
+                    customerEmail: 'a@b.c',
+                  ),
                 ),
               ),
             ),
             GoRoute(
               path: '/instapay-instructions',
               builder: (_, s) => InstapayInstructionsPage(
-                cubit:
-                    (s.extra as Map<String, dynamic>)['cubit'] as PaymentCubit,
+                args: s.extra as InstapayInstructionsArgs,
+                paymentService: stub,
               ),
             ),
           ],
@@ -67,8 +68,8 @@ void main() {
         );
 
     testWidgets(
-        'method page offers InstaPay and routes to instructions '
-        'with the SAME cubit', (tester) async {
+        'method page offers InstaPay and routes to instructions by '
+        'order id without a live cubit in extra', (tester) async {
       await tester.pumpWidget(harness());
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('InstaPay'), findsOneWidget);
@@ -85,8 +86,10 @@ void main() {
       // Server-derived details are rendered — never client values.
       expect(find.text('instapay@merchant'), findsOneWidget);
       expect(find.text('1,290 EGP'), findsOneWidget);
-      // The instructions page received the same cubit instance, so the
-      // single status watch keeps running across the push.
+      // The parent cubit initiated the session; the instructions page
+      // then resumed it by order id through its own cubit (the server
+      // initiate is idempotent, so both calls target the same order).
+      expect(stub.initiateOrderIds, ['ord-1', 'ord-1']);
       expect(cubit.state.status, PaymentStatus.awaitingProof);
       expect(find.byType(InstapayInstructionsPage), findsOneWidget);
 

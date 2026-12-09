@@ -7,11 +7,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../../core/entities/money.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/components/step_indicator.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
+import '../../../../shared/routing/payment_route_args.dart';
 import '../../../../shared/services/image_compressor.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/repositories/payment_service.dart';
@@ -23,21 +23,16 @@ import '../widgets/instapay_transfer_card.dart';
 
 /// InstaPay transfer instructions + proof submission (migration 041).
 ///
-/// Primary path: receives the SAME [PaymentCubit] instance that
-/// [PaymentMethodPage] owns (via the route extra) so the single
-/// server-authoritative status watch — started when the cubit entered
-/// [PaymentStatus.awaitingProof] — keeps running. This page never
-/// creates or closes that cubit; it only renders its state and calls
-/// [PaymentCubit.submitInstapayProof].
-///
-/// Rehydration path: when [cubit] is absent (e.g. a restored deep link)
-/// but [orderId] is present, the page builds an owned cubit scoped to
-/// the order and resumes the server status watch so terminal outcomes
-/// still pop this page. The owned cubit cannot recover the
-/// server-derived [InstapayInstructions] — re-running initiation would
-/// risk a duplicate payment — so the body shows the recoverable error
-/// until the watch resolves. Full instruction recovery needs a server
-/// `get_instapay_instructions` endpoint (proposal, not implemented).
+/// P1-08: the page always owns its [PaymentCubit]. It receives only
+/// typed ids ([args]) plus the composition-root [paymentService] —
+/// never a live cubit through the route extra — and resumes the server
+/// session by re-running initiation for the order: the
+/// `instapay-initiate` edge function ensures the single pending
+/// InstaPay row and reads it back, so the resume returns the same
+/// address/amount instead of creating a duplicate payment. Terminal
+/// outcomes pop this page; a page-local failure (proof upload) rides
+/// back to the payment-method page as an [InstapayInstructionsOutcome]
+/// because the parent's own server watch cannot observe it.
 ///
 /// SECURITY NOTE: the transfer address and amount come from the
 /// server ([InstapayInstructions]) — this page never computes or
@@ -46,26 +41,16 @@ import '../widgets/instapay_transfer_card.dart';
 /// same status stream used for Paymob.
 class InstapayInstructionsPage extends StatefulWidget {
   const InstapayInstructionsPage(
-      {super.key,
-      this.cubit,
-      this.orderId,
-      this.paymentService,
-      this.imageCompressor});
+      {super.key, this.args, this.paymentService, this.imageCompressor});
 
-  /// The cubit owned by [PaymentMethodPage] (production) or injected
-  /// by tests. Null (e.g. bad deep link) renders an error body unless
-  /// [orderId] allows the rehydration path below.
-  final PaymentCubit? cubit;
+  /// Typed route payload: the order id whose pending InstaPay session
+  /// resumes here, plus the order total for cubit initialization. Null
+  /// (bad deep link) renders the error body.
+  final InstapayInstructionsArgs? args;
 
-  /// Canonical order id, carried additively in the route extra (and
-  /// accepted by the route alongside `cubit`). Enables the rehydration
-  /// path when the shared cubit is unavailable.
-  final String? orderId;
-
-  /// [PaymentService] for the rehydrated cubit, resolved at the
+  /// [PaymentService] the owned cubit is built from, resolved at the
   /// composition root (audit 2026-09-13); tests inject a stub. Null
-  /// (deep link without a session) renders the error body. Ignored
-  /// when [cubit] is provided.
+  /// (deep link without a session) renders the error body.
   final PaymentService? paymentService;
 
   /// §4 proof-screenshot compression, resolved at the composition root.
@@ -88,24 +73,43 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
   String? _attachedExt;
   bool _submitted = false;
 
-  /// Owned cubit for the [widget.orderId] rehydration path. Null on the
-  /// primary path, where the shared cubit is borrowed, not owned.
-  PaymentCubit? _ownedCubit;
-
-  /// The cubit rendering this page: the shared instance when present,
-  /// otherwise the rehydrated owned one (possibly null → error body).
-  PaymentCubit? get _effectiveCubit => widget.cubit ?? _ownedCubit;
+  /// Page-owned cubit, built from [InstapayInstructionsPage.paymentService]
+  /// in [initState]. Null when the route payload or the service is
+  /// missing — the body then renders the session-missing error instead
+  /// of crashing on a bad deep link.
+  PaymentCubit? _cubit;
 
   @override
   void initState() {
     super.initState();
-    final orderId = widget.orderId?.trim() ?? '';
-    if (widget.cubit == null && orderId.isNotEmpty) {
-      final service = widget.paymentService;
-      if (service != null) {
-        _ownedCubit = PaymentCubit(service)
-          ..initPayment(amount: Money.zero, orderId: orderId);
-        unawaited(_ownedCubit!.startWatching(orderId));
+    final args = widget.args;
+    final service = widget.paymentService;
+    final orderId = args?.orderId.trim() ?? '';
+    if (args == null || service == null || orderId.isEmpty) return;
+    final cubit = PaymentCubit(service)
+      ..initPayment(amount: args.total, orderId: orderId)
+      ..selectMethod(PaymentMethod.instapay);
+    _cubit = cubit;
+    unawaited(_resume(cubit));
+  }
+
+  /// Resume the pending InstaPay session for the order. Initiation is
+  /// idempotent server-side (single pending row per order), so this
+  /// returns the same instructions the payment-method page already
+  /// received — and starts this cubit's own status watch, exactly like
+  /// the first initiation did.
+  Future<void> _resume(PaymentCubit cubit) async {
+    try {
+      await cubit.processInstapay();
+    } catch (_) {
+      // The real service maps every failure to InstapayUnavailable; a
+      // throw here (e.g. an unconfigured test fake) must not surface as
+      // an unhandled async error — land on the recoverable error body.
+      if (!cubit.isClosed) {
+        cubit.emitState(cubit.state.copyWith(
+          status: PaymentStatus.failed,
+          errorMessage: 'payment_start_failed',
+        ));
       }
     }
   }
@@ -122,11 +126,11 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
   @override
   void dispose() {
     _referenceController.dispose();
-    // Only the rehydration path owns its cubit; the shared instance
-    // belongs to PaymentMethodPage and must outlive this route.
-    final owned = _ownedCubit;
-    _ownedCubit = null;
-    if (owned != null) unawaited(owned.close());
+    // This page owns its cubit (P1-08) and closes it with the route;
+    // the payment-method page below keeps its own independent cubit.
+    final cubit = _cubit;
+    _cubit = null;
+    if (cubit != null) unawaited(cubit.close());
     super.dispose();
   }
 
@@ -159,7 +163,7 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
   }
 
   Future<void> _submitProof() async {
-    final cubit = _effectiveCubit;
+    final cubit = _cubit;
     final bytes = _attachedBytes;
     final ext = _attachedExt;
     if (cubit == null || bytes == null || ext == null || _submitting) return;
@@ -180,9 +184,9 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
       setState(() => _submitted = true);
       _snack(context.l10n.instapayProofSubmitted);
     }
-    // Failure paths emit PaymentStatus.failed on the cubit; the
-    // terminal-state listener below pops this page and
-    // PaymentMethodPage surfaces the recoverable error.
+    // Failure paths emit PaymentStatus.failed on this page's cubit;
+    // the terminal-state listener below pops this page with the error
+    // code as outcome and the payment-method page surfaces it.
   }
 
   void _copyAddress(String address) {
@@ -193,7 +197,7 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = _effectiveCubit;
+    final cubit = _cubit;
     if (cubit == null) {
       return ResponsiveScaffold(
         appBar: AppBar(),
@@ -207,19 +211,24 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
             previous.status != current.status &&
             current.status != PaymentStatus.processing,
         listener: (context, state) {
-          // Terminal or back-tracked state: leave this page. The
-          // user-facing messaging (snackbar, navigation to
-          // order-success) belongs to PaymentMethodPage, which stays
-          // mounted beneath this route.
+          // Terminal state: leave this page. Server-terminal messaging
+          // (snackbar, navigation to order-success) belongs to
+          // PaymentMethodPage below, whose own watch observes the same
+          // order. A failed status additionally carries its error code
+          // back as the pop outcome so page-local failures (proof
+          // upload) that the parent watch cannot see are still surfaced.
           final terminal = state.status == PaymentStatus.success ||
               state.status == PaymentStatus.failed ||
               state.status == PaymentStatus.cancelled ||
               state.status == PaymentStatus.expired ||
-              state.status == PaymentStatus.timedOut ||
-              state.status == PaymentStatus.selectingMethod;
+              state.status == PaymentStatus.timedOut;
           if (terminal && !_poppedForTerminal && context.canPop()) {
             _poppedForTerminal = true;
-            context.pop();
+            context.pop(InstapayInstructionsOutcome(
+              errorCode: state.status == PaymentStatus.failed
+                  ? state.errorMessage
+                  : null,
+            ));
           }
         },
         builder: (context, state) {

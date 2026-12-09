@@ -7,6 +7,7 @@ import 'package:al_batal_elite/features/payments/presentation/pages/paymob_check
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/order_success_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,15 +64,15 @@ class _NavStub implements PaymentService {
 GoRouter _router(PaymentCubit cubit, CartCubit cart) => _routerWithArgs(
       cubit,
       cart,
-      const {
-        'orderId': 'ord-server-123',
-        'total': Money.egp(100),
-        'customerEmail': 'a@b.c',
-      },
+      const PaymentMethodArgs(
+        orderId: 'ord-server-123',
+        total: Money.egp(100),
+        customerEmail: 'a@b.c',
+      ),
     );
 
 GoRouter _routerWithArgs(
-        PaymentCubit cubit, CartCubit cart, Map<String, dynamic> args) =>
+        PaymentCubit cubit, CartCubit cart, PaymentMethodArgs args) =>
     GoRouter(
       initialLocation: '/payment-method',
       routes: [
@@ -213,10 +214,15 @@ void main() {
       await tester.pumpWidget(MaterialApp.router(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        routerConfig: _routerWithArgs(cubit, cart, const {
-          'orderId': 'ord-server-123',
-          'total': Money.egp(100),
-        }),
+        routerConfig: _routerWithArgs(
+          cubit,
+          cart,
+          const PaymentMethodArgs(
+            orderId: 'ord-server-123',
+            total: Money.egp(100),
+            customerEmail: '',
+          ),
+        ),
       ));
       await tester.pumpAndSettle();
 

@@ -6,6 +6,7 @@ import 'package:al_batal_elite/features/payments/presentation/pages/payment_meth
 import 'package:al_batal_elite/features/payments/presentation/pages/paymob_checkout_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,16 +63,16 @@ class _MethodPageStub implements PaymentService {
       const PaymentFailed(message: 'stub: not exercised');
 }
 
-const _args = {
-  'orderId': 'ord-server-1',
-  'total': Money.egp(100),
-  'customerEmail': 'a@b.c',
-};
+const _args = PaymentMethodArgs(
+  orderId: 'ord-server-1',
+  total: Money.egp(100),
+  customerEmail: 'a@b.c',
+);
 
 Widget _harness({
   required PaymentCubit? cubit,
   PaymentService? service,
-  required Map<String, dynamic> args,
+  required PaymentMethodArgs args,
   required CartCubit cart,
 }) {
   final router = GoRouter(
@@ -123,7 +124,7 @@ void main() {
   });
 
   Future<void> pump(WidgetTester tester,
-      {Map<String, dynamic> args = _args}) async {
+      {PaymentMethodArgs args = _args}) async {
     await tester.pumpWidget(_harness(
       cubit: cubit,
       args: args,
@@ -172,11 +173,12 @@ void main() {
   });
 
   testWidgets('missing order reference blocks payment', (tester) async {
-    await pump(tester, args: const {
-      'orderId': '   ',
-      'total': Money.egp(100),
-      'customerEmail': 'a@b.c',
-    });
+    await pump(tester,
+        args: const PaymentMethodArgs(
+          orderId: '   ',
+          total: Money.egp(100),
+          customerEmail: 'a@b.c',
+        ));
 
     expect(
       find.text('Unable to continue: the order reference is missing.'),

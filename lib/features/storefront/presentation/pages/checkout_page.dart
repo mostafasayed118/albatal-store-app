@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/entities/money.dart';
 import '../../../../shared/components/app_card.dart';
 import '../../../../shared/components/responsive_shell.dart';
 import '../../../../shared/components/safe_bottom_bar.dart';
@@ -10,6 +11,7 @@ import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
+import '../../../../shared/routing/payment_route_args.dart';
 import '../../../../shared/services/analytics_service.dart';
 import '../../../addresses/addresses.dart';
 import '../../domain/repositories/auth_session_port.dart';
@@ -314,13 +316,18 @@ class CheckoutPage extends StatelessWidget {
   /// resume CTA when the page is rebuilt/rehydrated while an order is still
   /// pending (returning from a payment app used to leave a no-op CTA).
   void _openPayment(BuildContext context, CheckoutState s) {
-    context.push(Routes.paymentMethod, extra: {
-      'total': s.serverTotal,
-      'subtotal': s.serverSubtotal,
-      'shipping': s.serverShipping,
-      'address': s.selectedAddress,
-      'orderId': s.pendingOrderId,
-      'customerEmail': _resolveCustomerEmail(),
-    });
+    // P1-08: typed payload (ids + server total only). Subtotal/shipping/
+    // address rode along in the former untyped map but the payment page
+    // never read them, so they are no longer sent. Callers only open
+    // payment for a pending order; the fallbacks keep this null-safe,
+    // and the payment page blocks on an empty order id.
+    context.push(
+      Routes.paymentMethod,
+      extra: PaymentMethodArgs(
+        orderId: s.pendingOrderId ?? '',
+        total: s.serverTotal ?? Money.zero,
+        customerEmail: _resolveCustomerEmail(),
+      ),
+    );
   }
 }

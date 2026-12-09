@@ -23,7 +23,6 @@ import 'package:al_batal_elite/features/auth/presentation/cubit/auth_cubit.dart'
 import 'package:al_batal_elite/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:al_batal_elite/features/onboarding/presentation/cubit/onboarding_cubit.dart';
 import 'package:al_batal_elite/features/payments/domain/repositories/payment_service.dart';
-import 'package:al_batal_elite/features/payments/presentation/cubit/payment_cubit.dart';
 import 'package:al_batal_elite/features/settings/domain/repositories/settings_repository.dart';
 import 'package:al_batal_elite/features/settings/presentation/cubit/settings_cubit.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
@@ -51,6 +50,7 @@ import 'package:al_batal_elite/features/support/domain/repositories/support_repo
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/routing/app_router.dart';
 import 'package:al_batal_elite/shared/routing/auth_refresh_notifier.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:al_batal_elite/shared/services/analytics_service.dart';
 import 'package:al_batal_elite/shared/services/connectivity_gate.dart';
 import 'package:al_batal_elite/shared/services/image_compressor.dart';
@@ -301,8 +301,6 @@ void main() {
       idempotencyStore: _Idempotency(),
     );
     final paymentService = _PaymentService();
-    final instapayCubit = PaymentCubit(paymentService);
-    addTearDown(instapayCubit.close);
 
     getIt
       ..registerSingleton<CatalogRepository>(catalog)
@@ -406,16 +404,17 @@ void main() {
       '/sign-up': null,
       '/forgot-password': null,
       '/reset-password': null,
-      '/payment-method': <String, dynamic>{
-        'orderId': 'ORD-1',
-        'customerEmail': 'customer@albatal.test',
-        'total': const Money(10000),
-      },
+      '/payment-method': const PaymentMethodArgs(
+        orderId: 'ORD-1',
+        customerEmail: 'customer@albatal.test',
+        total: Money(10000),
+      ),
       '/paymob-checkout': 'https://accept.paymob.com/checkout/abc',
-      '/instapay-instructions': <String, dynamic>{
-        'cubit': instapayCubit,
-        'orderId': 'ORD-1',
-      },
+      // P1-08: typed ids only — no live cubit crosses the route extra.
+      '/instapay-instructions': const InstapayInstructionsArgs(
+        orderId: 'ORD-1',
+        total: Money(10000),
+      ),
       '/maintenance': null,
       '/admin/instapay': null,
       '/admin/collections': null,
