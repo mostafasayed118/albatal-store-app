@@ -1,27 +1,43 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../shared/components/scrollable_center.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/theme/app_colors.dart';
 
+/// Play Store listing URL for [packageId] (P2-59). Top-level so the
+/// URL shape is unit-testable without a platform channel.
+Uri playStoreListingUri(String packageId) =>
+    Uri.parse('https://play.google.com/store/apps/details?id=$packageId');
+
 /// Full-screen service/forced-update gate (feature-batch §13). Shown
 /// when remote config flips maintenance mode, or the running version is
-/// below the configured minimum. Intentionally dependency-free so it
-/// renders even when the rest of the app cannot.
+/// below the configured minimum. Renders without any service reaching
+/// it, so it still shows when the rest of the app cannot boot.
 class MaintenancePage extends StatelessWidget {
   const MaintenancePage({super.key, this.isUpdate = false});
 
   /// True when shown for a forced update rather than maintenance.
   final bool isUpdate;
 
-  /// Play Store listing for the Android app (the only store id that exists).
-  static final Uri _playStoreUri = Uri.parse(
-      'https://play.google.com/store/apps/details?id=com.albatal.elite');
+  /// Listing id used only when the platform package name cannot be
+  /// read (tests, desktop) — the running app's own id is authoritative.
+  static const _fallbackPackageId = 'com.albatal.elite';
 
-  void _openStore() {
-    launchUrl(_playStoreUri, mode: LaunchMode.externalApplication);
+  Future<void> _openStore() async {
+    // P2-59: resolve the running app's package id at tap time instead
+    // of baking a listing package string into the page. A missing
+    // platform channel (tests/desktop) keeps the fallback.
+    var packageId = _fallbackPackageId;
+    try {
+      packageId = (await PackageInfo.fromPlatform()).packageName;
+    } on Exception {
+      // Fallback above stays in effect.
+    }
+    await launchUrl(playStoreListingUri(packageId),
+        mode: LaunchMode.externalApplication);
   }
 
   @override

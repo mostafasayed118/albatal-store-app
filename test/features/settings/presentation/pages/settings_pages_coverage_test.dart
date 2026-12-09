@@ -86,6 +86,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Update'), findsNothing);
     });
+
+    // P2-59: the listing id comes from the caller (the running app's
+    // package name), not a package string baked into the page.
+    test('playStoreListingUri builds the listing for a package id', () {
+      expect(
+        playStoreListingUri('com.example.app'),
+        Uri.parse(
+            'https://play.google.com/store/apps/details?id=com.example.app'),
+      );
+    });
   });
 
   group('SettingsPage interactions', () {
