@@ -9,6 +9,7 @@ import '../../../../core/error/result.dart';
 import '../../../../shared/extensions/iterable_x.dart';
 import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/logger.dart';
+import '../../../../shared/services/remote_config_service.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../../domain/repositories/wholesale_price_source.dart';
@@ -20,10 +21,18 @@ final class CartState extends Equatable {
     this.items, {
     this.status = CartStatus.initial,
     this.isPremiumMember = false,
+    this.tiers = kWholesaleTiers,
   });
 
   final List<CartItem> items;
   final CartStatus status;
+
+  /// Wholesale ladder estimates price off (P1-18 parity): the
+  /// server-driven [ServerCheckoutCapabilities.tiers] once the
+  /// remote-config snapshot has landed, the compile-time fallback
+  /// ladder before that. Kept in state so [subtotal] and the cart
+  /// tiles reprice together when the snapshot arrives.
+  final List<WholesaleTier> tiers;
 
   /// Whether the signed-in customer is a premium member (mirrored from
   /// AuthCubit — see [CartCubit.setPremiumMember]). Drives the shipping
@@ -34,8 +43,8 @@ final class CartState extends Equatable {
 
   /// Display estimate: metered lines use the tier-aware metered total
   /// and sample lines are zero — the server totals stay authoritative.
-  Money get subtotal =>
-      items.fold(Money.zero, (value, item) => value + item.effectiveLineTotal);
+  Money get subtotal => items.fold(Money.zero,
+      (value, item) => value + item.effectiveLineTotalWithTiers(tiers));
 
   /// Shipping estimate. Zero for premium members, matching the server's
   /// free-shipping perk (migration 047); the checkout page carries the
@@ -49,15 +58,17 @@ final class CartState extends Equatable {
     List<CartItem>? items,
     CartStatus? status,
     bool? isPremiumMember,
+    List<WholesaleTier>? tiers,
   }) =>
       CartState(
         items ?? this.items,
         status: status ?? this.status,
         isPremiumMember: isPremiumMember ?? this.isPremiumMember,
+        tiers: tiers ?? this.tiers,
       );
 
   @override
-  List<Object?> get props => [items, status, isPremiumMember];
+  List<Object?> get props => [items, status, isPremiumMember, tiers];
 }
 
 final class CartCubit extends Cubit<CartState> {
@@ -67,11 +78,42 @@ final class CartCubit extends Cubit<CartState> {
     this.productBatchLookup,
     this.wholesalePrices,
     AnalyticsService? analytics,
+    RemoteConfigService? remoteConfig,
   })  : _productLookup = productLookup,
         _analytics = analytics,
+        _remoteConfig = remoteConfig,
         super(const CartState([]));
 
   final CartRepository _repository;
+
+  /// Server-driven ladder source (P1-18 parity): every [emit]
+  /// re-resolves [ServerCheckoutCapabilities.tiers] from the latest
+  /// `app_config` snapshot, so estimates reprice as soon as the
+  /// splash fetch lands — no explicit refresh wiring needed. Null
+  /// (tests, pre-DI) keeps the compile-time fallback ladder.
+  final RemoteConfigService? _remoteConfig;
+
+  @override
+  void emit(CartState state) {
+    final remoteConfig = _remoteConfig;
+    if (remoteConfig == null) {
+      super.emit(state);
+      return;
+    }
+    final tiers =
+        ServerCheckoutCapabilities.fromConfigValues(remoteConfig.values).tiers;
+    super.emit(
+        _sameTiers(state.tiers, tiers) ? state : state.copyWith(tiers: tiers));
+  }
+
+  static bool _sameTiers(List<WholesaleTier> a, List<WholesaleTier> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 
   /// Funnel analytics; null in tests / pre-DI harnesses. Emission is
   /// fire-and-forget and the service buffers/swallows failures, so a
@@ -287,20 +329,35 @@ final class CartCubit extends Cubit<CartState> {
     return (color: color, length: length);
   }
 
+  /// Clamp [quantity] to the cart contract (1..99) and, when the
+  /// catalog snapshot carries stock for the variant, to the units
+  /// actually available (P2-46) — a quick-add must not build a line
+  /// above stock that only fails late at checkout. Variants with no
+  /// stock record (legacy/test catalogs) keep the plain 1..99 clamp;
+  /// sample lines stay fixed at 1 by the server contract.
+  static int _clampQuantityFor(
+      Product product, String color, String length, int quantity) {
+    final available = product.availableCuts(color, length);
+    final cap = available > 0 && available < 99 ? available : 99;
+    return quantity.clamp(1, cap).toInt();
+  }
+
   void add(Product product, {String? color, String? length, int quantity = 1}) {
-    // Ignore non-positive adds; clamp to the 1..99 update contract.
+    // Ignore non-positive adds; clamp to the 1..99 update contract
+    // and to known variant stock.
     if (quantity <= 0) return;
-    final qty = quantity.clamp(1, 99).toInt();
     // No hard-coded Emerald/2m default: a quick-add from a grid or wishlist has
     // no picker, and a made-up variant the RPC cannot resolve aborts checkout.
     final first = (color == null || length == null)
         ? _firstAvailableVariant(product)
         : null;
+    final itemColor = color ?? first!.color;
+    final itemLength = length ?? first!.length;
     final item = CartItem(
       product: product,
-      color: color ?? first!.color,
-      length: length ?? first!.length,
-      quantity: qty,
+      color: itemColor,
+      length: itemLength,
+      quantity: _clampQuantityFor(product, itemColor, itemLength, quantity),
     );
     final old =
         state.items.where((existing) => existing.key == item.key).firstOrNull;
@@ -309,9 +366,9 @@ final class CartCubit extends Cubit<CartState> {
         CartState([...state.items, item], status: CartStatus.ready),
       );
     } else {
-      update(item.key, old.quantity + qty);
+      update(item.key, old.quantity + item.quantity);
     }
-    _logAdd(product, qty);
+    _logAdd(product, item.quantity);
     // 078 (M2): a wholesale viewer's new line must not stay catalog-priced
     // when the details-page attach missed it (fail-soft error, offline
     // transition) — the fetch re-reads state after the round-trip, so
@@ -358,7 +415,12 @@ final class CartCubit extends Cubit<CartState> {
           state.items
               .map(
                 (item) => item.key == key
-                    ? item.copyWith(quantity: quantity.clamp(1, 99).toInt())
+                    ? item.copyWith(
+                        quantity: item.sample
+                            ? 1
+                            : _clampQuantityFor(item.product, item.color,
+                                item.length, quantity),
+                      )
                     : item,
               )
               .toList(),

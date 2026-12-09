@@ -62,7 +62,7 @@ class CartPage extends StatelessWidget {
             itemCount: s.items.length + 1,
             itemBuilder: (context, index) {
               if (index < s.items.length) {
-                return CartItemTile(item: s.items[index]);
+                return CartItemTile(item: s.items[index], tiers: s.tiers);
               }
               return Column(
                 mainAxisSize: MainAxisSize.min,

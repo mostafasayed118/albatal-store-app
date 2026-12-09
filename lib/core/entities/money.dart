@@ -109,16 +109,23 @@ final class Money extends Equatable {
 
   Money operator +(Money other) => Money(minorUnits + other.minorUnits);
 
-  /// Requires `other.minorUnits <= minorUnits` (asserts in debug via the
-  /// [Money] constructor; use [subtractClamped] for discount math that may
-  /// exceed the total).
-  Money operator -(Money other) => Money(minorUnits - other.minorUnits);
+  /// Subtraction floors at zero (P2-42): the non-negative invariant
+  /// must also hold in release builds, where the constructor assert
+  /// is stripped, so an over-large deduction can never mint negative
+  /// money. Identical to [subtractClamped]; kept as the natural
+  /// operator for call sites that already guard their inputs.
+  Money operator -(Money other) {
+    final diff = minorUnits - other.minorUnits;
+    return Money(diff < 0 ? 0 : diff);
+  }
 
   /// Clamped subtraction for discount math; floors at zero instead of
   /// asserting. Prefer this when the discount may exceed the total.
-  Money subtractClamped(Money other) => Money(
-      minorUnits - other.minorUnits < 0 ? 0 : minorUnits - other.minorUnits);
-  Money operator *(int factor) => Money(minorUnits * factor);
+  Money subtractClamped(Money other) => this - other;
+
+  /// Multiplication by a non-positive factor floors at zero (P2-42)
+  /// for the same release-safety reason as subtraction.
+  Money operator *(int factor) => Money(factor <= 0 ? 0 : minorUnits * factor);
 
   // ─── Comparison ────────────────────────────────────────────
 

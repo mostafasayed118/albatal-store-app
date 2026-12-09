@@ -2,6 +2,7 @@ import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
+import 'package:al_batal_elite/shared/services/remote_config_service.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -79,4 +80,50 @@ void main() {
     await restoredCart.close();
     await restoredWishlist.close();
   });
+
+  // P2-46: the fixture's Emerald-2m variant carries 8 units; the cart
+  // must stop there instead of building a line checkout would reject.
+  test('add and update cap quantity at known variant stock (P2-46)', () async {
+    final cubit = CartCubit(MemoryStorefrontPersistence());
+
+    cubit.add(products.first, color: 'Emerald', length: '2m', quantity: 50);
+    expect(cubit.state.items.single.quantity, 8);
+
+    cubit.update(cubit.state.items.single.key, 99);
+    expect(cubit.state.items.single.quantity, 8);
+
+    await cubit.close();
+  });
+
+  // Phase 1 verifier minor (assessed Phase 2): cart estimates must
+  // price metered lines off the server-driven ladder (P1-18), not
+  // only the compile-time fallback. Server says 20% at 10m+, so a
+  // 12m cut at 1000 EGP/m estimates 9600 EGP, not the fallback 11400.
+  test('subtotal prices metered lines off server tiers (P1-18 parity)',
+      () async {
+    final remoteConfig = RemoteConfigService(fetcher: _FakeConfigFetcher());
+    await remoteConfig.refresh();
+    final cubit = CartCubit(
+      MemoryStorefrontPersistence(),
+      remoteConfig: remoteConfig,
+    );
+    const metered = Product(
+      id: 'silk-metered',
+      name: 'Metered Silk',
+      category: 'Silk',
+      price: Money.egp(1000),
+      imageColor: 0xFF176B57,
+      sellByLength: true,
+    );
+
+    cubit.add(metered, color: 'Emerald', length: '12');
+
+    expect(cubit.state.subtotal, const Money.egp(9600));
+    await cubit.close();
+  });
+}
+
+final class _FakeConfigFetcher implements RemoteConfigFetcher {
+  @override
+  Future<Map<String, String>> fetch() async => {'wholesale_tiers': '10:20'};
 }
