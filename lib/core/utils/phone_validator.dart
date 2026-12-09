@@ -4,8 +4,9 @@
 /// Single source of truth so every address entry point agrees on what
 /// "valid" means — same convention as `email_validator.dart` for the auth
 /// forms. Top-level (not a closure) so the rule is unit-testable without
-/// a widget tree. [invalidMessage] carries the localized copy from the
-/// page; the fallback exists only so the validator is testable standalone.
+/// a widget tree. [invalidMessage] is required (P2-58): every caller
+/// supplies its localized copy, so no fixed-language fallback can leak
+/// into another locale's UI.
 /// Returns null when the value is acceptable.
 ///
 /// Provenance: UX-003 (UI_UX_AUDIT, P0) — COD fulfillment needs a callable
@@ -30,7 +31,7 @@
 /// the customer sees, and migration 065's `phone_digits` generated column
 /// already makes the admin directory's digit search separator-proof — no
 /// client-side reformat, ever.
-String? phoneValidator(String? value, {String? invalidMessage}) {
+String? phoneValidator(String? value, {required String invalidMessage}) {
   var digits = (value ?? '').trim().replaceAll(_separators, '');
   // Optional Egypt country code, in the three spellings people type.
   if (digits.startsWith('+20')) {
@@ -45,7 +46,7 @@ String? phoneValidator(String? value, {String? invalidMessage}) {
     digits = digits.substring(1);
   }
   if (!_egMobilePattern.hasMatch(digits)) {
-    return invalidMessage ?? 'Enter a valid Egyptian mobile number';
+    return invalidMessage;
   }
   return null;
 }

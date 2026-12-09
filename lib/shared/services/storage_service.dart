@@ -197,8 +197,11 @@ class StorageService {
   /// never breaks the image pipeline. Widths are allowlisted — arbitrary
   /// caller input can never reach the URL builder.
   String getProductImageUrlForWidth(String storagePath, int width) {
-    const allowed = <int>{180, 420, 720, 1080};
-    final w = allowed.contains(width) ? width : 720;
+    // P2-65: derive the allowlist from the named budgets above so the
+    // list and the constants can never drift apart; 180 (thumbnails)
+    // and 1080 (hero) have no named budget and stay literal.
+    const allowed = <int>{180, gridImageWidth, detailImageWidth, 1080};
+    final w = allowed.contains(width) ? width : detailImageWidth;
     final lower = storagePath.toLowerCase();
     final dot = lower.lastIndexOf('.');
     final ext = dot >= 0 ? lower.substring(dot + 1) : '';
