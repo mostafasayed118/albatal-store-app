@@ -1032,5 +1032,17 @@
   "decreaseValue": "Decrease",
   "unitCm": "cm",
   "unitM": "m",
-  "adminInvalidAmount": "Enter a valid amount greater than zero"
+  "adminInvalidAmount": "Enter a valid amount greater than zero",
+  "invoiceBrandTagline": "Premium Fabrics",
+  "invoiceTitle": "INVOICE",
+  "invoiceOrderNumber": "Order",
+  "invoiceDate": "Date",
+  "invoiceCustomer": "Customer",
+  "invoiceItem": "Item",
+  "invoiceSize": "Size",
+  "invoiceColor": "Color",
+  "invoiceQuantity": "Qty",
+  "invoiceUnitPrice": "Unit (EGP)",
+  "invoiceLineTotal": "Line (EGP)",
+  "invoiceGrandTotal": "Total"
 }

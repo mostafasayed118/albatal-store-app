@@ -50,39 +50,15 @@ final class InvoiceDocumentPdfBuilder {
   static bool isRtl(String languageCode) =>
       languageCode.toLowerCase().startsWith('ar');
 
-  static InvoiceLabels labels(String languageCode) => isRtl(languageCode)
-      ? (
-          brandTagline: 'أقمشة فاخرة',
-          invoice: 'فاتورة',
-          order: 'رقم الطلب',
-          date: 'التاريخ',
-          customer: 'العميل',
-          item: 'المنتج',
-          size: 'المقاس',
-          color: 'اللون',
-          quantity: 'الكمية',
-          unitPrice: 'السعر (ج.م)',
-          lineTotal: 'المجموع (ج.م)',
-          total: 'الإجمالي',
-        )
-      : (
-          brandTagline: 'Premium Fabrics',
-          invoice: 'INVOICE',
-          order: 'Order',
-          date: 'Date',
-          customer: 'Customer',
-          item: 'Item',
-          size: 'Size',
-          color: 'Color',
-          quantity: 'Qty',
-          unitPrice: 'Unit (EGP)',
-          lineTotal: 'Line (EGP)',
-          total: 'Total',
-        );
-
   /// Builds the invoice bytes for [order]. Throws [ArgumentError] when
   /// the order has no line items — an invoice without lines is a bug,
   /// not a document.
+  ///
+  /// [labels] is resolved by the caller from the active localizations
+  /// (see `invoiceLabels` in `invoice_labels.dart`, P1-14): this builder
+  /// is pure Dart and runs on a background isolate, so it never reads
+  /// `BuildContext` copy itself. [languageCode] still drives direction
+  /// and the embedded-font requirement.
   ///
   /// The `pdf` construction itself is pure Dart, so it is spawned off
   /// the main isolate with [Isolate.run]. [InvoiceDocument] is an immutable
@@ -90,6 +66,7 @@ final class InvoiceDocumentPdfBuilder {
   /// widgets, controllers, or platform objects cross the boundary.
   Future<Uint8List> build(
     InvoiceDocument document, {
+    required InvoiceLabels labels,
     Uint8List? logoPng,
     Uint8List? arabicFont,
     String languageCode = 'en',
@@ -104,6 +81,7 @@ final class InvoiceDocumentPdfBuilder {
     }
     return Isolate.run(() => buildDocument(
           document,
+          labels: labels,
           logoPng: logoPng,
           arabicFont: arabicFont,
           languageCode: languageCode,
@@ -115,12 +93,13 @@ final class InvoiceDocumentPdfBuilder {
   /// isolate. Static so the [Isolate.run] closure captures only the
   /// payload, never `this`.
   static Future<Uint8List> buildDocument(InvoiceDocument document,
-      {Uint8List? logoPng,
+      {required InvoiceLabels labels,
+      Uint8List? logoPng,
       Uint8List? arabicFont,
       String languageCode = 'en',
       String? dateLabel}) async {
     final rtl = isRtl(languageCode);
-    final l = labels(languageCode);
+    final l = labels;
     final logo = logoPng == null ? null : pw.MemoryImage(logoPng);
     final font = arabicFont == null
         ? null

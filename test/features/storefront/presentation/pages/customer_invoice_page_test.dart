@@ -8,6 +8,7 @@ import 'package:al_batal_elite/features/storefront/presentation/pages/customer_i
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
+import 'package:al_batal_elite/shared/invoice/invoice_labels.dart';
 import 'package:al_batal_elite/shared/l10n/money_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,7 +79,7 @@ void main() {
         order: _order(),
         logoLoader: () async => null,
         fontLoader: () async => null,
-        pdfBuilder: (order, languageCode, logo, font, date) async =>
+        pdfBuilder: (order, languageCode, labels, logo, font, date) async =>
             Uint8List(2048),
         sharePdf: (bytes, filename) async {
           shared = bytes;
@@ -99,8 +100,8 @@ void main() {
   });
 
   test('the real PDF builder produces a document', () async {
-    final bytes = await buildCustomerInvoicePdf(
-        _order(), 'en', null, null, '20 Nov 2026');
+    final bytes = await buildCustomerInvoicePdf(_order(), 'en',
+        invoiceLabels(AppLocalizationsEn()), null, null, '20 Nov 2026');
     expect(bytes.length, greaterThan(1000));
   });
 
@@ -113,7 +114,8 @@ void main() {
 
   test('Arabic invoice fails closed without an embedded font', () async {
     await expectLater(
-      buildCustomerInvoicePdf(_order(), 'ar', null, null, null),
+      buildCustomerInvoicePdf(_order(), 'ar',
+          invoiceLabels(AppLocalizationsAr()), null, null, null),
       throwsArgumentError,
     );
   });
@@ -149,7 +151,7 @@ void main() {
           fonts++;
           return Uint8List(4);
         },
-        pdfBuilder: (order, languageCode, logo, font, date) async {
+        pdfBuilder: (order, languageCode, labels, logo, font, date) async {
           language = languageCode;
           expect(font, isNotNull);
           return Uint8List(16);

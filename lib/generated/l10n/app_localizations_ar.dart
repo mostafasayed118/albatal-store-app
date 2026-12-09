@@ -2441,4 +2441,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get adminInvalidAmount => 'أدخل مبلغًا صحيحًا أكبر من صفر';
+
+  @override
+  String get invoiceBrandTagline => 'أقمشة فاخرة';
+
+  @override
+  String get invoiceTitle => 'فاتورة';
+
+  @override
+  String get invoiceOrderNumber => 'رقم الطلب';
+
+  @override
+  String get invoiceDate => 'التاريخ';
+
+  @override
+  String get invoiceCustomer => 'العميل';
+
+  @override
+  String get invoiceItem => 'المنتج';
+
+  @override
+  String get invoiceSize => 'المقاس';
+
+  @override
+  String get invoiceColor => 'اللون';
+
+  @override
+  String get invoiceQuantity => 'الكمية';
+
+  @override
+  String get invoiceUnitPrice => 'السعر (ج.م)';
+
+  @override
+  String get invoiceLineTotal => 'المجموع (ج.م)';
+
+  @override
+  String get invoiceGrandTotal => 'الإجمالي';
 }

@@ -15,11 +15,11 @@ final class InvoicePdfBuilder {
   static bool isRtl(String languageCode) =>
       InvoiceDocumentPdfBuilder.isRtl(languageCode);
 
-  static InvoiceLabels labels(String languageCode) =>
-      InvoiceDocumentPdfBuilder.labels(languageCode);
-
+  /// [labels] is resolved by the caller from the active localizations
+  /// (`invoiceLabels`, P1-14) and forwarded to the shared builder.
   Future<Uint8List> build(
     AdminOrder order, {
+    required InvoiceLabels labels,
     Uint8List? logoPng,
     Uint8List? arabicFont,
     String languageCode = 'en',
@@ -27,6 +27,7 @@ final class InvoicePdfBuilder {
   }) =>
       const InvoiceDocumentPdfBuilder().build(
         invoiceDocumentFromAdminOrder(order),
+        labels: labels,
         logoPng: logoPng,
         arabicFont: arabicFont,
         languageCode: languageCode,

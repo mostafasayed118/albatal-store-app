@@ -4,7 +4,12 @@ import 'dart:typed_data';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/invoice/invoice_pdf_builder.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
+import 'package:al_batal_elite/shared/invoice/invoice_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// Labels resolved from the active (English) localizations (P1-14).
+final _enLabels = invoiceLabels(AppLocalizationsEn());
 
 /// Document-level money pins for [InvoicePdfBuilder].
 ///
@@ -102,7 +107,7 @@ AdminOrder _order({
     );
 
 Future<String> _textOf(AdminOrder order) async =>
-    _normalize(await const InvoicePdfBuilder().build(order));
+    _normalize(await const InvoicePdfBuilder().build(order, labels: _enLabels));
 
 /// Asserts the document renders a text run of [value], e.g. `[(499.50)]TJ`.
 ///

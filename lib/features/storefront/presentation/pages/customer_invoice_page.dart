@@ -8,6 +8,7 @@ import '../../../../core/entities/order.dart';
 import '../../../../shared/components/app_card.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/invoice/invoice_labels.dart';
 import '../../../../shared/invoice/invoice_pdf_builder.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/utils/app_date_formats.dart';
@@ -19,15 +20,24 @@ typedef InvoicePdfShare = Future<void> Function(
 typedef InvoicePdfBuilderHook = Future<Uint8List> Function(
     Order order,
     String languageCode,
+    InvoiceLabels labels,
     Uint8List? logoPng,
     Uint8List? arabicFont,
     String? dateLabel);
 
 /// Builds the customer invoice bytes through the shared document builder.
-Future<Uint8List> buildCustomerInvoicePdf(Order order, String languageCode,
-        Uint8List? logoPng, Uint8List? arabicFont, String? dateLabel) =>
+/// [labels] is resolved by the caller from the active localizations
+/// (P1-14) so the pure-Dart builder never reads locale copy itself.
+Future<Uint8List> buildCustomerInvoicePdf(
+        Order order,
+        String languageCode,
+        InvoiceLabels labels,
+        Uint8List? logoPng,
+        Uint8List? arabicFont,
+        String? dateLabel) =>
     const InvoiceDocumentPdfBuilder().build(
       invoiceDocumentFromOrder(order),
+      labels: labels,
       logoPng: logoPng,
       arabicFont: arabicFont,
       languageCode: languageCode,
@@ -82,12 +92,16 @@ class CustomerInvoicePage extends StatelessWidget {
 
   Future<void> _share(BuildContext context) async {
     final languageCode = Localizations.localeOf(context).languageCode;
+    // P1-14: resolve the PDF labels before the first await; the builder
+    // runs on a background isolate and cannot read them itself.
+    final labels = invoiceLabels(context.l10n);
     final arabic = InvoiceDocumentPdfBuilder.isRtl(languageCode);
     final fontBytes = arabic ? await fontLoader() : null;
     final logoBytes = await logoLoader();
     final bytes = await pdfBuilder(
       order,
       languageCode,
+      labels,
       logoBytes,
       fontBytes,
       AppDateFormats.dayMonthYear(languageCode)

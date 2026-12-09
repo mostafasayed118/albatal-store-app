@@ -2459,4 +2459,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get adminInvalidAmount => 'Enter a valid amount greater than zero';
+
+  @override
+  String get invoiceBrandTagline => 'Premium Fabrics';
+
+  @override
+  String get invoiceTitle => 'INVOICE';
+
+  @override
+  String get invoiceOrderNumber => 'Order';
+
+  @override
+  String get invoiceDate => 'Date';
+
+  @override
+  String get invoiceCustomer => 'Customer';
+
+  @override
+  String get invoiceItem => 'Item';
+
+  @override
+  String get invoiceSize => 'Size';
+
+  @override
+  String get invoiceColor => 'Color';
+
+  @override
+  String get invoiceQuantity => 'Qty';
+
+  @override
+  String get invoiceUnitPrice => 'Unit (EGP)';
+
+  @override
+  String get invoiceLineTotal => 'Line (EGP)';
+
+  @override
+  String get invoiceGrandTotal => 'Total';
 }
