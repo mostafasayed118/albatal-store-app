@@ -51,7 +51,15 @@ final class AdminReviewsView extends StatelessWidget {
                           subtitle: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${r.product} · ${'★' * r.rating}'),
+                              // P2-09: stars stay visual; the spoken
+                              // label is the localized count.
+                              Semantics(
+                                label: l.reviewStarLabel(r.rating),
+                                child: ExcludeSemantics(
+                                  child:
+                                      Text('${r.product} · ${'★' * r.rating}'),
+                                ),
+                              ),
                               if (r.adminReply != null)
                                 Padding(
                                   padding:

@@ -232,9 +232,10 @@ class AdminCubit extends Cubit<AdminState> {
     final isAdmin = await _adminRepository.isCurrentUserAdmin();
     if (isClosed) return;
     if (!isAdmin) {
+      // Code only (P2-38): the page localizes it via failureText; an
+      // English message here would be dead copy next to the code.
       emit(state.copyWith(
         status: AdminStatus.error,
-        errorMessage: 'Access denied: admin only',
         errorCode: kAdminAccessDenied,
       ));
     }
@@ -299,7 +300,6 @@ class AdminCubit extends Cubit<AdminState> {
         if (value == null) {
           emit(state.copyWith(
             status: AdminStatus.error,
-            errorMessage: 'Order not found',
             errorCode: kAdminOrderNotFound,
             clearSelectedOrder: true,
           ));
@@ -326,6 +326,18 @@ class AdminCubit extends Cubit<AdminState> {
     String? trackingNumber,
     String? carrier,
   }) async {
+    // P2-52: when the order is loaded, its entity guards decide —
+    // a caller bypassing the UI cannot jump paid straight to shipped.
+    // Unknown orders (not in state) pass through to the server RPC,
+    // which remains the final authority.
+    final known = _knownOrder(orderId);
+    if (known != null && !_canTransitionTo(known, status)) {
+      emit(state.copyWith(
+        status: AdminStatus.error,
+        errorCode: kAdminOrderStatusInvalid,
+      ));
+      return;
+    }
     // Keep the legacy call shape when no carrier is supplied so existing
     // mocktail stubs (and the queue path) match exactly.
     final result = carrier == null
@@ -371,9 +383,42 @@ class AdminCubit extends Cubit<AdminState> {
     }
   }
 
+  /// The loaded copy of [orderId] (open detail first, then the queue),
+  /// or null when this cubit has not loaded it.
+  AdminOrder? _knownOrder(String orderId) {
+    final selected = state.selectedOrder;
+    if (selected != null && selected.id == orderId) return selected;
+    for (final order in state.orders) {
+      if (order.id == orderId) return order;
+    }
+    return null;
+  }
+
+  /// Whether [order]'s entity guards allow moving to [target]. Only
+  /// the four fulfillment moves the UI offers are allowed; every other
+  /// target (including refunded, which has its own RPC) is refused.
+  static bool _canTransitionTo(AdminOrder order, AdminOrderStatus target) =>
+      switch (target) {
+        AdminOrderStatus.processing => order.canConfirm,
+        AdminOrderStatus.shipped => order.canShip,
+        AdminOrderStatus.delivered => order.canDeliver,
+        AdminOrderStatus.cancelled => order.canCancel,
+        _ => false,
+      };
+
   /// Records a refund (accounting only) and reloads the detail. The page's
   /// listener confirms only once the reloaded order actually reads refunded.
   Future<void> markRefunded(String orderId, {String? note}) async {
+    // P2-52: same guard for refunds — a loaded order that cannot be
+    // refunded (e.g. a plain cancellation) never reaches the RPC.
+    final known = _knownOrder(orderId);
+    if (known != null && !known.canRefund) {
+      emit(state.copyWith(
+        status: AdminStatus.error,
+        errorCode: kAdminRefundFailed,
+      ));
+      return;
+    }
     final result =
         await _adminRepository.markOrderRefunded(orderId, note: note);
     if (isClosed) return;

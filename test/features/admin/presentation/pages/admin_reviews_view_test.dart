@@ -94,6 +94,32 @@ void main() {
     expect(port.fetchCalls, 1);
   });
 
+  // P2-09: the star glyphs are visual only; a screen reader hears the
+  // localized star label instead of a row of star characters.
+  testWidgets('star rating carries a spoken label (P2-09)', (tester) async {
+    port.result = const Success(<_PendingRow>[
+      (
+        id: 'r-1',
+        product: 'Royal Silk',
+        text: 'Beautiful fabric',
+        rating: 4,
+        adminReply: null,
+        repliedAt: null,
+      ),
+    ]);
+
+    await tester.pumpWidget(harness());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == '4 stars',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Royal Silk · ★★★★'), findsOneWidget);
+  });
+
   testWidgets('pull-to-refresh reloads the queue', (tester) async {
     port.result = const Success(<_PendingRow>[
       (
