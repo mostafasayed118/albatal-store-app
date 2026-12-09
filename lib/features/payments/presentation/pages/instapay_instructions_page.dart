@@ -237,6 +237,16 @@ class _InstapayInstructionsPageState extends State<InstapayInstructionsPage> {
           final instructions = state.instructions;
 
           if (instructions == null) {
+            // While the owned cubit resumes the session (the initiate
+            // round-trip after page entry), there are no instructions
+            // yet but nothing has failed: show a loading body instead of
+            // the failure copy flashing on every entry (verifier P1-08).
+            if (state.status == PaymentStatus.processing) {
+              return ResponsiveScaffold(
+                appBar: AppBar(title: Text(l.instapayInstructionsTitle)),
+                body: const Center(child: CircularProgressIndicator()),
+              );
+            }
             return ResponsiveScaffold(
               appBar: AppBar(title: Text(l.instapayInstructionsTitle)),
               body: InstapayErrorBody(errorMessage: state.errorMessage),

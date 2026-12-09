@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/features/payments/domain/entities/payment.dart';
 import 'package:al_batal_elite/features/payments/presentation/cubit/payment_cubit.dart';
@@ -10,16 +12,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+// ignore: depend_on_referenced_packages
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 
 import '../../../../fixtures/products_data.dart';
 import '../../../../helpers/instapay_stub.dart';
 import '../../../../helpers/memory_storefront_persistence.dart';
+import '../../../../helpers/proof_image_picker_platform_fake.dart';
 
 void main() {
   group('InstaPay client flow — widgets', () {
     late InstapayStub stub;
     late PaymentCubit cubit;
     late CartCubit cart;
+    late ImagePickerPlatform originalPlatform;
+    late ProofImagePickerPlatformFake pickerPlatform;
 
     setUp(() {
       stub = InstapayStub(
@@ -28,9 +35,13 @@ void main() {
       cubit = buildReadyCubit(stub);
       cart = CartCubit(MemoryStorefrontPersistence())
         ..add(products.first, color: 'Emerald', length: '2m', quantity: 1);
+      originalPlatform = ImagePickerPlatform.instance;
+      pickerPlatform = ProofImagePickerPlatformFake();
+      ImagePickerPlatform.instance = pickerPlatform;
     });
 
     tearDown(() async {
+      ImagePickerPlatform.instance = originalPlatform;
       await stub.watchController.close();
     });
 
@@ -118,6 +129,50 @@ void main() {
       );
       expect(button.onPressed, isNull);
       expect(stub.proofCalls, isEmpty);
+
+      cubit.cancel();
+    });
+
+    // Verifier P1-08 (2): the pop-outcome glue (instructions page pops
+    // with InstapayInstructionsOutcome -> PaymentMethodPage shows the
+    // mapped snackbar and re-arms) was previously untested end-to-end;
+    // the bare-home harness in the instructions test discards results.
+    testWidgets(
+        'a failed proof submission pops back with a snackbar and a '
+        're-armed method page', (tester) async {
+      await tester.pumpWidget(harness());
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('InstaPay'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.ensureVisible(find.text('Pay Now'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Pay Now'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('instapay@merchant'), findsOneWidget);
+      expect(cubit.state.status, PaymentStatus.awaitingProof);
+
+      pickerPlatform.file = XFile.fromData(
+        Uint8List.fromList(const [1]),
+        path: 'proof.jpg',
+      );
+      stub.proofResult =
+          const PaymentFailed(message: 'x', code: 'proof_missing');
+
+      await tester.ensureVisible(find.text('Attach transfer screenshot'));
+      await tester.tap(find.text('Attach transfer screenshot'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Submit proof for review'));
+      await tester.tap(find.text('Submit proof for review'));
+      await tester.pumpAndSettle();
+
+      // The instructions route popped back to the method page...
+      expect(find.byType(InstapayInstructionsPage), findsNothing);
+      // ...which surfaced the page-local failure (proof_missing maps to
+      // the generic-failure copy) instead of swallowing the outcome...
+      expect(find.text('Payment failed. Please try again.'), findsOneWidget);
+      // ...and re-armed its cubit so the user can retry immediately.
+      expect(cubit.state.status, PaymentStatus.selectingMethod);
 
       cubit.cancel();
     });

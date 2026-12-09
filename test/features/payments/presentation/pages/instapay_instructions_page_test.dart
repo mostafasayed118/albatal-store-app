@@ -108,6 +108,28 @@ void main() {
     await disposePage(tester);
   });
 
+  testWidgets('while the session resumes the page loads, not fails',
+      (tester) async {
+    // Hold initiation open: the owned cubit sits in `processing` with
+    // no instructions yet. The pre-fix page rendered the failure body
+    // ("Payment failed. You can retry.") for this whole window.
+    final gate = Completer<InstapayInitiation>();
+    stub.initiateGate = (_) => gate.future;
+    await pumpPage(tester);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Payment failed. You can retry.'), findsNothing);
+    expect(find.text('instapay@merchant'), findsNothing);
+
+    gate.complete(const InstapayReady(instructions: readyInstructions));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('instapay@merchant'), findsOneWidget);
+    await disposePage(tester);
+  });
+
   testWidgets('cancelled pick leaves the submit button disabled',
       (tester) async {
     await pumpPage(tester);

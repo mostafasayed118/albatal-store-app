@@ -21,6 +21,10 @@ class InstapayStub implements PaymentService {
 
   void setInitiation(InstapayInitiation initiation) => _initiation = initiation;
 
+  /// Optional gate delaying initiation (e.g. a test completer) so tests
+  /// can observe the page while the resume round-trip is in flight.
+  Future<InstapayInitiation> Function(String orderId)? initiateGate;
+
   PaymentResult? proofResult;
 
   @override
@@ -47,6 +51,8 @@ class InstapayStub implements PaymentService {
   Future<InstapayInitiation> initiateInstapayPayment(
       {required String orderId}) async {
     initiateOrderIds.add(orderId);
+    final gate = initiateGate;
+    if (gate != null) return gate(orderId);
     return _initiation;
   }
 
