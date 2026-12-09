@@ -90,18 +90,24 @@ class CheckoutBodyState extends State<CheckoutBody> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
+    // P2-11: the chrome label derives from the validated checkout URL
+    // (host + path only, never the query token) instead of a static
+    // host string that could disagree with the page actually loaded.
+    // The guard in initState remains the only trust boundary.
+    final checkoutUri = Uri.tryParse(widget.checkoutUrl);
+    final urlLabel =
+        checkoutUri == null ? '' : '${checkoutUri.host}${checkoutUri.path}';
     return Scaffold(
       appBar: AppBar(
-        // Stitch frame 18: browser-style secure-checkout chrome. The URL
-        // label is static — the guard below remains the only trust boundary.
+        // Stitch frame 18: browser-style secure-checkout chrome.
         titleSpacing: 0,
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.lock, size: 18),
-            SizedBox(width: 8),
+            const Icon(Icons.lock, size: 18),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'paymob.com/checkout/secure',
+                urlLabel,
                 overflow: TextOverflow.ellipsis,
               ),
             ),

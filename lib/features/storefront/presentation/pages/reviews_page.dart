@@ -162,8 +162,10 @@ final class _RatingBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
-            width: 28,
+          // P2-15: a minimum width, not a fixed one, so large counts
+          // and scaled-up text grow the cell instead of clipping.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 28),
             child: Text(
               '$count',
               textAlign: TextAlign.end,

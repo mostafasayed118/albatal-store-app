@@ -82,8 +82,9 @@ class _CatalogPageState extends State<CatalogPage> {
                 ),
                 icon: activeCount > 0
                     ? Badge(
-                        label: Text('$activeCount',
-                            style: const TextStyle(fontSize: 10)),
+                        // No raw size (P2-08): Badge's default label
+                        // style is the theme's labelSmall.
+                        label: Text('$activeCount'),
                         child: const Icon(Icons.tune),
                       )
                     : const Icon(Icons.tune),

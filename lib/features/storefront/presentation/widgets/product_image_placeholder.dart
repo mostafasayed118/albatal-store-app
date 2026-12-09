@@ -23,12 +23,18 @@ class ProductImagePlaceholder extends StatelessWidget {
     this.size = 42,
     this.constraints,
     this.cacheExtent,
+    this.semanticsLabel,
   });
 
   final int imageColor;
   final String? imageAsset;
   final double size;
   final BoxConstraints? constraints;
+
+  /// Spoken name for the imagery (P2-10), forwarded to [AppImage] for
+  /// photos and wrapped around the weave for asset-less products, so
+  /// a screen reader announces the product instead of silence.
+  final String? semanticsLabel;
 
   /// Decode-size bound forwarded as both `cacheWidth`/`cacheHeight` to the
   /// inner [AppImage]. Defaults to the 720px card budget; tiny slots
@@ -40,6 +46,40 @@ class ProductImagePlaceholder extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Isolated repaint: the weave repaints only when its own color
+    // changes, never with an ancestor scroll. isComplex stays false —
+    // the hatch is a handful of lines.
+    final weave = RepaintBoundary(
+      child: CustomPaint(
+        isComplex: false,
+        painter: FabricWeavePainter(baseColor: Color(imageColor)),
+        size: Size.infinite,
+        child: Center(
+          child: Icon(Icons.texture,
+              color: onSwatchColor(Color(imageColor)), size: size),
+        ),
+      ),
+    );
+    final label = semanticsLabel;
+    final imageChild = imageAsset == null
+        ? (label == null
+            ? weave
+            : Semantics(image: true, label: label, child: weave))
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: Color(imageColor)),
+              AppImage(
+                source: imageAsset,
+                fit: BoxFit.cover,
+                cacheWidth: cacheExtent ?? 720,
+                cacheHeight: cacheExtent ?? 720,
+                semanticsLabel: label,
+                placeholder: Icon(Icons.texture,
+                    color: onSwatchColor(Color(imageColor)), size: size),
+              ),
+            ],
+          );
     final container = Container(
       constraints: constraints,
       decoration: BoxDecoration(
@@ -53,35 +93,7 @@ class ProductImagePlaceholder extends StatelessWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: imageAsset == null
-          // Isolated repaint: the weave repaints only when its own
-          // color changes, never with an ancestor scroll. isComplex
-          // stays false — the hatch is a handful of lines.
-          ? RepaintBoundary(
-              child: CustomPaint(
-                isComplex: false,
-                painter: FabricWeavePainter(baseColor: Color(imageColor)),
-                size: Size.infinite,
-                child: Center(
-                  child: Icon(Icons.texture,
-                      color: onSwatchColor(Color(imageColor)), size: size),
-                ),
-              ),
-            )
-          : Stack(
-              fit: StackFit.expand,
-              children: [
-                ColoredBox(color: Color(imageColor)),
-                AppImage(
-                  source: imageAsset,
-                  fit: BoxFit.cover,
-                  cacheWidth: cacheExtent ?? 720,
-                  cacheHeight: cacheExtent ?? 720,
-                  placeholder: Icon(Icons.texture,
-                      color: onSwatchColor(Color(imageColor)), size: size),
-                ),
-              ],
-            ),
+      child: imageChild,
     );
     return constraints != null ? container : Expanded(child: container);
   }

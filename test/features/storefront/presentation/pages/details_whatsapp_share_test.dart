@@ -120,8 +120,10 @@ void main() {
       final uri = launcher.launched.single;
       expect(uri.scheme, 'https');
       expect(uri.host, 'wa.me');
+      // P1-17: no WEB_BASE_URL define in this test run and no default,
+      // so the shared product link is origin-relative.
       expect(uri.queryParameters['text'],
-          'Royal Emerald Silk — 1,290 EGP\nhttps://albatal.app/product/silk-01');
+          'Royal Emerald Silk — 1,290 EGP\n/product/silk-01');
     });
 
     testWidgets('shows the shared floating error when no app takes the link',

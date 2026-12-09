@@ -168,6 +168,29 @@ void main() {
     expect(cleared, isTrue);
   });
 
+  testWidgets('chip delete targets meet the 48px minimum (P2-02)',
+      (tester) async {
+    _wide(tester);
+    await tester.pumpWidget(_harness(_fullyFilteredCubit()));
+
+    await tester.pumpAndSettle();
+    // P2-02 is about the delete button's target size as exposed by
+    // MaterialTapTargetSize.padded: the chip delete affordance is an
+    // 18px icon, but its semantics bounds must span the 48px minimum.
+    // shrinkWrap + compact density previously cut that to 32px.
+    final deleteSemantics = tester.getSemantics(
+      find.descendant(
+        of: find.widgetWithText(Chip, 'Silk'),
+        matching: find.byIcon(Icons.cancel),
+      ),
+    );
+    expect(deleteSemantics.rect.width, greaterThanOrEqualTo(48),
+        reason: 'the delete target must not shrink below 48px');
+    expect(deleteSemantics.rect.height, greaterThanOrEqualTo(48),
+        reason: 'the delete target must not shrink below 48px');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('an unfiltered state renders no chips', (tester) async {
     await tester.pumpWidget(_harness(CatalogCubit(const _Repo())));
 

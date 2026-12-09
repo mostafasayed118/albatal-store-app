@@ -249,10 +249,8 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                   style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 8),
               Text('${l.total}: ${moneyText(l, state.amount)}',
-                  style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: scheme.primary)),
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold, color: scheme.primary)),
               const SizedBox(height: 24),
               PaymentOption(
                 icon: Icons.credit_card,

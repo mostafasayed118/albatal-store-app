@@ -100,7 +100,7 @@ class StitchProductGridCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                      // Wishlist heart top-end — 44px touch target with an
+                      // Wishlist heart top-end — 48px touch target with an
                       // accessible name (action + product, selected state).
                       PositionedDirectional(
                         top: 8,
@@ -123,8 +123,8 @@ class StitchProductGridCard extends StatelessWidget {
                                     },
                               customBorder: const CircleBorder(),
                               child: SizedBox(
-                                width: 44,
-                                height: 44,
+                                width: 48,
+                                height: 48,
                                 child: Center(
                                   child: WishlistHeart(
                                     isWishlisted: isWishlisted,

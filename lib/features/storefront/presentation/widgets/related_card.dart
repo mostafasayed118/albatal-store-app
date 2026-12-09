@@ -41,6 +41,7 @@ class RelatedCard extends StatelessWidget {
                   child: ProductImagePlaceholder(
                     imageColor: product.imageColor,
                     imageAsset: product.imageAsset,
+                    semanticsLabel: product.name,
                     constraints: const BoxConstraints.expand(),
                     cacheExtent: 280,
                     size: 36,

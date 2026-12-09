@@ -83,6 +83,30 @@ void main() {
     },
   );
 
+  // P2-09: bars are color/shape only; the chart exposes a spoken
+  // summary (window + total) for screen readers.
+  testWidgets('revenue chart exposes a spoken summary (P2-09)', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SalesRevenueChartCard(points: _overview().revenueByDay),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Semantics &&
+            (w.properties.label?.contains('Revenue') ?? false),
+      ),
+      findsWidgets,
+    );
+  });
+
   testWidgets('shows the error message on overview failure', (tester) async {
     final repo = _MockAdminRepository();
     when(() => repo.getSalesOverview()).thenAnswer(

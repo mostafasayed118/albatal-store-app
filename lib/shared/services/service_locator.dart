@@ -144,8 +144,9 @@ Future<void> configureDependencies() async {
         () => SupabaseProfileRepository(client: getIt<SupabaseClient>()))
     ..registerLazySingleton<PaymentService>(
         () => PaymobPaymentService(client: getIt<SupabaseClient>()))
-    ..registerLazySingleton<CheckoutRepository>(
-        () => CheckoutService(client: getIt<SupabaseClient>()))
+    ..registerLazySingleton<CheckoutRepository>(() => CheckoutService(
+        client: getIt<SupabaseClient>(),
+        remoteConfig: getIt<RemoteConfigService>()))
     ..registerLazySingleton<SupportRepository>(
         () => const LocalSupportRepository())
     ..registerLazySingleton<LocalStorefrontPersistence>(() =>

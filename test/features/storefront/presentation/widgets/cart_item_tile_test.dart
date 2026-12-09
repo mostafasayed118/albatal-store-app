@@ -68,6 +68,22 @@ void main() {
     expect(find.text('Save for Later'), findsOneWidget);
   });
 
+  // P2-10: product imagery must not be silent for screen readers; the
+  // placeholder forwards the product name as its semantics label.
+  testWidgets('product image carries the product name as semantics (P2-10)',
+      (tester) async {
+    await tester.pumpWidget(
+      _harness(_item(), MemoryStorefrontPersistence()),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == products.first.name,
+      ),
+      findsWidgets,
+    );
+  });
+
   testWidgets('incrementing the stepper updates the cart line', (tester) async {
     await tester.pumpWidget(
       _harness(_item(), MemoryStorefrontPersistence()),

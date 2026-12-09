@@ -50,6 +50,7 @@ import 'shared/services/env_config.dart';
 import 'shared/services/logger.dart';
 import 'shared/services/notification_service.dart';
 import 'shared/services/push_service.dart';
+import 'shared/services/remote_config_service.dart';
 import 'shared/services/service_locator.dart';
 import 'shared/smoke/smoke_harness.dart';
 import 'shared/theme/app_theme.dart';
@@ -126,6 +127,11 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       wholesalePrices: getIt<WholesalePriceSource>(),
       analytics: getIt.isRegistered<AnalyticsService>()
           ? getIt<AnalyticsService>()
+          : null,
+      // P1-18 parity: cart estimates reprice off the server-driven
+      // ladder once the app_config snapshot lands.
+      remoteConfig: getIt.isRegistered<RemoteConfigService>()
+          ? getIt<RemoteConfigService>()
           : null,
     );
     _settingsCubit = SettingsCubit(

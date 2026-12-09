@@ -41,8 +41,14 @@ class EnvConfig {
   /// Public web origin used to build shareable product links
   /// (feature-batch §5). Compile-time const; the same host parses
   /// inbound deep links back into the app (DeepLinkParser).
-  static const String webBaseUrl = String.fromEnvironment('WEB_BASE_URL',
-      defaultValue: 'https://albatal.app');
+  ///
+  /// REQUIRED at build time (P1-17): there is deliberately NO
+  /// production default — the owner does not own the previously
+  /// hardcoded domain, and a silent fallback would point share links
+  /// and auth redirects at a stranger's origin. A build that forgets
+  /// `--dart-define=WEB_BASE_URL=...` gets an empty string here and
+  /// fails [validate] loudly instead of shipping wrong links.
+  static const String webBaseUrl = String.fromEnvironment('WEB_BASE_URL');
 
   /// Redirect target for password-recovery emails. Web builds land on the
   /// `/reset-password` page (the fragment carries the recovery tokens);
@@ -93,6 +99,7 @@ class EnvConfig {
     final missing = <String>[];
     if (supabaseUrl.isEmpty) missing.add('SUPABASE_URL');
     if (supabaseAnonKey.isEmpty) missing.add('SUPABASE_ANON_KEY');
+    if (webBaseUrl.isEmpty) missing.add('WEB_BASE_URL');
     return missing;
   }
 }

@@ -86,6 +86,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Update'), findsNothing);
     });
+
+    // P2-59: the listing id comes from the caller (the running app's
+    // package name), not a package string baked into the page.
+    test('playStoreListingUri builds the listing for a package id', () {
+      expect(
+        playStoreListingUri('com.example.app'),
+        Uri.parse(
+            'https://play.google.com/store/apps/details?id=com.example.app'),
+      );
+    });
+
+    // Verifier minor on P2-59: an empty platform id must not produce a
+    // listing URL with an empty id parameter.
+    test('playStoreListingUri falls back when the id is empty', () {
+      expect(
+        playStoreListingUri(''),
+        Uri.parse(
+            'https://play.google.com/store/apps/details?id=com.albatal.elite'),
+      );
+    });
   });
 
   group('SettingsPage interactions', () {

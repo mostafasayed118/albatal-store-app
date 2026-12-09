@@ -19,8 +19,14 @@ import 'quantity_stepper.dart';
 /// lives here because it coordinates two cubits (CartCubit + WishlistCubit)
 /// and owns the SnackBar lifecycle.
 class CartItemTile extends StatelessWidget {
-  const CartItemTile({super.key, required this.item});
+  const CartItemTile(
+      {super.key, required this.item, this.tiers = kWholesaleTiers});
   final CartItem item;
+
+  /// Ladder the line estimate prices off: the cart state's
+  /// server-driven tiers when built from the cart page (P1-18
+  /// parity), the compile-time fallback in standalone harnesses.
+  final List<WholesaleTier> tiers;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +77,7 @@ class CartItemTile extends StatelessWidget {
               ProductImagePlaceholder(
                 imageColor: item.product.imageColor,
                 imageAsset: item.product.imageAsset,
+                semanticsLabel: item.product.name,
                 // 72px slot at ~2x dpr: no full-resolution decode for a
                 // thumbnail.
                 cacheExtent: 144,
@@ -87,7 +94,7 @@ class CartItemTile extends StatelessWidget {
                     Text(item.sample
                         ? '${item.color} · ${l.sampleLineItem}'
                         : '${item.color} · ${item.length}'),
-                    Text(moneyText(l, item.effectiveLineTotal)),
+                    Text(moneyText(l, item.effectiveLineTotalWithTiers(tiers))),
                     if (!item.sample)
                       QuantityStepper(
                         quantity: item.quantity,

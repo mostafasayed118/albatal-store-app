@@ -12,9 +12,16 @@ import '../cubit/product_details_cubit.dart';
 /// `_MeteredPriceLine`).
 class MeteredPriceLine extends StatelessWidget {
   const MeteredPriceLine(
-      {super.key, required this.product, required this.state});
+      {super.key,
+      required this.product,
+      required this.state,
+      this.capabilities = ServerCheckoutCapabilities.fallback});
   final Product product;
   final DetailsState state;
+
+  /// Server-driven checkout capabilities (P1-18). Defaults to the
+  /// compile-time fallback ladder.
+  final ServerCheckoutCapabilities capabilities;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +33,7 @@ class MeteredPriceLine extends StatelessWidget {
       // the RPC cross-checks exactly this math.
       product.effectiveBasePrice,
       meters,
-      tierDiscountPercent(meters),
+      tierDiscountPercent(meters, tiers: capabilities.tiers),
       quantity: state.quantity,
     );
     return Padding(

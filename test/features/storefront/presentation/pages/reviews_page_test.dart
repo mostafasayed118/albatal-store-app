@@ -78,4 +78,40 @@ void main() {
 
     expect(router.state.uri.path, '/host');
   });
+
+  testWidgets('histogram count grows past the old fixed 28px box (P2-15)',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final reviews = List<ProductReview>.generate(
+      1000,
+      (i) => ProductReview(
+        id: 'r$i',
+        productId: 'p1',
+        authorName: 'Reviewer $i',
+        rating: 5,
+        text: 'Great fabric',
+        createdAt: DateTime.utc(2026, 11, 22),
+      ),
+    );
+
+    await tester.pumpWidget(_app(Builder(
+      builder: (context) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: const TextScaler.linear(2)),
+        child: ReviewsPage(reviews: reviews),
+      ),
+    )));
+    await tester.pump();
+
+    expect(find.text('1000'), findsWidgets);
+    // The summary count and the histogram count share the same text;
+    // the histogram row is the last one in tree order.
+    final histogramCount = find.text('1000').last;
+    expect(tester.getSize(histogramCount).width, greaterThan(28),
+        reason: 'a four-digit count at 2x text scale must not be squeezed '
+            'into a fixed-width box');
+    expect(tester.takeException(), isNull);
+  });
 }

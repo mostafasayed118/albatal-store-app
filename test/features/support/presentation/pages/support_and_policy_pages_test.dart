@@ -1,5 +1,6 @@
 import 'package:al_batal_elite/features/support/domain/entities/support_channel.dart';
 import 'package:al_batal_elite/features/support/domain/repositories/support_repository.dart';
+import 'package:al_batal_elite/features/support/presentation/cubit/support_cubit.dart';
 import 'package:al_batal_elite/features/support/presentation/pages/privacy_policy_page.dart';
 import 'package:al_batal_elite/features/support/presentation/pages/returns_policy_page.dart';
 import 'package:al_batal_elite/features/support/presentation/pages/shipping_policy_page.dart';
@@ -10,6 +11,7 @@ import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Channels implements SupportRepository {
@@ -132,8 +134,10 @@ void main() {
         ),
       ];
 
-      await tester.pumpWidget(
-          _app(const SupportPage(supportRepository: _Channels(channels))));
+      await tester.pumpWidget(_app(BlocProvider(
+        create: (_) => SupportCubit(const _Channels(channels))..load(),
+        child: const SupportPage(),
+      )));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.chat));
@@ -146,8 +150,10 @@ void main() {
 
     testWidgets('whatsapp link is rejected and email tap acknowledges failure',
         (tester) async {
-      await tester.pumpWidget(
-          _app(const SupportPage(supportRepository: _Channels(_tampered))));
+      await tester.pumpWidget(_app(BlocProvider(
+        create: (_) => SupportCubit(const _Channels(_tampered))..load(),
+        child: const SupportPage(),
+      )));
       await tester.pumpAndSettle();
 
       // The WhatsApp row is present because it has a value, but the

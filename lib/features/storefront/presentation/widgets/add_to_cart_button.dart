@@ -21,10 +21,19 @@ import '../cubit/product_details_cubit.dart';
 /// The button calls [CartCubit.add] with the selected variant.
 class AddToCartButton extends StatelessWidget {
   const AddToCartButton(
-      {super.key, required this.state, required this.l, required this.scheme});
+      {super.key,
+      required this.state,
+      required this.l,
+      required this.scheme,
+      this.capabilities = ServerCheckoutCapabilities.fallback});
   final DetailsState state;
   final AppLocalizations l;
   final ColorScheme scheme;
+
+  /// Server-driven checkout capabilities (P1-18), resolved at the
+  /// composition root. Defaults to the compile-time fallback so
+  /// pre-DI widget tests keep the historical behavior.
+  final ServerCheckoutCapabilities capabilities;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +49,7 @@ class AddToCartButton extends StatelessWidget {
         ? meteredLineTotalWithTier(
             p.effectiveBasePrice,
             meters,
-            tierDiscountPercent(meters),
+            tierDiscountPercent(meters, tiers: capabilities.tiers),
             quantity: state.quantity,
           )
         : p.effectiveBasePrice * state.quantity;
@@ -50,7 +59,7 @@ class AddToCartButton extends StatelessWidget {
     // Swatch entry point: one sample per color, idempotent by
     // construction (CartCubit.addSample no-ops on re-tap), priced
     // server-side at the fixed sample price — never from this label.
-    final showSample = serverSampleCheckoutEnabled && state.inStock;
+    final showSample = capabilities.sampleCheckoutEnabled && state.inStock;
     return SafeBottomBar(
       color: scheme.surface,
       child: Column(

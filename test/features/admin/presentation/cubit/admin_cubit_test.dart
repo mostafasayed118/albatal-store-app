@@ -212,7 +212,8 @@ void main() {
       expect: () => [
         isA<AdminState>()
             .having((s) => s.status, 'status', AdminStatus.error)
-            .having((s) => s.errorCode, 'errorCode', kAdminAccessDenied),
+            .having((s) => s.errorCode, 'errorCode', kAdminAccessDenied)
+            .having((s) => s.errorMessage, 'errorMessage', isNull),
       ],
     );
   });
@@ -248,7 +249,8 @@ void main() {
             .having((s) => s.status, 'status', AdminStatus.loading),
         isA<AdminState>()
             .having((s) => s.status, 'status', AdminStatus.error)
-            .having((s) => s.errorMessage, 'errorMessage', 'Order not found'),
+            .having((s) => s.errorCode, 'errorCode', kAdminOrderNotFound)
+            .having((s) => s.errorMessage, 'errorMessage', isNull),
       ],
     );
 
@@ -515,6 +517,55 @@ void main() {
                 'Failed to update order status'),
       ],
     );
+  });
+
+  // P2-52: the entity transition guards must also hold in the cubit,
+  // so no caller can jump an order past them (the UI already gates).
+  group('AdminCubit transition guards (P2-52)', () {
+    test('updateOrderStatus refuses a jump the entity forbids', () async {
+      when(() => repo.updateOrderStatus(
+            'o1',
+            AdminOrderStatus.shipped,
+            trackingNumber: any(named: 'trackingNumber'),
+          )).thenAnswer((_) async => const Success(null));
+      final cubit = _SeededAdminCubit(repo)
+        ..seed(AdminState(
+          status: AdminStatus.ready,
+          selectedOrder: _order('o1', AdminOrderStatus.paid),
+        ));
+      addTearDown(cubit.close);
+
+      // Paid orders cannot ship directly (canShip needs processing).
+      await cubit.updateOrderStatus('o1', AdminOrderStatus.shipped);
+
+      verifyNever(() => repo.updateOrderStatus(
+            'o1',
+            AdminOrderStatus.shipped,
+            trackingNumber: any(named: 'trackingNumber'),
+          ));
+      expect(cubit.state.status, AdminStatus.error);
+      expect(cubit.state.errorCode, kAdminOrderStatusInvalid);
+      expect(cubit.state.errorMessage, isNull);
+    });
+
+    test('markRefunded refuses an order that cannot be refunded', () async {
+      when(() => repo.markOrderRefunded('o1', note: any(named: 'note')))
+          .thenAnswer((_) async => const Success(null));
+      final cubit = _SeededAdminCubit(repo)
+        ..seed(AdminState(
+          status: AdminStatus.ready,
+          selectedOrder: _order('o1', AdminOrderStatus.cancelled),
+        ));
+      addTearDown(cubit.close);
+
+      // A plain cancellation (nothing owed back) cannot be refunded.
+      await cubit.markRefunded('o1');
+
+      verifyNever(() => repo.markOrderRefunded('o1', note: any(named: 'note')));
+      expect(cubit.state.status, AdminStatus.error);
+      expect(cubit.state.errorCode, kAdminRefundFailed);
+      expect(cubit.state.errorMessage, isNull);
+    });
   });
 
   group('AdminCubit low stock', () {

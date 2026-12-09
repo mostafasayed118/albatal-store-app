@@ -6,31 +6,35 @@ import '../../domain/pricing/cut_length_pricing.dart';
 
 /// Wholesale tier table for sell-by-length fabrics (Wave C).
 ///
-/// Renders the owner-tunable [kWholesaleTiers] ladder ("10+ m — 5%"
-/// style rows) and highlights the row the shopper's current cut length
-/// qualifies for. Purely presentational — all math lives in
-/// `cut_length_pricing.dart`.
+/// Renders the wholesale ladder ("10+ m — 5%" style rows) and
+/// highlights the row the shopper's current cut length qualifies
+/// for. Purely presentational — all math lives in
+/// `cut_length_pricing.dart`. The ladder is server-driven (P1-18)
+/// via [capabilities]; the compile-time fallback ladder is the
+/// default for pre-DI widget tests.
 class PricingTierTable extends StatelessWidget {
-  /// The wholesale ladder, lowest threshold first. Built once: the const
-  /// ladder itself is unordered by design (it mirrors the RPC's tier list).
-  static final List<({double minMeters, int discountPercent})> _ascendingTiers =
-      [...kWholesaleTiers]..sort((a, b) => a.minMeters.compareTo(b.minMeters));
-
-  const PricingTierTable({super.key, required this.meters});
+  const PricingTierTable(
+      {super.key,
+      required this.meters,
+      this.capabilities = ServerCheckoutCapabilities.fallback});
 
   /// Current cut length selection in meters (0 when none parsed).
   final double meters;
 
+  /// Server-driven checkout capabilities (P1-18).
+  final ServerCheckoutCapabilities capabilities;
+
   @override
   Widget build(BuildContext context) {
-    if (kWholesaleTiers.isEmpty) return const SizedBox.shrink();
+    if (capabilities.tiers.isEmpty) return const SizedBox.shrink();
     final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context).textTheme;
-    final activePercent = tierDiscountPercent(meters);
+    final activePercent = capabilities.discountPercentAt(meters);
     // Render lowest threshold first (ascending) regardless of the
-    // const ladder order. Sorted once, not per build (audit 2026-09-21).
-    final tiers = _ascendingTiers;
+    // ladder order the server sent (descending by threshold).
+    final tiers = [...capabilities.tiers]
+      ..sort((a, b) => a.minMeters.compareTo(b.minMeters));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

@@ -10,18 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// Cubits under `presentation/cubit/` are exempt from the
 /// repository-call rule: calling a repository port is their job. The
 /// data-import and service-locator rules still apply everywhere under
-/// `presentation/` except the allowlist below.
+/// `presentation/`.
 ///
-/// The allowlist is explicit and expected to shrink. Each entry is a
-/// pre-existing violation recorded at the time the guard was added, not a
-/// blanket exemption.
+/// History: the support page was the last allowlisted entry (it called
+/// `supportRepository.getChannels()` synchronously in build). P2-23
+/// moved that read into a SupportCubit, so the allowlist is gone; any
+/// new violation must be fixed, not exempted.
 void main() {
-  const allowlist = {
-    'lib/features/support/presentation/pages/support_page.dart':
-        'KNOWN-VIOLATION: StatelessWidget calls supportRepository.getChannels() '
-            'inline; outside MW-4 admin scope, tracked for a later wave.',
-  };
-
   final dataImport = RegExp(r"""(?:import|export)\s+['"][^'"]*/data/""");
   final supabaseImport =
       RegExp(r"""(?:import|export)\s+['"]package:supabase_flutter/""");
@@ -46,7 +41,6 @@ void main() {
     final violations = <String>[];
     for (final file in files) {
       final normalized = file.path.replaceAll(r'\', '/');
-      if (allowlist.containsKey(normalized)) continue;
       final source = file.readAsStringSync();
       if (dataImport.hasMatch(source)) {
         violations.add('$normalized imports from /data/');
@@ -71,12 +65,5 @@ void main() {
       reason:
           'presentation/data layering regression:\n${violations.join('\n')}',
     );
-  });
-
-  test('allowlist entries still exist on disk', () {
-    for (final path in allowlist.keys) {
-      expect(File(path).existsSync(), isTrue,
-          reason: 'stale allowlist entry: $path');
-    }
   });
 }

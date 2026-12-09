@@ -135,8 +135,12 @@ void main() {
     expect(find.byType(WebViewWidget), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.byType(CheckoutBody), findsOneWidget);
-    // Stitch frame 18 — browser-style secure-checkout chrome.
-    expect(find.text('paymob.com/checkout/secure'), findsOneWidget);
+    // Stitch frame 18 — browser-style chrome, but the label is derived
+    // from the validated URL (host + path only), never a static string
+    // and never the payment token (P2-11).
+    expect(find.text('accept.paymob.com/api/acceptance/iframes/1'),
+        findsOneWidget);
+    expect(find.textContaining('payment_token'), findsNothing);
     expect(find.byIcon(Icons.lock), findsOneWidget);
     expect(find.byIcon(Icons.refresh), findsOneWidget);
   });

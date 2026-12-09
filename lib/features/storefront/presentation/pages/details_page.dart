@@ -21,6 +21,7 @@ import '../../../../shared/services/product_share_service.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/services/whatsapp_share_service.dart';
 import '../../../auth/auth.dart';
+import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/catalog_repository.dart';
 import '../../domain/repositories/recently_viewed_store.dart';
 import '../../domain/repositories/reviews_repository.dart';
@@ -60,6 +61,7 @@ class DetailsPage extends StatefulWidget {
     this.wholesalePrices,
     this.analytics,
     this.onViewed,
+    this.capabilities,
     ConnectivityGate? gate,
   })  : _catalogRepository = catalogRepository,
         _gate = gate;
@@ -115,6 +117,12 @@ class DetailsPage extends StatefulWidget {
   /// #3: app-scoped recently-viewed store. Null in widget tests that
   /// pump the page pre-DI (fail-soft).
   final RecentlyViewedStore? recentlyViewed;
+
+  /// Server-driven checkout capabilities (P1-18), resolved at the
+  /// composition root from `app_config`. Null (pre-DI widget tests)
+  /// falls back to [ServerCheckoutCapabilities.fallback] at the
+  /// widget layer.
+  final ServerCheckoutCapabilities? capabilities;
 
   @override
   State<DetailsPage> createState() => _DetailsPageState();
@@ -314,8 +322,12 @@ class _DetailsPageState extends State<DetailsPage> {
                           previous.color != current.color ||
                           previous.length != current.length ||
                           previous.quantity != current.quantity,
-                      builder: (context, vs) =>
-                          VariantSelector(product: p, state: vs),
+                      builder: (context, vs) => VariantSelector(
+                        product: p,
+                        state: vs,
+                        capabilities: widget.capabilities ??
+                            ServerCheckoutCapabilities.fallback,
+                      ),
                     ),
                     // Task #5: when the selected variant is out of stock,
                     // offer the back-in-stock alert toggle.
@@ -419,8 +431,13 @@ class _DetailsPageState extends State<DetailsPage> {
                   previous.color != current.color ||
                   previous.length != current.length ||
                   previous.quantity != current.quantity,
-              builder: (context, cs) =>
-                  AddToCartButton(state: cs, l: l, scheme: scheme),
+              builder: (context, cs) => AddToCartButton(
+                state: cs,
+                l: l,
+                scheme: scheme,
+                capabilities:
+                    widget.capabilities ?? ServerCheckoutCapabilities.fallback,
+              ),
             ),
           );
         },
