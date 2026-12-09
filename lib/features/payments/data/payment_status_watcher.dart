@@ -18,6 +18,13 @@ final class PaymentStatusWatcher {
 
   final SupabaseClient _client;
 
+  /// Monotonic sequence giving every [watch] call its own Realtime
+  /// channel name. P1-08: two cubits can now watch the same order at
+  /// once (the payment-method page's cubit and the instructions page's
+  /// owned cubit), and supabase_flutter deduplicates channels by name —
+  /// identical names would collapse the two subscriptions into one.
+  static int _channelSeq = 0;
+
   /// Maps a `payments` row to its terminal [PaymentResult].
   ///
   /// Single shared mapping for BOTH the realtime callback and the 45s
@@ -90,7 +97,7 @@ final class PaymentStatusWatcher {
 
     controller.onListen = () {
       channel = _client
-          .channel('payment-$orderId')
+          .channel('payment-$orderId-${++_channelSeq}')
           .onPostgresChanges(
             event: PostgresChangeEvent.update,
             schema: 'public',

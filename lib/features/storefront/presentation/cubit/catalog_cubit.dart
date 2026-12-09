@@ -304,60 +304,6 @@ final class CatalogCubit extends Cubit<CatalogState> {
     );
   }
 
-  /// Appends the next keyset page. A failure keeps the loaded pages and
-  /// exposes a footer retry; it never replaces the grid with an error.
-  Future<void> loadMore() async {
-    if (isClosed ||
-        state.status != CatalogStatus.ready ||
-        !state.hasMore ||
-        state.isLoadingMore ||
-        state.loadMoreError) {
-      // A failed page stays failed until the user asks again. Scroll
-      // notifications are not retries: without this guard, jitter in the
-      // prefetch zone reissues the page-ids + rows RPC pair on every event.
-      return;
-    }
-    final cursor = state.nextCursor;
-    if (cursor == null) return;
-    final generation = _loadGeneration;
-    emit(state.copyWith(isLoadingMore: true, loadMoreError: false));
-    final result = await _fetchPage(
-      filters: state.filters,
-      cursor: cursor,
-      limit: _pageSize,
-    );
-    if (isClosed || generation != _loadGeneration) return;
-    result.when(
-      success: (page) {
-        final existing = {for (final p in state.allProducts) p.id};
-        final additions =
-            page.products.where((p) => !existing.contains(p.id)).toList();
-        emit(state.copyWith(
-          appendProducts: additions,
-          hasMore: page.hasMore,
-          isLoadingMore: false,
-          loadMoreError: false,
-          nextCursor: page.nextCursor,
-          clearNextCursor: page.nextCursor == null,
-        ));
-      },
-      failure: (_) => emit(state.copyWith(
-        isLoadingMore: false,
-        loadMoreError: true,
-      )),
-    );
-  }
-
-  /// Explicit user-triggered retry after a failed page fetch. There is no
-  /// automatic retry and no backoff loop: the footer button is the only
-  /// path that clears [CatalogState.loadMoreError] and reissues the fetch.
-  Future<void> retryLoadMore() async {
-    if (isClosed || state.status != CatalogStatus.ready) return;
-    if (!state.loadMoreError || state.isLoadingMore) return;
-    emit(state.copyWith(loadMoreError: false));
-    await loadMore();
-  }
-
   /// Commits a full filter set and resets the cursor. The filter sheet
   /// calls this once on Apply, so ten field changes are one request, not
   /// ten.

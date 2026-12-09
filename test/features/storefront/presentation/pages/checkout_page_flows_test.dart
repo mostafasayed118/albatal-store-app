@@ -16,6 +16,7 @@ import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cub
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/checkout_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +142,7 @@ Widget _app(
 GoRouter _router(
   CheckoutRepository checkoutRepository, {
   AuthSessionPort? authSession,
-  void Function(Map<String, dynamic> extra)? onPayment,
+  void Function(PaymentMethodArgs extra)? onPayment,
 }) =>
     GoRouter(
       initialLocation: '/checkout',
@@ -157,7 +158,7 @@ GoRouter _router(
           path: '/payment-method',
           builder: (_, s) {
             final extra = s.extra;
-            if (extra is Map<String, dynamic>) onPayment?.call(extra);
+            if (extra is PaymentMethodArgs) onPayment?.call(extra);
             return const Scaffold(body: Text('Payment stub'));
           },
         ),
@@ -171,7 +172,7 @@ void main() {
     final cart = CartCubit(persistence)
       ..add(products.first, color: 'Emerald', length: '2m', quantity: 2);
     final addresses = AddressesCubit(_AddressRepo(const [_defaultAddress]));
-    Map<String, dynamic>? paymentExtra;
+    PaymentMethodArgs? paymentExtra;
 
     await tester.pumpWidget(
       _app(
@@ -198,9 +199,9 @@ void main() {
 
     expect(find.text('Payment stub'), findsOneWidget);
     expect(paymentExtra, isNotNull);
-    expect(paymentExtra!['orderId'], 'ORD-STUB-1');
-    expect(paymentExtra!['total'], const Money.egp(2655));
-    expect(paymentExtra!['customerEmail'], 'shopper@example.test');
+    expect(paymentExtra!.orderId, 'ORD-STUB-1');
+    expect(paymentExtra!.total, const Money.egp(2655));
+    expect(paymentExtra!.customerEmail, 'shopper@example.test');
   });
 
   testWidgets('a non-default address is auto-selected as the first entry',

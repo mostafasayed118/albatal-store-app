@@ -187,9 +187,19 @@ Future<void> configureDependencies() async {
     // 2026-09-03).
     ..registerLazySingleton<OrdersRepository>(
         () => SupabaseOrdersRepository(client: getIt<SupabaseClient>()))
-    ..registerLazySingleton<CatalogRepository>(() => SupabaseCatalogRepository(
-        client: getIt<SupabaseClient>(),
-        preferences: getIt<SharedPreferences>()))
+    // Catalog split (P1-06): one facade instance serves all three
+    // capability interfaces so the shared in-memory cache stays coherent.
+    ..registerLazySingleton<SupabaseCatalogRepository>(
+        () => SupabaseCatalogRepository(
+              client: getIt<SupabaseClient>(),
+              preferences: getIt<SharedPreferences>(),
+            ))
+    ..registerLazySingleton<CatalogRepository>(
+        () => getIt<SupabaseCatalogRepository>())
+    ..registerLazySingleton<CatalogPagingRepository>(
+        () => getIt<SupabaseCatalogRepository>())
+    ..registerLazySingleton<CatalogFacetsRepository>(
+        () => getIt<SupabaseCatalogRepository>())
     // Curated collections (migration 092): one nested read serves the
     // home rails; the collection page reuses the same port.
     ..registerLazySingleton<CollectionsPort>(

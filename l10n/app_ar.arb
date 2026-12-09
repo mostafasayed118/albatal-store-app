@@ -849,5 +849,17 @@
   "decreaseValue": "نقصان",
   "unitCm": "سم",
   "unitM": "م",
-  "adminInvalidAmount": "أدخل مبلغًا صحيحًا أكبر من صفر"
+  "adminInvalidAmount": "أدخل مبلغًا صحيحًا أكبر من صفر",
+  "invoiceBrandTagline": "أقمشة فاخرة",
+  "invoiceTitle": "فاتورة",
+  "invoiceOrderNumber": "رقم الطلب",
+  "invoiceDate": "التاريخ",
+  "invoiceCustomer": "العميل",
+  "invoiceItem": "المنتج",
+  "invoiceSize": "المقاس",
+  "invoiceColor": "اللون",
+  "invoiceQuantity": "الكمية",
+  "invoiceUnitPrice": "السعر (ج.م)",
+  "invoiceLineTotal": "المجموع (ج.م)",
+  "invoiceGrandTotal": "الإجمالي"
 }

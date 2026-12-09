@@ -3,6 +3,9 @@ import 'dart:io';
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/admin_order.dart';
 import 'package:al_batal_elite/features/admin/domain/invoice/invoice_pdf_builder.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
+import 'package:al_batal_elite/shared/invoice/invoice_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AdminOrder _order({
@@ -31,9 +34,14 @@ void main() {
   final font =
       File('assets/fonts/NotoSansArabic-Variable.ttf').readAsBytesSync();
 
+  // P1-14: labels resolve from the ARB-backed localizations at the call
+  // site; the builder itself holds no copy.
+  final arLabels = invoiceLabels(AppLocalizationsAr());
+  final enLabels = invoiceLabels(AppLocalizationsEn());
+
   test('labels are localized and Arabic is RTL', () {
-    final ar = InvoicePdfBuilder.labels('ar');
-    final en = InvoicePdfBuilder.labels('en');
+    final ar = arLabels;
+    final en = enLabels;
 
     expect(ar.invoice, 'فاتورة');
     expect(ar.order, 'رقم الطلب');
@@ -45,7 +53,8 @@ void main() {
   });
 
   test('English invoice is unchanged and non-empty', () async {
-    final bytes = await const InvoicePdfBuilder().build(_order());
+    final bytes =
+        await const InvoicePdfBuilder().build(_order(), labels: enLabels);
     expect(bytes.isNotEmpty, isTrue);
     expect(String.fromCharCodes(bytes.sublist(0, 5)), '%PDF-');
   });
@@ -53,6 +62,7 @@ void main() {
   test('Arabic invoice embeds the font and produces a PDF', () async {
     final bytes = await const InvoicePdfBuilder().build(
       _order(customerName: 'منى أحمد', color: 'زمردي'),
+      labels: arLabels,
       languageCode: 'ar',
       arabicFont: font,
       dateLabel: '١٦ نوفمبر ٢٠٢٦',
@@ -66,6 +76,7 @@ void main() {
     final name = 'قماش حرير فاخر ' * 12;
     final result = await const InvoicePdfBuilder().build(
       _order(productName: name),
+      labels: arLabels,
       languageCode: 'ar',
       arabicFont: font,
       dateLabel: '١٦ نوفمبر ٢٠٢٦',

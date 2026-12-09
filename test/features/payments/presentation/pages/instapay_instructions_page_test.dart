@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/features/payments/domain/entities/payment.dart';
-import 'package:al_batal_elite/features/payments/presentation/cubit/payment_cubit.dart';
 import 'package:al_batal_elite/features/payments/presentation/pages/instapay_instructions_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/routing/payment_route_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -46,22 +47,26 @@ void main() {
     await stub.watchController.close();
   });
 
-  Future<PaymentCubit> readyCubit() async {
-    final cubit = buildReadyCubit(stub);
-    await cubit.processPayment(customerEmail: 'a@b.c');
-    expect(cubit.state.status, PaymentStatus.awaitingProof);
-    return cubit;
-  }
+  /// P1-08: the page owns its cubit and resumes the session by order
+  /// id — tests drive it through the stub service, not an injected
+  /// cubit. The stub initiation returns the server instructions.
+  Widget page() => InstapayInstructionsPage(
+        args: const InstapayInstructionsArgs(
+          orderId: 'ord-1',
+          total: Money.egp(1290),
+        ),
+        paymentService: stub,
+      );
 
-  Future<void> pumpPage(WidgetTester tester, PaymentCubit cubit) async {
-    final router = _singlePageRouter(InstapayInstructionsPage(cubit: cubit));
+  Future<void> pumpPage(WidgetTester tester) async {
+    final router = _singlePageRouter(page());
     addTearDown(router.dispose);
     await tester.pumpWidget(_routerHarness(router));
     await tester.pump();
+    await tester.pump();
   }
 
-  Future<GoRouter> pumpPushedPage(
-      WidgetTester tester, PaymentCubit cubit) async {
+  Future<GoRouter> pumpPushedPage(WidgetTester tester) async {
     final router = GoRouter(
       initialLocation: '/home',
       routes: [
@@ -71,7 +76,7 @@ void main() {
         ),
         GoRoute(
           path: '/instapay',
-          builder: (_, __) => InstapayInstructionsPage(cubit: cubit),
+          builder: (_, __) => page(),
         ),
       ],
     );
@@ -82,24 +87,52 @@ void main() {
     return router;
   }
 
+  /// Unmounting the page closes its owned cubit, which cancels the
+  /// 15-minute watch timer the framework would otherwise flag.
+  Future<void> disposePage(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  }
+
   testWidgets('copy button copies the server address and shows a snackbar',
       (tester) async {
-    final cubit = await readyCubit();
-    await pumpPage(tester, cubit);
+    await pumpPage(tester);
 
     expect(find.text('instapay@merchant'), findsOneWidget);
+    expect(stub.initiateOrderIds, ['ord-1']);
 
     await tester.tap(find.byTooltip('Copy'));
     await tester.pump();
 
     expect(find.text('InstaPay address copied'), findsOneWidget);
-    cubit.cancel();
+    await disposePage(tester);
+  });
+
+  testWidgets('while the session resumes the page loads, not fails',
+      (tester) async {
+    // Hold initiation open: the owned cubit sits in `processing` with
+    // no instructions yet. The pre-fix page rendered the failure body
+    // ("Payment failed. You can retry.") for this whole window.
+    final gate = Completer<InstapayInitiation>();
+    stub.initiateGate = (_) => gate.future;
+    await pumpPage(tester);
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Payment failed. You can retry.'), findsNothing);
+    expect(find.text('instapay@merchant'), findsNothing);
+
+    gate.complete(const InstapayReady(instructions: readyInstructions));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('instapay@merchant'), findsOneWidget);
+    await disposePage(tester);
   });
 
   testWidgets('cancelled pick leaves the submit button disabled',
       (tester) async {
-    final cubit = await readyCubit();
-    await pumpPage(tester, cubit);
+    await pumpPage(tester);
     pickerPlatform.file = null;
 
     await tester.ensureVisible(find.text('Attach transfer screenshot'));
@@ -110,13 +143,12 @@ void main() {
     final submit = tester.widget<FilledButton>(find.byType(FilledButton));
     expect(submit.onPressed, isNull);
     expect(pickerPlatform.calls, 1);
-    cubit.cancel();
+    await disposePage(tester);
   });
 
   testWidgets('a reference longer than 64 characters is rejected locally',
       (tester) async {
-    final cubit = await readyCubit();
-    await pumpPage(tester, cubit);
+    await pumpPage(tester);
     pickerPlatform.file = XFile.fromData(
       Uint8List.fromList(const [1]),
       path: 'proof.png',
@@ -138,13 +170,12 @@ void main() {
       findsOneWidget,
     );
     expect(stub.proofCalls, isEmpty);
-    cubit.cancel();
+    await disposePage(tester);
   });
 
   testWidgets('picked screenshot attaches and a valid submit is recorded',
       (tester) async {
-    final cubit = await readyCubit();
-    await pumpPage(tester, cubit);
+    await pumpPage(tester);
     pickerPlatform.file = XFile.fromData(
       Uint8List.fromList(const [1, 2, 3, 4]),
       path: 'proof.png',
@@ -178,14 +209,13 @@ void main() {
       findsOneWidget,
     );
 
-    cubit.cancel();
+    await disposePage(tester);
   });
 
   testWidgets(
       'a failed proof submission pops the page for the parent to report',
       (tester) async {
-    final cubit = await readyCubit();
-    await pumpPushedPage(tester, cubit);
+    await pumpPushedPage(tester);
     pickerPlatform.file = XFile.fromData(
       Uint8List.fromList(const [1]),
       path: 'proof.jpg',
@@ -201,24 +231,25 @@ void main() {
 
     expect(find.byType(InstapayInstructionsPage), findsNothing);
     expect(find.text('home'), findsOneWidget);
-    cubit.cancel();
   });
 
-  for (final status in const [
-    PaymentStatus.expired,
-    PaymentStatus.timedOut,
-    PaymentStatus.selectingMethod,
-  ]) {
-    testWidgets('terminal status $status pops the page', (tester) async {
-      final cubit = await readyCubit();
-      await pumpPushedPage(tester, cubit);
+  for (final entry in const <String, PaymentResult>{
+    'success': PaymentSuccess(
+      transactionId: 'txn-1',
+      amount: Money.zero,
+    ),
+    'cancelled': PaymentCancelled(),
+    'failed': PaymentFailed(message: 'x', code: 'payment_declined'),
+  }.entries) {
+    testWidgets('server ${entry.key} pops the page', (tester) async {
+      await pumpPushedPage(tester);
+      expect(find.text('instapay@merchant'), findsOneWidget);
 
-      cubit.emitState(cubit.state.copyWith(status: status));
+      stub.watchController.add(entry.value);
       await tester.pumpAndSettle();
 
       expect(find.byType(InstapayInstructionsPage), findsNothing);
       expect(find.text('home'), findsOneWidget);
-      cubit.cancel();
     });
   }
 }

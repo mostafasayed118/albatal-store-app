@@ -106,9 +106,9 @@ final _routes = <RouteBase>[
       builder: (_, s) => RoutePages.paymobCheckout(s)),
   GoRoute(
     path: Routes.instapayInstructions,
-    // No path change (router review gate): the shared PaymentCubit
-    // stays load-bearing via `extra['cubit']`; `extra['orderId']` is
-    // carried additively for the page's rehydration path.
+    // P1-08: no path change and no live cubit in extra — the payload
+    // is typed ids (InstapayInstructionsArgs) and the page owns its
+    // cubit, resuming the session by order id.
     builder: (_, s) => RoutePages.instapayInstructions(s),
   ),
   GoRoute(

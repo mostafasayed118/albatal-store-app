@@ -4549,6 +4549,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a valid amount greater than zero'**
   String get adminInvalidAmount;
+
+  /// No description provided for @invoiceBrandTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium Fabrics'**
+  String get invoiceBrandTagline;
+
+  /// No description provided for @invoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'INVOICE'**
+  String get invoiceTitle;
+
+  /// No description provided for @invoiceOrderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get invoiceOrderNumber;
+
+  /// No description provided for @invoiceDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get invoiceDate;
+
+  /// No description provided for @invoiceCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get invoiceCustomer;
+
+  /// No description provided for @invoiceItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get invoiceItem;
+
+  /// No description provided for @invoiceSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get invoiceSize;
+
+  /// No description provided for @invoiceColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get invoiceColor;
+
+  /// No description provided for @invoiceQuantity.
+  ///
+  /// In en, this message translates to:
+  /// **'Qty'**
+  String get invoiceQuantity;
+
+  /// No description provided for @invoiceUnitPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit (EGP)'**
+  String get invoiceUnitPrice;
+
+  /// No description provided for @invoiceLineTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Line (EGP)'**
+  String get invoiceLineTotal;
+
+  /// No description provided for @invoiceGrandTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get invoiceGrandTotal;
 }
 
 class _AppLocalizationsDelegate

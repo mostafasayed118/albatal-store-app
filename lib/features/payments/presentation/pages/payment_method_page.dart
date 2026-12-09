@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/entities/money.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/components/step_indicator.dart';
 import '../../../../shared/components/stitch/stitch_primary_cta.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
+import '../../../../shared/routing/payment_route_args.dart';
 import '../../../storefront/storefront.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/paymob_url_guard.dart';
@@ -40,7 +40,10 @@ class PaymentMethodPage extends StatefulWidget {
           'PaymentService must be injected at the composition root '
           '(audit 2026-09-13: the page no longer service-locates).',
         );
-  final Map<String, dynamic> args;
+
+  /// Typed route payload (P1-08): order id + server total + customer
+  /// email, replacing the former untyped extra map.
+  final PaymentMethodArgs args;
 
   /// Optional injected cubit — used by widget tests to drive
   /// deterministic state transitions. When null (production),
@@ -81,18 +84,42 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
   }
 
   /// Same contract as [_openCheckout] for the InstaPay instructions route.
+  ///
+  /// P1-08: only typed ids cross the route boundary — the instructions
+  /// page builds its own cubit and resumes the (idempotent) server
+  /// session. This page's cubit keeps its own server-status watch while
+  /// the instructions route is on top, so terminal outcomes still land
+  /// here through the listener below. The pop outcome only carries
+  /// page-local failures (e.g. a rejected proof upload) that this
+  /// page's watcher cannot observe.
   Future<void> _openInstructions(
     BuildContext routeContext,
     PaymentCubit cubit,
     String orderId,
   ) async {
-    await routeContext.push(Routes.instapayInstructions, extra: {
-      'cubit': cubit,
-      'orderId': orderId,
-    });
+    final l = routeContext.l10n;
+    final messenger = ScaffoldMessenger.of(routeContext);
+    final outcome = await routeContext.push<InstapayInstructionsOutcome>(
+      Routes.instapayInstructions,
+      extra: InstapayInstructionsArgs(
+        orderId: orderId,
+        total: widget.args.total,
+      ),
+    );
     if (!mounted) return;
     _checkoutOpened = false;
     _instructionsOpened = false;
+    final errorCode = outcome?.errorCode;
+    if (errorCode != null &&
+        cubit.state.status == PaymentStatus.awaitingProof) {
+      // Page-local failure: the shared server row is still pending, so
+      // only the instructions page saw it. Surface it here, then re-arm
+      // below keeps the retry immediate.
+      messenger.showSnackBar(SnackBar(
+        content:
+            Text(paymentMessageForCode(l, errorCode, l.paymentFailedRetry)),
+      ));
+    }
     cubit.rearmAbandonedAttempt();
   }
 
@@ -100,12 +127,11 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final total = (widget.args['total'] as Money?) ?? Money.zero;
-    final orderId = (widget.args['orderId'] as String?)?.trim() ?? '';
+    final total = widget.args.total;
+    final orderId = widget.args.orderId.trim();
     // No fake fallback: an empty email blocks below with a clear error
     // instead of silently sending an unreachable address to the provider.
-    final customerEmail =
-        (widget.args['customerEmail'] as String?)?.trim() ?? '';
+    final customerEmail = widget.args.customerEmail.trim();
 
     // Production: create a PaymentCubit from the registered
     // [PaymentService] (or an injected [paymentService]) and
@@ -140,15 +166,15 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
               context, context.read<PaymentCubit>(), checkoutUrl));
         } else if (state.status == PaymentStatus.awaitingProof &&
             !_instructionsOpened) {
-          // InstaPay (041): hand the SAME cubit to the instructions
-          // page so the single server-status watch keeps running.
-          // The instructions page pops itself on terminal status and
-          // PaymentMethodPage beneath it surfaces the messaging.
-          // orderId rides along additively for the page's rehydration
-          // path (route paths unchanged).
+          // InstaPay (041): open the instructions route with typed ids
+          // only (P1-08). The page owns its cubit and resumes the server
+          // session by order id; this page's cubit keeps watching the
+          // same order, so terminal messaging below is unchanged. The
+          // cubit's session order id is authoritative (in production it
+          // equals the args order id it was initialized with).
           _instructionsOpened = true;
           unawaited(_openInstructions(
-              context, context.read<PaymentCubit>(), orderId));
+              context, context.read<PaymentCubit>(), state.orderId));
         } else if (state.status == PaymentStatus.success &&
             !_successNavigated) {
           final successOrderId = state.orderId.trim();

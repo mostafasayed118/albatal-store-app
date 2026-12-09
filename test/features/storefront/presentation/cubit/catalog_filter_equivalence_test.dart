@@ -303,7 +303,7 @@ void main() {
     expect(repository.calls, isEmpty);
   });
 
-  test('applyFilters resets pagination after loadMore', () async {
+  test('applyFilters resets pagination after loadPage', () async {
     final repository = _RecordingCatalog((cursor) => cursor == null
         ? _page([_product('p1')],
             hasMore: true, cursor: const CatalogCursor(id: 'p1'))
@@ -312,8 +312,10 @@ void main() {
     addTearDown(cubit.close);
 
     await cubit.load();
-    await cubit.loadMore();
-    expect(cubit.state.allProducts.map((p) => p.id), ['p1', 'p2']);
+    await cubit.loadPage(1);
+    // Numbered paging shows only the requested (second) page.
+    expect(cubit.state.allProducts.map((p) => p.id), ['p2']);
+    expect(cubit.state.pageIndex, 1);
     repository.calls.clear();
 
     const committed = CatalogFilters(category: 'Cotton');

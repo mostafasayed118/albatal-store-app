@@ -10,6 +10,7 @@ import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/invoice/invoice_labels.dart';
 import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/services/logger.dart';
 import '../../../../shared/utils/app_date_formats.dart';
@@ -123,6 +124,10 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
                   // async gap); the builder is locale-driven from here on.
                   final languageCode =
                       Localizations.localeOf(context).languageCode;
+                  // P1-14: resolve the PDF labels from the active
+                  // localizations before the first await; the pure-Dart
+                  // builder cannot read them on its isolate.
+                  final labels = invoiceLabels(l10n);
                   final logoBytes = await _invoiceLogoBytes();
                   // A-15: the active locale drives labels, date, money and
                   // direction. Arabic needs the embedded OFL font; the
@@ -131,6 +136,7 @@ class _AdminOrderDetailPageState extends State<AdminOrderDetailPage>
                   final fontBytes = arabic ? await _invoiceFontBytes() : null;
                   final bytes = await const InvoicePdfBuilder().build(
                     order,
+                    labels: labels,
                     logoPng: logoBytes,
                     arabicFont: fontBytes,
                     languageCode: languageCode,
