@@ -22,7 +22,7 @@ void main() {
       final channels = const LocalSupportRepository().getChannels();
       final email =
           channels.firstWhere((c) => c.kind == SupportChannelKind.email);
-      expect(email.value, 'al3tar66@gmail.com');
+      expect(email.value, 'al3tar401@gmail.com');
     });
 
     test('no placeholder contacts', () {
@@ -53,7 +53,7 @@ void main() {
 
       // Real email channel from the repository is visible (the launch
       // target itself is pinned by the unit tests above)…
-      expect(find.text('al3tar66@gmail.com'), findsOneWidget);
+      expect(find.text('al3tar401@gmail.com'), findsOneWidget);
       // …and no fake contact string is rendered anywhere.
       expect(find.textContaining('1234567890'), findsNothing);
       expect(find.textContaining('.example'), findsNothing);

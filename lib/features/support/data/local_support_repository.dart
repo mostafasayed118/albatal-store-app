@@ -4,7 +4,7 @@ import '../domain/repositories/support_repository.dart';
 /// Local fixed-list implementation of [SupportRepository].
 ///
 /// Contact data is owner-verified (WhatsApp +201154580512,
-/// al3tar66@gmail.com). Guarded by `test/support_contacts_test.dart` —
+/// al3tar401@gmail.com). Guarded by `test/support_contacts_test.dart` —
 /// placeholders must never ship again (live-found 2026-09-04).
 final class LocalSupportRepository implements SupportRepository {
   const LocalSupportRepository();
@@ -21,7 +21,7 @@ final class LocalSupportRepository implements SupportRepository {
           id: 'email',
           label: 'Email',
           kind: SupportChannelKind.email,
-          value: 'al3tar66@gmail.com',
+          value: 'al3tar401@gmail.com',
         ),
         SupportChannel(
           id: 'faq',
