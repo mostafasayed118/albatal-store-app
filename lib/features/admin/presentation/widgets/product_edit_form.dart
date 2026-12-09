@@ -155,6 +155,16 @@ class AdminProductEditForm extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 decoration:
                     InputDecoration(labelText: context.l10n.adminWidthCm),
+                // P2-47: optional, but when present it must be a
+                // positive whole number — negatives used to flow
+                // straight into saveProduct.
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  final parsed = int.tryParse(v.trim());
+                  return parsed == null || parsed <= 0
+                      ? context.l10n.adminInvalidNumber
+                      : null;
+                },
               ),
             ),
             const SizedBox(width: 12),
@@ -164,6 +174,13 @@ class AdminProductEditForm extends StatelessWidget {
                 keyboardType: TextInputType.number,
                 decoration:
                     InputDecoration(labelText: context.l10n.adminWeightGsm),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  final parsed = int.tryParse(v.trim());
+                  return parsed == null || parsed <= 0
+                      ? context.l10n.adminInvalidNumber
+                      : null;
+                },
               ),
             ),
           ],
@@ -182,6 +199,19 @@ class AdminProductEditForm extends StatelessWidget {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration:
                 InputDecoration(labelText: context.l10n.adminMinCutMeters),
+            // P2-47: optional (blank keeps the details-page default),
+            // but a present value must be a finite cut length inside
+            // the shopper-facing 0.5..50m contract.
+            validator: (v) {
+              if (v == null || v.trim().isEmpty) return null;
+              final parsed = double.tryParse(v.trim());
+              return parsed == null ||
+                      !parsed.isFinite ||
+                      parsed <= 0 ||
+                      parsed > 50
+                  ? context.l10n.adminInvalidNumber
+                  : null;
+            },
           ),
           const SizedBox(height: 16),
         ],

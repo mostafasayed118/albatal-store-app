@@ -121,4 +121,45 @@ void main() {
     await tester.pumpWidget(harness(loadingProduct: true));
     expect(find.text('Create Product'), findsNothing);
   });
+
+  // P2-47: width, gsm and min-cut previously had no validators, so
+  // negative or garbage numbers flowed straight into saveProduct.
+  testWidgets('width, gsm and min-cut reject invalid numbers (P2-47)',
+      (tester) async {
+    controllers[0].text = 'Silk';
+    controllers[1].text = 'silk';
+    controllers[6].text = '-5';
+    controllers[7].text = 'abc';
+    controllers[8].text = '1200';
+    controllers[9].text = '75';
+    categorySelection = 'c-1';
+    await tester.pumpWidget(harness(
+      sellByLength: true,
+      categories: const [
+        AdminCategory(id: 'c-1', name: 'Silk', isActive: true),
+      ],
+    ));
+
+    final valid = formKey.currentState!.validate();
+    await tester.pump();
+
+    expect(valid, isFalse);
+    expect(find.text('Invalid number'), findsNWidgets(3));
+  });
+
+  testWidgets('blank width, gsm and min-cut stay optional (P2-47)',
+      (tester) async {
+    controllers[0].text = 'Silk';
+    controllers[1].text = 'silk';
+    controllers[8].text = '1200';
+    categorySelection = 'c-1';
+    await tester.pumpWidget(harness(
+      sellByLength: true,
+      categories: const [
+        AdminCategory(id: 'c-1', name: 'Silk', isActive: true),
+      ],
+    ));
+
+    expect(formKey.currentState!.validate(), isTrue);
+  });
 }
