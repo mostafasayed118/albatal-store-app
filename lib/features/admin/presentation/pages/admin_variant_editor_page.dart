@@ -267,6 +267,7 @@ class _AdminVariantEditorPageState extends State<AdminVariantEditorPage>
                             subtitle: Text(
                                 '${l10n.adminVariantStock(v.stock)}${override != null ? ' • ${l10n.adminVariantOverride(override.format())}' : ''}'),
                             trailing: IconButton(
+                              tooltip: l10n.edit,
                               icon: const Icon(Icons.edit),
                               onPressed: () => _showVariantDialog(existing: v),
                             ),

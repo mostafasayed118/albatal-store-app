@@ -53,6 +53,10 @@ void main() {
     expect(find.text('variants down'), findsNothing);
     expect(find.text('M / Navy'), findsOneWidget);
     expect(find.text('Stock: 4 • Override: 12.50 EGP'), findsOneWidget);
+    // P2-07: the icon-only edit action needs a localized tooltip.
+    final editButton =
+        tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.edit));
+    expect(editButton.tooltip, 'Edit');
   });
 
   testWidgets('empty state opens the add dialog, whose cancel closes it',

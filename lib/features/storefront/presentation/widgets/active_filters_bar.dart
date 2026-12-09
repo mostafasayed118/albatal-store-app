@@ -98,8 +98,11 @@ class ActiveFiltersBar extends StatelessWidget {
       ));
     }
 
+    // P2-02: the row is 64px (48px chips + 8px padding top/bottom) so
+    // each chip, and its delete target, really spans the 48px minimum
+    // instead of being squeezed into a 32px chip inside a 48px row.
     return SizedBox(
-      height: 48,
+      height: 64,
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         scrollDirection: Axis.horizontal,
@@ -121,11 +124,14 @@ class ActiveFiltersBar extends StatelessWidget {
   Widget _filterChip({required String label, required VoidCallback onDeleted}) {
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),
+      // P2-02: padded tap target + standard density, pinned explicitly
+      // so a global theme density can never shrink the delete target
+      // below the 48px minimum again (was shrinkWrap + compact = 32px).
       child: Chip(
         label: Text(label),
         onDeleted: onDeleted,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
       ),
     );
   }

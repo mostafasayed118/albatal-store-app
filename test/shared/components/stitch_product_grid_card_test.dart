@@ -2,6 +2,7 @@ import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_product_grid_card.dart';
+import 'package:al_batal_elite/shared/components/stitch/wishlist_heart.dart';
 import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -111,6 +112,26 @@ void main() {
     expect(find.text('Royal Emerald Silk'), findsOneWidget);
     expect(find.text('Silk'), findsOneWidget);
     _expectPriceVisibleInFull(tester, '1,450 EGP');
+  });
+
+  // P2-01 (remainder): the wishlist heart was the last 44px target;
+  // cart steppers were already raised to 48 in Phase B.
+  testWidgets('wishlist heart meets the 48px minimum touch target (P2-01)',
+      (tester) async {
+    await tester.pumpWidget(_harness(StitchProductGridCard(
+      product: _product(),
+      onWishlist: () {},
+    )));
+
+    final heartInkWell = find
+        .ancestor(
+          of: find.byType(WishlistHeart),
+          matching: find.byType(InkWell),
+        )
+        .first;
+    final size = tester.getSize(heartInkWell);
+    expect(size.width, greaterThanOrEqualTo(48));
+    expect(size.height, greaterThanOrEqualTo(48));
   });
 
   group('remnant badge (Batch 3 #3)', () {

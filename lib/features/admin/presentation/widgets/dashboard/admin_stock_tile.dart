@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../shared/extensions/build_context_x.dart';
 import '../../../domain/entities/low_stock_variant.dart';
 
 /// Low-stock row — extracted from `admin_inventory_page.dart` verbatim
@@ -35,6 +36,7 @@ final class AdminStockTile extends StatelessWidget {
         title: Text(product.productName),
         subtitle: Text(product.variantLabel),
         trailing: IconButton(
+          tooltip: context.l10n.edit,
           icon: const Icon(Icons.edit),
           onPressed: onEditRequested,
         ),

@@ -178,6 +178,10 @@ void main() {
 
     expect(find.text('0'), findsOneWidget);
     expect(find.text('Emerald Silk'), findsOneWidget);
+    // P2-07: the icon-only edit action needs a localized tooltip.
+    final editButton =
+        tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.edit));
+    expect(editButton.tooltip, 'Edit');
   });
 
   testWidgets('membership dialog cancel returns null and writes nothing',
