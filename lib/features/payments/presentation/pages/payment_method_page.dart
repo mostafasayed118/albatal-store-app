@@ -12,7 +12,8 @@ import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/routing/payment_route_args.dart';
-import '../../../storefront/storefront.dart';
+// P2-30: deep import — the storefront barrel is domain-only (no CartCubit).
+import '../../../storefront/presentation/cubit/cart_cubit.dart';
 import '../../domain/entities/payment.dart';
 import '../../domain/paymob_url_guard.dart';
 import '../../domain/repositories/payment_service.dart';

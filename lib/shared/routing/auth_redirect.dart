@@ -13,6 +13,10 @@ import 'app_routes.dart';
 ///  * cart is intentionally public — a guest must be able to review the
 ///    cart they are building; the auth gate moves to checkout (UI/UX
 ///    review P0 funnel fix);
+///  * wishlist is intentionally public too (P2-34, owner decision
+///    2026-12-10): the repository is guest-safe (local-only without a
+///    session, cloud sync when signed in), so guests browse their local
+///    wishlist and the page merely offers sign-in sync — never forces it;
 ///  * everything else is public.
 String? authRedirect({
   required bool isAuthenticated,
@@ -32,18 +36,22 @@ String? authRedirect({
     return null;
   }
 
-  // Checkout and post-purchase/account screens require a session. Cart is
-  // intentionally public — a guest must be able to review the cart they are
-  // building; the auth gate moves to checkout (UI/UX review P0 funnel fix).
+  // Checkout and post-purchase/account screens require a session. Cart and
+  // wishlist are intentionally public — a guest must be able to review the
+  // cart/wishlist they are building; the auth gate moves to checkout (UI/UX
+  // review P0 funnel fix; wishlist added by P2-34 owner decision). The
+  // invoice prefix covers `/order-invoice/:id` (P2-24): a signed-out deep
+  // link bounces to sign-in with a return path instead of landing on the
+  // loader's error state.
   const authRequired = [
     Routes.checkout,
     Routes.orders,
     Routes.addresses,
-    Routes.wishlist,
     Routes.paymentMethod,
     Routes.paymobCheckout,
     Routes.instapayInstructions,
     Routes.orderSuccess,
+    Routes.orderInvoice,
   ];
   if (authRequired.any(matchesAuthRoute) && !isAuthenticated) {
     return signInRedirect(path);

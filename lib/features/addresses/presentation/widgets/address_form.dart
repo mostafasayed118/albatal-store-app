@@ -7,10 +7,9 @@ import '../../../../shared/extensions/build_context_x.dart';
 
 /// The ONE address form, shared by both entry points.
 ///
-/// Lives in the addresses feature and is exported through its barrel: the
-/// address book and the checkout shipping step edit the same entity, and
-/// the audit's cross-feature rule (2026-09-21, P2) says other features
-/// import the barrel rather than reaching into a sibling's internals.
+/// Lives in the addresses feature; since P2-30 the barrel is domain-only,
+/// so the checkout shipping step imports this file directly: the address
+/// book and the checkout shipping step edit the same entity.
 ///
 /// This replaced TWO hand-rolled forms (2026-09-23). The second one — an
 /// inline dialog in the address book — had drifted: no phone field, no

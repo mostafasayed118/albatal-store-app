@@ -19,13 +19,13 @@ extension PaymentCodFlow on PaymentCubit {
       method: PaymentMethod.cashOnDelivery.serverValue,
     );
     if (isClosed) return;
-    if (methodResult case PaymentFailed(:final message, :final code)) {
+    if (methodResult case PaymentFailed(:final error)) {
       emitState(state.copyWith(
         status: PaymentStatus.failed,
         // Machine-readable code first so the pages' paymentMessageForCode()
         // can localize data-layer failures; null-code results keep the raw
         // message (mapper's unknown-code fallback).
-        errorMessage: code ?? message,
+        errorMessage: error.code ?? error.message,
       ));
       return;
     }
@@ -41,10 +41,10 @@ extension PaymentCodFlow on PaymentCubit {
           status: PaymentStatus.success,
           transactionId: transactionId,
         ));
-      case PaymentFailed(:final message, :final code):
+      case PaymentFailed(:final error):
         emitState(state.copyWith(
           status: PaymentStatus.failed,
-          errorMessage: code ?? message,
+          errorMessage: error.code ?? error.message,
         ));
       case PaymentPending():
         // COD confirm never returns pending (server is synchronous);

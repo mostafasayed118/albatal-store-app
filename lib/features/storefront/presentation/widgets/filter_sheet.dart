@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/entities/money.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/catalog_category_label.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../catalog_color_label.dart';
@@ -151,11 +152,10 @@ class _FilterSheetState extends State<FilterSheet> {
               children: [
                 for (final c in state.categories)
                   ChoiceChip(
-                    // Category/fabric-family names stay in their source
-                    // spelling — data-driven proper nouns (audit 2026-09-21
-                    // M-03: translate-or-document; this is the documented
-                    // decision). Colors DO translate below.
-                    label: Text(c),
+                    // Category display localizes via the one mapping
+                    // (P2-12 owner decision 2026-12-10); the selected
+                    // value stays the raw stored name.
+                    label: Text(catalogCategoryLabel(l, c)),
                     selected: _selectedCategory == c,
                     onSelected: (_) => setState(() => _selectedCategory = c),
                   ),

@@ -43,7 +43,10 @@ final class ReviewsInlineList extends StatelessWidget {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
-              onPressed: () => context.push(Routes.reviews, extra: reviews),
+              // P2-24: id in the path; the standalone page fetches the
+              // full history itself. `remaining > 0` implies non-empty.
+              onPressed: () =>
+                  context.push(Routes.reviewsFor(reviews.first.productId)),
               child: Text(context.l10n.showAllReviews(remaining)),
             ),
           ),

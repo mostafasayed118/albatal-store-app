@@ -24,8 +24,10 @@ enum CatalogStatus { initial, loading, ready, error }
 /// NOT part of [props]; equal states always derive equal views.
 ///
 /// This is why the constructor is no longer `const`: memoization needs
-/// per-instance lazy fields, and Equatable equality still works because
-/// those fields are never compared.
+/// a per-instance memos field, and Equatable equality still works because
+/// that field is never compared. The field stays `final` (immutable-class
+/// contract): [copyWith] shares the memos through the constructor when
+/// the stamp still matches (P2-37).
 ///
 /// COUNTDOWN CONTRACT (audit P3): the flash-sale countdown does NOT live
 /// in this state. 1Hz ticks never emit a [CatalogState] — they flow
@@ -51,7 +53,8 @@ final class CatalogState extends Equatable {
     this.facets,
     this.pageIndex = 0,
     this.totalPages = 0,
-  });
+    CatalogMemos? sharedMemos,
+  }) : _memos = sharedMemos ?? CatalogMemos(allProducts, filters);
 
   final CatalogStatus status;
   final List<Product> allProducts;
@@ -123,10 +126,14 @@ final class CatalogState extends Equatable {
 
   bool get hasActiveFilters => filters.hasActiveFilters;
 
-  /// Lazy storage for the derived views. Held in one final container so
-  /// [CatalogState] keeps every field final (the class stays @immutable
-  /// clean) while individual views fill in on first use.
-  final _CatalogMemos _m = _CatalogMemos();
+  // Internal memo cache (see [_m]): a final field, never part of
+  // equality. Created per instance, or shared by [copyWith] through the
+  // constructor when the stamp still matches (P2-37). The memos object is
+  // stamped with this state's (allProducts, filters) pair and its
+  // individual views fill in on first use.
+  final CatalogMemos _memos;
+
+  CatalogMemos get _m => _memos;
 
   // ─── Memoized derived views ────────────────────────────────
   // Plain lazy fields + explicit null checks: no clever idioms, the
@@ -309,6 +316,13 @@ final class CatalogState extends Equatable {
   }) {
     final resolvedProducts = allProducts ?? this.allProducts;
     final resolvedFilters = filters ?? this.filters;
+    // Data-only emits (e.g. a refreshed sales list over the same catalog)
+    // leave the underlying products/filters untouched — share the
+    // memoized views instead of paying O(n log n) recompute. The memos
+    // stamp is the single adoption rule (P2-37): it matches only when
+    // the resolved data pair is the pair the memos were derived from.
+    final sharedMemos =
+        _memos.matches(resolvedProducts, resolvedFilters) ? _memos : null;
     final next = CatalogState(
       status: status ?? this.status,
       allProducts: resolvedProducts,
@@ -329,14 +343,8 @@ final class CatalogState extends Equatable {
       facets: clearFacets ? null : (facets ?? this.facets),
       pageIndex: pageIndex ?? this.pageIndex,
       totalPages: totalPages ?? this.totalPages,
+      sharedMemos: sharedMemos,
     );
-    // Data-only emits (e.g. a refreshed sales list over the same catalog)
-    // leave the underlying products/filters untouched — carry the
-    // memoized views over instead of paying O(n log n) recompute.
-    if (identical(resolvedProducts, this.allProducts) &&
-        resolvedFilters == this.filters) {
-      next._m.adopt(_m);
-    }
     return next;
   }
 
@@ -365,7 +373,28 @@ final class CatalogState extends Equatable {
 
 /// Per-state lazy storage for [CatalogState]'s derived views. Mutable by
 /// design but never compared in equality — see [CatalogState] docs.
-class _CatalogMemos {
+/// Public only so the [CatalogState] constructor can accept a shared
+/// instance from `copyWith`; not an app-facing API.
+///
+/// P2-37: instances are stamped with the exact (products, filters) pair
+/// they were derived from and shared across [CatalogState.copyWith]
+/// successors while the stamp matches. Adding a derived view needs no
+/// adoption bookkeeping — the stamp is the only validity rule, and it
+/// covers every entry because all views derive from that one pair
+/// (server-facet fast paths in the getters bypass these fields entirely
+/// whenever facets are present, exactly as before).
+class CatalogMemos {
+  CatalogMemos(this.sourceProducts, this.sourceFilters);
+
+  /// The exact data pair every entry below was derived from.
+  final List<Product> sourceProducts;
+  final CatalogFilters sourceFilters;
+
+  /// Whether memos derived from the stamped pair stay valid for
+  /// ([products], [filters]): same list instance, equal filters.
+  bool matches(List<Product> products, CatalogFilters filters) =>
+      identical(sourceProducts, products) && sourceFilters == filters;
+
   List<String>? availableColors;
   Money? priceMin;
   Money? priceMax;
@@ -375,19 +404,4 @@ class _CatalogMemos {
   List<Product>? featured;
   Map<String, Product>? byId;
   final Map<String, List<Product>> byCategory = {};
-
-  /// Carries memoized views to a state built over identical data (see
-  /// [CatalogState.copyWith]). Entries stay valid because the products
-  /// and filters they were derived from have not changed.
-  void adopt(_CatalogMemos other) {
-    availableColors = other.availableColors;
-    priceMin = other.priceMin;
-    priceMax = other.priceMax;
-    categoryCount = other.categoryCount;
-    visible = other.visible;
-    visibleKey = other.visibleKey;
-    featured = other.featured;
-    byId = other.byId;
-    byCategory.addAll(other.byCategory);
-  }
 }

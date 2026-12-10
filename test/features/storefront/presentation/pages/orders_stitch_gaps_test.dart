@@ -3,12 +3,14 @@ import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/orders_repository.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/order_invoice_loader_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/orders_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/reorder_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/customer_invoice_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/orders_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
+import 'package:al_batal_elite/shared/routing/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -177,11 +179,12 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final order = _order('A', OrderStatus.processing);
-    final ordersCubit = OrdersCubit(_Repo([
+    final allOrders = [
       order,
       _order('B', OrderStatus.paid),
       _order('C', OrderStatus.cancelled),
-    ]));
+    ];
+    final ordersCubit = OrdersCubit(_Repo(allOrders));
     final reorder = ReorderCubit(
       catalog: _NoCatalog(),
       addToCart: (_, {color = '', length = '', quantity = 1}) {},
@@ -193,8 +196,14 @@ void main() {
       routes: [
         GoRoute(path: '/orders', builder: (_, __) => const OrdersPage()),
         GoRoute(
-          path: '/order-invoice',
-          builder: (_, s) => CustomerInvoicePage(order: s.extra as Order),
+          // P2-24: id in the path; the loader page resolves by order id.
+          path: Routes.orderInvoiceDetail,
+          builder: (_, s) => BlocProvider(
+            key: ValueKey('order-invoice-${s.pathParameters['id']!}'),
+            create: (_) => OrderInvoiceLoaderCubit(_Repo(allOrders))
+              ..load(s.pathParameters['id']!),
+            child: const OrderInvoiceLoaderPage(),
+          ),
         ),
       ],
     );

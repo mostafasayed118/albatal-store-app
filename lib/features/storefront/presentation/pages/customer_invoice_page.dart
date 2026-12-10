@@ -2,10 +2,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:printing/printing.dart';
 
 import '../../../../core/entities/order.dart';
 import '../../../../shared/components/app_card.dart';
+import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/invoice/invoice_labels.dart';
@@ -13,6 +15,7 @@ import '../../../../shared/invoice/invoice_pdf_builder.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../../../shared/utils/app_date_formats.dart';
 import '../../domain/invoice/customer_invoice_document.dart';
+import '../cubit/order_invoice_loader_cubit.dart';
 
 typedef InvoiceAssetLoader = Future<Uint8List?> Function();
 typedef InvoicePdfShare = Future<void> Function(
@@ -192,6 +195,37 @@ class CustomerInvoicePage extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Route entry for `/order-invoice/:id` (P2-24): renders the state of
+/// the [OrderInvoiceLoaderCubit] the composition root provides. The
+/// cubit resolves the order by id from the owner's history instead of
+/// the snapshot crossing the route boundary through `extra`; an unknown
+/// id (or a failed read) shows the shared error state with a retry, and
+/// success renders the unchanged [CustomerInvoicePage].
+class OrderInvoiceLoaderPage extends StatelessWidget {
+  const OrderInvoiceLoaderPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return BlocBuilder<OrderInvoiceLoaderCubit, OrderInvoiceLoaderState>(
+      builder: (context, state) => switch (state) {
+        OrderInvoiceReady(:final order) => CustomerInvoicePage(order: order),
+        OrderInvoiceLoading() => Scaffold(
+            appBar: AppBar(title: Text(l.customerInvoice)),
+            body: const FeedbackView(type: FeedbackViewType.loading),
+          ),
+        OrderInvoiceError() => Scaffold(
+            appBar: AppBar(title: Text(l.customerInvoice)),
+            body: FeedbackView(
+              type: FeedbackViewType.error,
+              onAction: () => context.read<OrderInvoiceLoaderCubit>().reload(),
+            ),
+          ),
+      },
     );
   }
 }

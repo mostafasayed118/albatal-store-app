@@ -86,10 +86,16 @@ final getIt = GetIt.instance;
 ///
 /// All repositories and services are registered as lazy singletons so
 /// they're created once on first access and shared thereafter. Cubits
-/// are NOT registered here — they're created per-route via
-/// [BlocProvider] in the widget tree (per INSTRUCTIONS.md §B.3 and
-/// the GetIt convention of keeping stateful objects out of the DI
-/// container unless they're truly app-scoped).
+/// are NOT registered here — with ONE exception owned by the app shell
+/// (P2-25): `app.dart` creates the app-scoped `RecentlyViewedCubit` in
+/// its `initState` and registers that instance in GetIt there, because
+/// the details route builder (`route_pages.dart`) hands its `record`
+/// callback to `ProductDetailsCubit` through an `isRegistered` probe.
+/// Every other cubit lives in the widget tree: truly app-scoped ones
+/// (auth/cart/wishlist/…) via `app.dart`'s `MultiBlocProvider`,
+/// route-scoped ones per-route via [BlocProvider] in route builders
+/// (per INSTRUCTIONS.md §B.3 and the GetIt convention of keeping
+/// stateful objects out of the DI container unless truly app-scoped).
 Future<void> configureDependencies() async {
   final preferences = await SharedPreferences.getInstance();
   getIt
@@ -194,6 +200,10 @@ Future<void> configureDependencies() async {
         () => SupabaseCatalogRepository(
               client: getIt<SupabaseClient>(),
               preferences: getIt<SharedPreferences>(),
+              // P2-33: pass the registered singleton (same instance the
+              // collections port receives below) instead of letting the
+              // repository build its own StorageService fallback.
+              storageService: getIt<StorageService>(),
             ))
     ..registerLazySingleton<CatalogRepository>(
         () => getIt<SupabaseCatalogRepository>())

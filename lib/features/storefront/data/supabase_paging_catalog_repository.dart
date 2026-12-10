@@ -112,8 +112,13 @@ final class SupabasePagingCatalogRepository implements CatalogPagingRepository {
   }
 
   /// Keyset page query. The RPC does the filtering/sorting and returns
-  /// ids plus the sort values; this method fetches the full product rows
-  /// (variants/images) for those ids and preserves the server order.
+  /// ids plus the sort values; the full product rows (variants/images)
+  /// for those ids are then fetched preserving the server order.
+  ///
+  /// Orchestration only (P2-35 split): LRU hit → RPC page → offline /
+  /// legacy fallbacks. Each step lives in its own helper below so the
+  /// cache, RPC, and fallback policies stay readable — and identical —
+  /// in isolation.
   @override
   Future<Result<CatalogPage>> fetchCatalogPage({
     CatalogFilters filters = const CatalogFilters(),
@@ -121,118 +126,178 @@ final class SupabasePagingCatalogRepository implements CatalogPagingRepository {
     int limit = 24,
   }) async {
     final key = _pageKey(filters, cursor, limit);
-    // Remove-then-reinsert on a hit keeps the eviction order LRU: a Dart
-    // Map preserves insertion order, so a hot early page is not evicted
-    // first just because it was loaded first.
-    final cachedPage = _pageCache.remove(key);
-    if (cachedPage != null &&
-        cachedPage.generation == _cache.generation &&
-        DateTime.now().difference(cachedPage.at) < CatalogMemoryCache.ttl) {
-      _pageCache[key] = cachedPage;
-      return Success(cachedPage.page);
-    }
+    final cached = _cachedPage(key);
+    if (cached != null) return Success(cached);
 
-    Result<CatalogPage>? pageResult;
     try {
-      final value = await _client.rpc(
-        'catalog_page_ids',
-        params: catalogPageParams(
-          filters: filters,
-          cursor: cursor,
-          limit: limit,
-        ),
-      );
-      final rows = (value is List ? value : const <dynamic>[])
-          .whereType<Map<String, dynamic>>()
-          .toList();
-      if (rows.isEmpty) {
-        const empty = CatalogPage(products: <Product>[], hasMore: false);
-        _pageCache[key] = (
-          page: empty,
-          at: DateTime.now(),
-          generation: _cache.generation,
-        );
-        return const Success(empty);
-      }
-
-      final hasMore = rows.length > limit;
-      final pageRows = hasMore ? rows.take(limit).toList() : rows;
-      final ids = pageRows
-          .map((row) => safeString(row, 'id'))
-          .where((id) => id.isNotEmpty)
-          .toList();
-      final productsResult = await fetchProductsByIds(ids);
-      pageResult = productsResult.when<Result<CatalogPage>>(
-        failure: Failure.new,
-        success: (products) {
-          final rowById = {
-            for (final row in pageRows) safeString(row, 'id'): row,
-          };
-          final cursorRow = products.isEmpty
-              ? pageRows.last
-              : (rowById[products.last.id] ?? pageRows.last);
-          final nextCursor = hasMore ? _cursorFromRow(cursorRow) : null;
-          final page = CatalogPage(
-            products: products.take(limit).toList(),
-            hasMore: hasMore,
-            nextCursor: nextCursor,
-          );
-          // Only the unfiltered first page is the offline snapshot.
-          if (filters == const CatalogFilters() && cursor == null) {
-            _cache.lastPageTruncated = hasMore;
-            // setCache bumps the generation; write this page after it.
-            _cache.setCache(page.products);
-            unawaited(persistCatalogCache(_preferences, page.products));
-          }
-          _pageCache[key] = (
-            page: page,
-            at: DateTime.now(),
-            generation: _cache.generation,
-          );
-          // Evict the oldest entry, never the whole cache: clearing would
-          // refetch pages the user is still paging through.
-          if (_pageCache.length > 20) _pageCache.remove(_pageCache.keys.first);
-          return Success(page);
-        },
+      return await _fetchRpcPage(
+        key: key,
+        filters: filters,
+        cursor: cursor,
+        limit: limit,
       );
     } on Exception catch (e) {
-      if (filters == const CatalogFilters() && cursor == null) {
-        final persistent = await restoreCatalogCache(_preferences);
-        if (persistent != null) {
-          _cache.setCache(persistent);
-          return Success(CatalogPage(products: persistent, hasMore: false));
-        }
-        final stale = _cache.products;
-        if (stale != null) {
-          return Success(CatalogPage(products: stale, hasMore: false));
-        }
-      }
-      // Pre-migration / RPC-unavailable fallback: the old bounded query
-      // still renders the first page (and the client-side visible filter
-      // applies the active facets), so the storefront does not hard-fail
-      // before 083 is applied. Cursor pages intentionally still fail:
-      // there is no cursor without the RPC.
-      if (cursor == null) {
-        Result<CatalogPage>? fallbackResult;
-        try {
-          final legacy =
-              await _legacyFetchProducts(limit: kCatalogFetchPageSize);
-          fallbackResult = legacy.when<Result<CatalogPage>>(
-            success: (products) => Success(CatalogPage(
-              products: products.take(limit).toList(),
-              hasMore: false,
-            )),
-            failure: Failure.new,
-          );
-        } catch (_) {
-          // fall through to the failure below
-        }
-        if (fallbackResult != null) return fallbackResult;
-      }
-      return Failure(AppError('Failed to load catalog page',
-          cause: e, code: kFailureLoad));
+      final fallback = await _fallbackPage(
+        filters: filters,
+        cursor: cursor,
+        limit: limit,
+      );
+      return fallback ??
+          Failure(AppError('Failed to load catalog page',
+              cause: e, code: kFailureLoad));
     }
-    return pageResult;
+  }
+
+  /// LRU hit for [key]: remove-then-reinsert keeps the eviction order
+  /// LRU (a Dart Map preserves insertion order, so a hot early page is
+  /// not evicted first just because it was loaded first). Stale
+  /// generation or expired TTL is a miss. Note the remove happens even
+  /// on a miss — a stale entry is dropped here either way.
+  CatalogPage? _cachedPage(String key) {
+    final cachedPage = _pageCache.remove(key);
+    if (cachedPage == null) return null;
+    if (cachedPage.generation != _cache.generation ||
+        DateTime.now().difference(cachedPage.at) >= CatalogMemoryCache.ttl) {
+      return null;
+    }
+    _pageCache[key] = cachedPage;
+    return cachedPage.page;
+  }
+
+  /// Stores [page] under [key] stamped with the current generation.
+  /// When [evictOldest] is set, evicts the oldest entry past 20 pages —
+  /// never the whole cache: clearing would refetch pages the user is
+  /// still paging through.
+  void _storePage(String key, CatalogPage page, {required bool evictOldest}) {
+    _pageCache[key] = (
+      page: page,
+      at: DateTime.now(),
+      generation: _cache.generation,
+    );
+    if (evictOldest && _pageCache.length > 20) {
+      _pageCache.remove(_pageCache.keys.first);
+    }
+  }
+
+  /// The `catalog_page_ids` RPC round-trip plus id hydration. Throws on
+  /// transport errors so [fetchCatalogPage] can run the fallbacks.
+  Future<Result<CatalogPage>> _fetchRpcPage({
+    required String key,
+    required CatalogFilters filters,
+    required CatalogCursor? cursor,
+    required int limit,
+  }) async {
+    final value = await _client.rpc(
+      'catalog_page_ids',
+      params: catalogPageParams(
+        filters: filters,
+        cursor: cursor,
+        limit: limit,
+      ),
+    );
+    final rows = (value is List ? value : const <dynamic>[])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    if (rows.isEmpty) {
+      const empty = CatalogPage(products: <Product>[], hasMore: false);
+      _storePage(key, empty, evictOldest: false);
+      return const Success(empty);
+    }
+
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.take(limit).toList() : rows;
+    final ids = pageRows
+        .map((row) => safeString(row, 'id'))
+        .where((id) => id.isNotEmpty)
+        .toList();
+    final productsResult = await fetchProductsByIds(ids);
+    return productsResult.when<Result<CatalogPage>>(
+      failure: Failure.new,
+      success: (products) => _pageFromProducts(
+        key: key,
+        filters: filters,
+        cursor: cursor,
+        limit: limit,
+        hasMore: hasMore,
+        pageRows: pageRows,
+        products: products,
+      ),
+    );
+  }
+
+  /// Builds the page (and its next cursor) from hydrated [products] in
+  /// server order, snapshots the unfiltered first page for offline use,
+  /// and caches the page with oldest-entry eviction.
+  Result<CatalogPage> _pageFromProducts({
+    required String key,
+    required CatalogFilters filters,
+    required CatalogCursor? cursor,
+    required int limit,
+    required bool hasMore,
+    required List<Map<String, dynamic>> pageRows,
+    required List<Product> products,
+  }) {
+    final rowById = {
+      for (final row in pageRows) safeString(row, 'id'): row,
+    };
+    final cursorRow = products.isEmpty
+        ? pageRows.last
+        : (rowById[products.last.id] ?? pageRows.last);
+    final nextCursor = hasMore ? _cursorFromRow(cursorRow) : null;
+    final page = CatalogPage(
+      products: products.take(limit).toList(),
+      hasMore: hasMore,
+      nextCursor: nextCursor,
+    );
+    // Only the unfiltered first page is the offline snapshot.
+    if (filters == const CatalogFilters() && cursor == null) {
+      _cache.lastPageTruncated = hasMore;
+      // setCache bumps the generation; write this page after it.
+      _cache.setCache(page.products);
+      unawaited(persistCatalogCache(_preferences, page.products));
+    }
+    _storePage(key, page, evictOldest: true);
+    return Success(page);
+  }
+
+  /// Offline/legacy fallbacks after the RPC throws; null means no
+  /// fallback applies and the caller surfaces the load failure.
+  Future<Result<CatalogPage>?> _fallbackPage({
+    required CatalogFilters filters,
+    required CatalogCursor? cursor,
+    required int limit,
+  }) async {
+    if (filters == const CatalogFilters() && cursor == null) {
+      final persistent = await restoreCatalogCache(_preferences);
+      if (persistent != null) {
+        _cache.setCache(persistent);
+        return Success(CatalogPage(products: persistent, hasMore: false));
+      }
+      final stale = _cache.products;
+      if (stale != null) {
+        return Success(CatalogPage(products: stale, hasMore: false));
+      }
+    }
+    // Pre-migration / RPC-unavailable fallback: the old bounded query
+    // still renders the first page (and the client-side visible filter
+    // applies the active facets), so the storefront does not hard-fail
+    // before 083 is applied. Cursor pages intentionally still fail:
+    // there is no cursor without the RPC.
+    if (cursor == null) {
+      try {
+        final legacy = await _legacyFetchProducts(limit: kCatalogFetchPageSize);
+        return legacy.when<Result<CatalogPage>>(
+          success: (products) => Success(CatalogPage(
+            products: products.take(limit).toList(),
+            hasMore: false,
+          )),
+          failure: Failure.new,
+        );
+      } catch (_) {
+        // fall through to null: the caller returns the load failure
+      }
+    }
+    return null;
   }
 
   CatalogCursor? _cursorFromRow(Map<String, dynamic> row) {

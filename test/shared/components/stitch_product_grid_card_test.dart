@@ -166,6 +166,25 @@ void main() {
     });
   });
 
+  // P2-06 unification regression: wiring the quick-add must not clip the
+  // price again at 1.4x (the home text-scale pin caught this first).
+  testWidgets('price stays fully visible at 1.4x with quick-add wired',
+      (tester) async {
+    await loadAppFonts();
+    await tester.pumpWidget(_harness(
+      StitchProductGridCard(
+        product: _product(name: 'Royal Emerald Silk Deluxe Weave'),
+        onAddToCart: () {},
+      ),
+      textScaler: const TextScaler.linear(1.4),
+    ));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('catalogQuickAdd_p-overflow')),
+        findsOneWidget);
+    _expectPriceVisibleInFull(tester, '1,450 EGP');
+    _expectPriceVisibleInFull(tester, '1,900 EGP');
+  });
+
   group('Stitch card Add to Cart (screen 12)', () {
     testWidgets('quick add button fires only when wired', (tester) async {
       var adds = 0;

@@ -4,6 +4,7 @@ import '../../../../core/entities/product.dart';
 import '../../../../shared/components/app_image.dart';
 import '../../../../shared/components/stitch/stitch_hero_carousel.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/catalog_category_label.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/app_theme.dart';
 
@@ -55,7 +56,7 @@ class _DetailsHeroGalleryState extends State<DetailsHeroGallery> {
                   imageAsset: asset.isEmpty ? null : asset,
                   imageSemanticsLabel: widget.product.imageAltFor(asset),
                   swatchColor: swatch,
-                  eyebrow: widget.product.category,
+                  eyebrow: catalogCategoryLabel(l, widget.product.category),
                   title: '',
                   subtitle: '',
                 ),

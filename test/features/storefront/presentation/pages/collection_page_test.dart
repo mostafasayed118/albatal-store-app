@@ -5,7 +5,10 @@ import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/failure_codes.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/collections_port.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/wishlist_repository.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/collection_cubit.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/collection_page.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
 import 'package:al_batal_elite/shared/components/feedback_view.dart';
@@ -15,6 +18,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../fixtures/products_data.dart';
+import '../../../../helpers/memory_storefront_persistence.dart';
 
 final class _FakeCollectionsPort implements CollectionsPort {
   _FakeCollectionsPort(this.results);
@@ -34,6 +38,15 @@ final class _FakeCollectionsPort implements CollectionsPort {
   }
 }
 
+final class _FakeWishlistRepo implements WishlistRepository {
+  @override
+  Future<Result<Set<String>>> readWishlist() async => const Success(<String>{});
+
+  @override
+  Future<Result<void>> writeWishlist(Set<String> ids) async =>
+      const Success(null);
+}
+
 CollectionDetail _detail({int members = 2}) => CollectionDetail(
       collection: const Collection(
         id: 'c-1',
@@ -44,11 +57,21 @@ CollectionDetail _detail({int members = 2}) => CollectionDetail(
       products: products.take(members).toList(),
     );
 
-Widget _harness(CollectionsPort repository) => MaterialApp(
+Widget _harness(
+  CollectionsPort repository, {
+  CartCubit? cart,
+  WishlistCubit? wishlist,
+}) =>
+    MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: BlocProvider(
-        create: (_) => CollectionCubit(repository)..load('c-1'),
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => CollectionCubit(repository)..load('c-1')),
+          if (cart != null) BlocProvider<CartCubit>.value(value: cart),
+          if (wishlist != null)
+            BlocProvider<WishlistCubit>.value(value: wishlist),
+        ],
         child: const CollectionPage(),
       ),
     );
@@ -125,5 +148,34 @@ void main() {
     expect(view.type, FeedbackViewType.empty);
     expect(find.text('No products in this collection yet.'), findsOneWidget);
     expect(find.byType(StitchProductGridCard), findsNothing);
+  });
+
+  testWidgets('cards carry wishlist + quick-add like catalog (P2-06)',
+      (tester) async {
+    final repo = _FakeCollectionsPort([
+      Future.value(Success(_detail())),
+    ]);
+    final cart = CartCubit(MemoryStorefrontPersistence());
+    final wishlist = WishlistCubit(_FakeWishlistRepo());
+    addTearDown(cart.close);
+    addTearDown(wishlist.close);
+    await wishlist.restore();
+
+    await tester.pumpWidget(_harness(repo, cart: cart, wishlist: wishlist));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(StitchProductGridCard), findsNWidgets(2));
+    final quickAdd = find.byKey(const ValueKey('catalogQuickAdd_silk-01'));
+    expect(quickAdd, findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.pump();
+    expect(wishlist.state.ids, contains('silk-01'));
+
+    await tester.tap(quickAdd);
+    await tester.pump();
+    expect(cart.state.items, hasLength(1));
+    expect(cart.state.items.single.product.id, 'silk-01');
   });
 }

@@ -41,6 +41,8 @@ void main() {
     String selected = 'Silk';
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StitchCategoryChips(
             selected: selected,
@@ -64,6 +66,8 @@ void main() {
     String tapped = '';
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: StitchCategoryChips(
             selected: 'Silk',

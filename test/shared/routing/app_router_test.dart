@@ -36,6 +36,8 @@ import 'package:al_batal_elite/features/auth/presentation/cubit/auth_cubit.dart'
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/product_review.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/orders_repository.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/reviews_repository.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/catalog_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/wishlist_cubit.dart';
@@ -63,13 +65,14 @@ void main() {
       (tester) async {
     final harness = await _pumpRouter(tester, initialLocation: '/sign-in');
 
-    // /cart is guest-accessible, so /wishlist stands in as the gated route
-    // (same light provider needs as /cart had in this harness).
-    harness.router.go('/wishlist');
+    // /cart and /wishlist are guest-accessible (P2-34), so the orders
+    // history stands in as the gated route. The redirect fires before the
+    // page builds, so this harness needs no orders providers.
+    harness.router.go('/profile/orders');
     await _settle(tester);
 
     expect(harness.currentPath, '/sign-in');
-    expect(harness.currentQueryParameters['redirect'], '/wishlist');
+    expect(harness.currentQueryParameters['redirect'], '/profile/orders');
   });
 
   testWidgets('cart stays public for guests (no sign-in bounce)',
@@ -84,16 +87,18 @@ void main() {
     expect(harness.currentQueryParameters.containsKey('redirect'), isFalse);
   });
 
-  testWidgets('auth transition re-evaluates the guarded route', (tester) async {
+  testWidgets('wishlist stays public across auth transitions (P2-34)',
+      (tester) async {
     final harness = await _pumpRouter(tester, initialLocation: '/sign-in');
 
-    // Unauthenticated: /wishlist is bounced to sign-in with a return path.
+    // Unauthenticated: /wishlist is browsable locally — no sign-in bounce.
     harness.router.go('/wishlist');
     await _settle(tester);
-    expect(harness.currentPath, '/sign-in');
+    expect(harness.currentPath, '/wishlist');
+    expect(harness.currentQueryParameters.containsKey('redirect'), isFalse);
 
-    // Sign-in flows through the repository stream into AuthCubit. The
-    // refresh listenable must observe it without an explicit navigation.
+    // Sign-in flows through the repository stream into AuthCubit; the
+    // wishlist simply gains cloud sync, still on the same route.
     harness.authRepository.authChanges.add(const Authenticated('user-1'));
     await _settle(tester);
 
@@ -101,12 +106,13 @@ void main() {
     await _settle(tester);
     expect(harness.currentPath, '/wishlist');
 
-    // Sign-out: the router must leave /wishlist on its own (reactive redirect).
+    // Sign-out: the router must NOT leave /wishlist — guests keep their
+    // local list (no reactive redirect away).
     await harness.authCubit.signOut();
     await _settle(tester);
 
-    expect(harness.currentPath, '/sign-in');
-    expect(harness.currentQueryParameters['redirect'], '/wishlist');
+    expect(harness.currentPath, '/wishlist');
+    expect(harness.currentQueryParameters.containsKey('redirect'), isFalse);
   });
 
   testWidgets('admin routes require an authenticated admin profile',
@@ -130,19 +136,16 @@ void main() {
 
   testWidgets('the read-only reviews route resolves', (tester) async {
     final harness = await _pumpRouter(tester, initialLocation: '/home');
-    harness.router.go('/reviews');
+    _registerProbe<ReviewsRepository>(_ProbeReviewsRepository());
+    // P2-24: the product id rides the path; the loader page fetches it.
+    harness.router.go('/reviews/p1');
     await _settle(tester);
 
-    expect(harness.currentPath, '/reviews');
-    expect(find.byType(ReviewsPage), findsOneWidget);
-
-    // The inline list hands over an already-loaded review list as `extra`.
-    harness.router.go('/reviews', extra: <ProductReview>[]);
-    await _settle(tester);
+    expect(harness.currentPath, '/reviews/p1');
     expect(find.byType(ReviewsPage), findsOneWidget);
   });
 
-  testWidgets('the customer invoice route resolves with a passed order',
+  testWidgets('the customer invoice route resolves by order id',
       (tester) async {
     final harness = await _pumpRouter(tester, initialLocation: '/home');
     final order = Order(
@@ -155,10 +158,16 @@ void main() {
       placedAt: DateTime(2026),
       paymentMethod: 'cod',
     );
-    harness.router.go('/order-invoice', extra: order);
+    _registerProbe<OrdersRepository>(_ProbeOrdersRepository([order]));
+    // The invoice route is session-gated (auth redirect covers the
+    // `/order-invoice/:id` prefix); authenticate before navigating.
+    harness.authRepository.authChanges.add(const Authenticated('user-1'));
+    await _settle(tester);
+    // P2-24: the order id rides the path; the loader page resolves it.
+    harness.router.go('/order-invoice/ORD-INV');
     await _settle(tester);
 
-    expect(harness.currentPath, '/order-invoice');
+    expect(harness.currentPath, '/order-invoice/ORD-INV');
     expect(find.byType(CustomerInvoicePage), findsOneWidget);
   });
 
@@ -349,6 +358,44 @@ void main() {
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// Registers [instance] as the composition-root probe for [T] (P2-24
+/// loader routes resolve their repositories through GetIt) and removes
+/// it again at teardown.
+void _registerProbe<T extends Object>(T instance) {
+  if (getIt.isRegistered<T>()) getIt.unregister<T>();
+  getIt.registerSingleton<T>(instance);
+  addTearDown(() {
+    if (getIt.isRegistered<T>()) getIt.unregister<T>();
+  });
+}
+
+final class _ProbeReviewsRepository implements ReviewsRepository {
+  @override
+  Future<Result<List<ProductReview>>> fetchForProduct(String productId) async =>
+      const Success(<ProductReview>[]);
+
+  @override
+  Future<Result<ProductReview>> submit({
+    required String productId,
+    required int rating,
+    required String text,
+    List<int>? photoBytes,
+  }) async =>
+      const Failure(AppError('probe'));
+}
+
+final class _ProbeOrdersRepository implements OrdersRepository {
+  _ProbeOrdersRepository(this.orders);
+
+  final List<Order> orders;
+
+  @override
+  Future<Result<List<Order>>> readOrders() async => Success(orders);
+
+  @override
+  Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }
 
 /// Boots a [MaterialApp.router] around [createAppRouter] with the minimum

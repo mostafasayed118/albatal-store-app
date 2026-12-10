@@ -46,6 +46,26 @@ class AdminImageGrid extends StatelessWidget {
                 : width >= 600
                     ? 3
                     : 2;
+        // P2-32: resolve every tile URL once, before the lazy grid —
+        // itemBuilder runs per scroll visit and used to repeat the
+        // lookup (and its try/catch + logging) for the same path.
+        // Ask for the budget the tile decodes at (see the AppImage
+        // below): this page was the last surface still pulling the
+        // full upload (audit P0-4). Falls back to the stored path when
+        // the client is not available.
+        final urls = paths.map((path) {
+          try {
+            return storage.getProductImageUrlForWidth(
+              path,
+              StorageService.gridImageWidth,
+            );
+          } catch (e) {
+            // Logged: the tile silently falls back to the full upload
+            // otherwise (Batch 2 polish).
+            Log.w('admin grid render URL failed; using stored path.', error: e);
+            return path;
+          }
+        }).toList(growable: false);
         return GridView.builder(
           padding: const EdgeInsets.all(16),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -58,23 +78,7 @@ class AdminImageGrid extends StatelessWidget {
           itemBuilder: (ctx, i) {
             final path = paths[i];
             final alt = alts[path];
-            // Ask for the budget the tile decodes at (see the AppImage below):
-            // this page was the last surface still pulling the full upload
-            // (audit P0-4). Falls back to the stored path when the client is
-            // not available.
-            String url;
-            try {
-              url = storage.getProductImageUrlForWidth(
-                path,
-                StorageService.gridImageWidth,
-              );
-            } catch (e) {
-              // Logged: the tile silently falls back to the full upload
-              // otherwise (Batch 2 polish).
-              Log.w('admin grid render URL failed; using stored path.',
-                  error: e);
-              url = path;
-            }
+            final url = urls[i];
             return Card(
               clipBehavior: Clip.antiAlias,
               child: Stack(

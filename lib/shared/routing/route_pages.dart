@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/entities/money.dart';
-import '../../core/entities/order.dart';
 
 import '../../features/addresses/presentation/pages/addresses_page.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
@@ -47,18 +46,20 @@ import '../../features/payments/presentation/pages/payment_method_page.dart';
 import '../../features/payments/presentation/pages/paymob_checkout_page.dart';
 import '../../features/settings/presentation/pages/maintenance_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
-import '../../features/storefront/domain/entities/product_review.dart';
 import '../../features/storefront/domain/pricing/cut_length_pricing.dart';
 import '../../features/storefront/domain/repositories/auth_session_port.dart';
 import '../../features/storefront/domain/repositories/catalog_repository.dart';
 import '../../features/storefront/domain/repositories/checkout_repository.dart';
 import '../../features/storefront/domain/repositories/collections_port.dart';
 import '../../features/storefront/domain/repositories/coupons_repository.dart';
+import '../../features/storefront/domain/repositories/orders_repository.dart';
 import '../../features/storefront/domain/repositories/recently_viewed_store.dart';
 import '../../features/storefront/domain/repositories/reviews_repository.dart';
 import '../../features/storefront/domain/repositories/wholesale_price_source.dart';
 import '../../features/storefront/domain/usecases/place_checkout_order_usecase.dart';
 import '../../features/storefront/presentation/cubit/collection_cubit.dart';
+import '../../features/storefront/presentation/cubit/order_invoice_loader_cubit.dart';
+import '../../features/storefront/presentation/cubit/product_reviews_loader_cubit.dart';
 import '../../features/storefront/presentation/cubit/recently_viewed_cubit.dart';
 import '../../features/storefront/presentation/pages/cart_page.dart';
 import '../../features/storefront/presentation/pages/catalog_page.dart';
@@ -195,21 +196,37 @@ abstract final class RoutePages {
 
   static Widget orders() => const OrdersPage();
 
-  /// Customer invoice for one placed order. The orders list passes the
-  /// already loaded snapshot through `extra`; a direct visit falls back
-  /// to the orders list instead of crashing on a missing payload.
-  static Widget orderInvoice(GoRouterState s) => s.extra is Order
-      ? CustomerInvoicePage(order: s.extra as Order)
-      : const OrdersPage();
+  /// Customer invoice for one placed order (P2-24): the id rides the
+  /// path and the loader cubit resolves the owner's order by id — no
+  /// object payload crosses the route boundary anymore. The provider is
+  /// keyed by id so a same-route id change starts a fresh load.
+  static Widget orderInvoice(GoRouterState s) {
+    if (!getIt.isRegistered<OrdersRepository>()) return const OrdersPage();
+    final orderId = s.pathParameters['id']!;
+    return BlocProvider(
+      key: ValueKey('order-invoice-$orderId'),
+      create: (_) =>
+          OrderInvoiceLoaderCubit(getIt<OrdersRepository>())..load(orderId),
+      child: const OrderInvoiceLoaderPage(),
+    );
+  }
 
-  /// Read-only reviews route. The inline list hands over the already loaded
-  /// review history through `extra`; a direct visit with no `extra` renders
-  /// the empty list rather than issuing a second fetch.
-  static Widget reviews(GoRouterState s) => ReviewsPage(
-        reviews: s.extra is List<ProductReview>
-            ? s.extra as List<ProductReview>
-            : const <ProductReview>[],
-      );
+  /// Read-only reviews route (P2-24): the product id rides the path and
+  /// the loader cubit fetches the approved history by id. Pre-DI probes
+  /// without the repository render the empty list (old direct-visit
+  /// behavior).
+  static Widget reviews(GoRouterState s) {
+    if (!getIt.isRegistered<ReviewsRepository>()) {
+      return const ReviewsPage(reviews: []);
+    }
+    final productId = s.pathParameters['productId']!;
+    return BlocProvider(
+      key: ValueKey('reviews-$productId'),
+      create: (_) => ProductReviewsLoaderCubit(getIt<ReviewsRepository>())
+        ..load(productId),
+      child: const ReviewsLoaderPage(),
+    );
+  }
 
   static Widget addresses() => const AddressesPage();
 

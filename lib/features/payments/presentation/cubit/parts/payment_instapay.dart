@@ -24,10 +24,12 @@ extension PaymentInstapayFlow on PaymentCubit {
         // same server-authoritative status stream used for Paymob so
         // approval/rejection lands without polling.
         await startWatching(state.orderId);
-      case InstapayUnavailable(:final message):
+      case InstapayUnavailable(:final error):
         emitState(state.copyWith(
           status: PaymentStatus.failed,
-          errorMessage: message,
+          // Message-only by design (unchanged): unavailable carries no
+          // page-localized code mapping like the card/COD failures.
+          errorMessage: error.message,
         ));
     }
   }

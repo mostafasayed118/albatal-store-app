@@ -16,6 +16,7 @@ import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/grid_delegate.dart';
 import '../../domain/repositories/collections_port.dart';
 import '../catalog_status_guard.dart';
+import '../cubit/cart_cubit.dart';
 import '../cubit/catalog_cubit.dart';
 import '../cubit/wishlist_cubit.dart';
 import '../widgets/catalog_empty_state.dart';
@@ -275,6 +276,15 @@ class _HomePageState extends State<HomePage> {
                         itemCount: state.visible.length,
                         itemBuilder: (_, index) {
                           final product = state.visible[index];
+                          // P2-06: same quick-add as the catalog card.
+                          // Fail-soft (pre-DI tests mount HomePage without
+                          // a CartCubit): no cubit, no button.
+                          CartCubit? cartCubit;
+                          try {
+                            cartCubit = context.read<CartCubit>();
+                          } catch (_) {
+                            cartCubit = null;
+                          }
                           return BlocSelector<WishlistCubit, WishlistState,
                               bool>(
                             selector: (wishlist) =>
@@ -291,6 +301,12 @@ class _HomePageState extends State<HomePage> {
                                     .toggle(product.id);
                               },
                               isWishlisted: isWishlisted,
+                              onAddToCart: cartCubit == null
+                                  ? null
+                                  : () {
+                                      cartCubit!.add(product);
+                                      showConfirmation(context, l.addedToCart);
+                                    },
                             ),
                           );
                         },

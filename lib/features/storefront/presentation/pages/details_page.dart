@@ -20,7 +20,8 @@ import '../../../../shared/services/image_compressor.dart';
 import '../../../../shared/services/product_share_service.dart';
 import '../../../../shared/services/share_service.dart';
 import '../../../../shared/services/whatsapp_share_service.dart';
-import '../../../auth/auth.dart';
+// P2-30: deep import — the auth barrel is domain-only (no AuthCubit).
+import '../../../auth/presentation/cubit/auth_cubit.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/catalog_repository.dart';
 import '../../domain/repositories/recently_viewed_store.dart';

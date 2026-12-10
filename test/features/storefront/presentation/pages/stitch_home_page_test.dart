@@ -234,4 +234,25 @@ void main() {
     final context = tester.element(find.byType(HomePage));
     expect(context.read<CatalogCubit>().state.filters.category, 'Silk');
   });
+
+  testWidgets('home grid card quick-add adds to cart (P2-06)', (tester) async {
+    tester.view.physicalSize = const Size(1000, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 1));
+
+    final quickAdd = find.byKey(const ValueKey('catalogQuickAdd_silk-01'));
+    expect(quickAdd, findsOneWidget);
+
+    final cart = tester
+        .element(find.byType(StitchProductGridCard).first)
+        .read<CartCubit>();
+    await tester.tap(quickAdd);
+    await tester.pump();
+
+    expect(cart.state.items, hasLength(1));
+    expect(cart.state.items.single.product.id, 'silk-01');
+  });
 }

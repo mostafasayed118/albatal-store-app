@@ -30,8 +30,6 @@ abstract final class Routes {
   static const orderSuccess = '/order-success';
   static const orderInvoice = '/order-invoice';
 
-  /// Read-only standalone reviews route (Checkpoint B, screen 13).
-  static const reviews = '/reviews';
   static const support = '/support';
   static const terms = '/terms';
   static const shippingPolicy = '/shipping-policy';
@@ -73,6 +71,10 @@ abstract final class Routes {
   static const collectionDetail = '/collection/:id';
   static const adminOrderDetail = '/admin/orders/:id';
   static const adminVariantEdit = '/admin/variants/:id';
+  // P2-24: invoice/reviews carry ids in the path (no object `extra`
+  // payloads); the loader pages fetch by id.
+  static const orderInvoiceDetail = '/order-invoice/:id';
+  static const reviewsDetail = '/reviews/:productId';
 
   /// Product details for [id].
   ///
@@ -112,4 +114,12 @@ abstract final class Routes {
   /// Storefront collection page for [id].
   static String collection(String id) =>
       '/collection/${Uri.encodeComponent(id)}';
+
+  /// Customer invoice for the order [orderId] (P2-24).
+  static String orderInvoiceFor(String orderId) =>
+      '/order-invoice/${Uri.encodeComponent(orderId)}';
+
+  /// Standalone reviews for [productId] (P2-24).
+  static String reviewsFor(String productId) =>
+      '/reviews/${Uri.encodeComponent(productId)}';
 }

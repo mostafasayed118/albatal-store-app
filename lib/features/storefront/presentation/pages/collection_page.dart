@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/entities/collection.dart';
+import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/stitch/stitch_product_grid_card.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/theme/grid_delegate.dart';
+import '../cubit/cart_cubit.dart';
 import '../cubit/collection_cubit.dart';
+import '../cubit/wishlist_cubit.dart';
 
 /// Storefront collection page (migration 092): member products in the
 /// order the admin saved them.
@@ -57,9 +60,44 @@ class CollectionPage extends StatelessWidget {
                   itemCount: products.length,
                   itemBuilder: (context, index) {
                     final product = products[index];
-                    return StitchProductGridCard(
-                      product: product,
-                      onTap: () => context.push(Routes.product(product.id)),
+                    // P2-06: same wishlist heart + quick-add as the
+                    // catalog/home cards. Fail-soft (pre-DI tests mount
+                    // the page with only a CollectionCubit): a missing
+                    // cubit hides its action instead of throwing.
+                    WishlistCubit? wishlistCubit;
+                    try {
+                      wishlistCubit = context.read<WishlistCubit>();
+                    } catch (_) {
+                      wishlistCubit = null;
+                    }
+                    CartCubit? cartCubit;
+                    try {
+                      cartCubit = context.read<CartCubit>();
+                    } catch (_) {
+                      cartCubit = null;
+                    }
+                    Widget buildCard(bool isWishlisted) =>
+                        StitchProductGridCard(
+                          product: product,
+                          onTap: () => context.push(Routes.product(product.id)),
+                          onWishlist: wishlistCubit == null
+                              ? null
+                              : () {
+                                  wishlistCubit!.toggle(product.id);
+                                },
+                          isWishlisted: isWishlisted,
+                          onAddToCart: cartCubit == null
+                              ? null
+                              : () {
+                                  cartCubit!.add(product);
+                                  showConfirmation(context, l.addedToCart);
+                                },
+                        );
+                    if (wishlistCubit == null) return buildCard(false);
+                    return BlocSelector<WishlistCubit, WishlistState, bool>(
+                      bloc: wishlistCubit,
+                      selector: (wishlist) => wishlist.ids.contains(product.id),
+                      builder: (_, isWishlisted) => buildCard(isWishlisted),
                     );
                   },
                 ),

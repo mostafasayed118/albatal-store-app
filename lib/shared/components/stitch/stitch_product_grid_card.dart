@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/entities/product.dart';
 import '../../components/feedback.dart';
 import '../../extensions/build_context_x.dart';
+import '../../l10n/catalog_category_label.dart';
 import '../../l10n/money_copy.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/contrast.dart';
@@ -135,6 +136,42 @@ class StitchProductGridCard extends StatelessWidget {
                           ),
                         ),
                       ),
+                      // Quick-add bottom-end overlay on the media (P2-06):
+                      // it used to sit in the price row, where its 48px
+                      // squeezed the price text to a clip at 1.4x scale
+                      // (caught by home_text_scale_test). Overlaying the
+                      // image leaves the price row at full width.
+                      if (onAddToCart != null)
+                        PositionedDirectional(
+                          bottom: 8,
+                          end: 8,
+                          child: Semantics(
+                            button: true,
+                            label: '${l.addToCart}, ${product.name}',
+                            child: SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: FilledButton(
+                                key: ValueKey('catalogQuickAdd_${product.id}'),
+                                onPressed: () {
+                                  hapticTap();
+                                  onAddToCart!();
+                                },
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.secondaryContainer,
+                                  foregroundColor: AppColors.onPrimary,
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: const Size(48, 48),
+                                  shape: const CircleBorder(),
+                                ),
+                                child: const Icon(
+                                  Icons.add_shopping_cart,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -153,7 +190,7 @@ class StitchProductGridCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        product.category,
+                        catalogCategoryLabel(l, product.category),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.labelSmall?.copyWith(
@@ -192,37 +229,6 @@ class StitchProductGridCard extends StatelessWidget {
                               ],
                             ),
                           ),
-                          if (onAddToCart != null) ...[
-                            const SizedBox(width: 4),
-                            Semantics(
-                              button: true,
-                              label: '${l.addToCart}, ${product.name}',
-                              child: SizedBox(
-                                width: 48,
-                                height: 48,
-                                child: FilledButton(
-                                  key:
-                                      ValueKey('catalogQuickAdd_${product.id}'),
-                                  onPressed: () {
-                                    hapticTap();
-                                    onAddToCart!();
-                                  },
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor:
-                                        AppColors.secondaryContainer,
-                                    foregroundColor: AppColors.onPrimary,
-                                    padding: EdgeInsets.zero,
-                                    minimumSize: const Size(48, 48),
-                                    shape: const CircleBorder(),
-                                  ),
-                                  child: const Icon(
-                                    Icons.add_shopping_cart,
-                                    size: 18,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ],

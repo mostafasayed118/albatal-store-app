@@ -638,6 +638,12 @@ abstract class AppLocalizations {
   /// **'Tap the heart on any product to save it here.'**
   String get wishlistEmptyBody;
 
+  /// No description provided for @wishlistSignInSyncPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync your wishlist across devices.'**
+  String get wishlistSignInSyncPrompt;
+
   /// No description provided for @length.
   ///
   /// In en, this message translates to:
@@ -1915,6 +1921,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Category'**
   String get category;
+
+  /// No description provided for @categoryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get categoryAll;
+
+  /// No description provided for @categorySilk.
+  ///
+  /// In en, this message translates to:
+  /// **'Silk'**
+  String get categorySilk;
+
+  /// No description provided for @categoryCotton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cotton'**
+  String get categoryCotton;
+
+  /// No description provided for @categoryVelvet.
+  ///
+  /// In en, this message translates to:
+  /// **'Velvet'**
+  String get categoryVelvet;
+
+  /// No description provided for @categoryLinen.
+  ///
+  /// In en, this message translates to:
+  /// **'Linen'**
+  String get categoryLinen;
+
+  /// No description provided for @categoryWool.
+  ///
+  /// In en, this message translates to:
+  /// **'Wool'**
+  String get categoryWool;
+
+  /// No description provided for @categoryChiffon.
+  ///
+  /// In en, this message translates to:
+  /// **'Chiffon'**
+  String get categoryChiffon;
+
+  /// No description provided for @categorySatin.
+  ///
+  /// In en, this message translates to:
+  /// **'Satin'**
+  String get categorySatin;
+
+  /// No description provided for @categoryDenim.
+  ///
+  /// In en, this message translates to:
+  /// **'Denim'**
+  String get categoryDenim;
 
   /// No description provided for @sizeGuide.
   ///
