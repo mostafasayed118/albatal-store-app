@@ -48,10 +48,26 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Enable KVM access
+        # The emulator refuses "-accel off" ("hardware CPU accelerator is
+        # required"). GitHub's Linux runners expose /dev/kvm but the runner
+        # user may not have write access, so make it world-writable first.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
       - name: Run integration flows
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 33
           arch: x86_64
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio
+          # Scheduled run 47819888727 failed with "Timeout waiting for
+          # emulator to boot" at the runner's 600s default, so none of the
+          # five flows executed. Give a cold AVD boot the room it needs and
+          # cut the animation work while it settles.
+          emulator-boot-timeout: 1200
+          disable-animations: true
           script: flutter test integration_test -d emulator-5554 --reporter expanded
