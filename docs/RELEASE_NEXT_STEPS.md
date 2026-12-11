@@ -1,4 +1,6 @@
-# Release Next Steps — Owner Runbook
+# Release Next Steps: Owner Runbook
+
+> **Status 2026-12-08.** The 2026-09-03 completion wave below is history. Current state: master `79aa066`, CI green, 2,579 passing tests, 97.30% coverage. The release verdict is NO-GO because owner gates are open. See [RELEASE_VERDICT.md](RELEASE_VERDICT.md) for the current gate list.
 
 > Status after 2026-09-03 completion wave: staging fully verified through
 > migration 035 + `paymob-initiate` v6, everything committed/merged to

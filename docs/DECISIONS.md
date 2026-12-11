@@ -1,4 +1,6 @@
-﻿# DECISIONS.md — Phase 0 Human Authorization Register
+﻿# DECISIONS.md: Phase 0 Human Authorization Register
+
+> **SUPERSEDED 2026-12-08.** The final release decision lives in [RELEASE_VERDICT.md](RELEASE_VERDICT.md) (NO-GO). This register remains the record of the Phase 0 planning authorization.
 
 **Project:** Al Batal Elite  
 **Review date:** 2026-07-26  
