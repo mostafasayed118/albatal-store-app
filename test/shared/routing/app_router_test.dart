@@ -395,6 +395,14 @@ final class _ProbeOrdersRepository implements OrdersRepository {
   Future<Result<List<Order>>> readOrders() async => Success(orders);
 
   @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    for (final order in orders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
+  }
+
+  @override
   Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }
 

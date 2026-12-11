@@ -45,15 +45,45 @@ final class _FakeReviewsRepository implements ReviewsRepository {
 }
 
 final class _FakeOrdersRepository implements OrdersRepository {
-  _FakeOrdersRepository(this.orders);
+  _FakeOrdersRepository(
+    this.orders, {
+    List<Order>? byIdOrders,
+    this.byIdResults,
+  }) : _byIdOrders = byIdOrders ?? orders;
 
+  /// What [readOrders] returns (the bounded history surface).
   final List<Order> orders;
+
+  /// What [readOrderById] searches when [byIdResults] is not set.
+  final List<Order> _byIdOrders;
+
+  /// When set, [readOrderById] returns these results in call order
+  /// (the last one repeats), mirroring the reviews fake above.
+  final List<Result<Order>>? byIdResults;
+
   int reads = 0;
+  int byIdReads = 0;
+  final List<String> requestedIds = [];
 
   @override
   Future<Result<List<Order>>> readOrders() async {
     reads++;
     return Success(orders);
+  }
+
+  @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    final index = byIdReads;
+    byIdReads++;
+    requestedIds.add(orderId);
+    final results = byIdResults;
+    if (results != null) {
+      return results[index < results.length ? index : results.length - 1];
+    }
+    for (final order in _byIdOrders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
   }
 
   @override
@@ -77,6 +107,10 @@ final class _ThrowingReviewsRepository implements ReviewsRepository {
 
 final class _ThrowingOrdersRepository implements OrdersRepository {
   @override
+  Future<Result<Order>> readOrderById(String orderId) async =>
+      throw StateError('boom');
+
+  @override
   Future<Result<List<Order>>> readOrders() async => throw StateError('boom');
 
   @override
@@ -92,8 +126,8 @@ ProductReview _review(String productId) => ProductReview(
       createdAt: DateTime(2026, 1, 1),
     );
 
-Order _order() => Order(
-      id: 'ord-inv-1',
+Order _order([String id = 'ord-inv-1']) => Order(
+      id: id,
       items: const [
         CartItem(
           product: Product(
@@ -236,28 +270,84 @@ void main() {
   });
 
   group('OrderInvoiceLoaderPage (P2-24)', () {
-    testWidgets('resolves the order by id and renders the invoice',
+    testWidgets(
+        'resolves the order by id even when the bounded history misses it',
         (tester) async {
-      await tester.pumpWidget(
-        _invoiceEntry(_FakeOrdersRepository([_order()]), 'ord-inv-1'),
+      // The history surface only holds a newer order; the requested
+      // invoice is older than the bounded history cutoff. The loader
+      // must resolve it through the by-id lookup, never the history.
+      final repo = _FakeOrdersRepository(
+        [_order('newer-order')],
+        byIdOrders: [_order()],
       );
+
+      await tester.pumpWidget(_invoiceEntry(repo, 'ord-inv-1'));
       await tester.pumpAndSettle();
 
       expect(find.byType(CustomerInvoicePage), findsOneWidget);
       expect(find.text('#ord-inv-1'), findsOneWidget);
+      expect(repo.byIdReads, 1);
+      expect(repo.requestedIds, ['ord-inv-1']);
+      expect(repo.reads, 0);
     });
 
-    testWidgets('an unknown order id shows the error state', (tester) async {
-      await tester.pumpWidget(
-        _invoiceEntry(_FakeOrdersRepository([_order()]), 'missing'),
-      );
+    testWidgets('resolves the order by id when the history is empty',
+        (tester) async {
+      final repo = _FakeOrdersRepository(const [], byIdOrders: [_order()]);
+
+      await tester.pumpWidget(_invoiceEntry(repo, 'ord-inv-1'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CustomerInvoicePage), findsOneWidget);
+      expect(find.text('#ord-inv-1'), findsOneWidget);
+      expect(repo.byIdReads, 1);
+      expect(repo.reads, 0);
+    });
+
+    testWidgets('a missing or other-owner order id shows the error state',
+        (tester) async {
+      // The by-id lookup only knows owned orders; 'missing' resolves
+      // to a Failure there (missing or not owned are indistinguishable).
+      final repo = _FakeOrdersRepository([_order()]);
+
+      await tester.pumpWidget(_invoiceEntry(repo, 'missing'));
       await tester.pumpAndSettle();
 
       expect(find.byType(FeedbackView), findsOneWidget);
       expect(find.byType(CustomerInvoicePage), findsNothing);
+      expect(repo.byIdReads, 1);
+      expect(repo.requestedIds, ['missing']);
+      expect(repo.reads, 0);
     });
 
-    testWidgets('a throwing read shows the error state, not endless loading',
+    testWidgets('retry calls the by-id lookup again', (tester) async {
+      final repo = _FakeOrdersRepository(
+        const [],
+        byIdResults: [
+          const Failure(AppError('boom')),
+          Success(_order()),
+        ],
+      );
+
+      await tester.pumpWidget(_invoiceEntry(repo, 'ord-inv-1'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FeedbackView), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(repo.byIdReads, 1);
+
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+
+      expect(repo.byIdReads, 2);
+      expect(repo.requestedIds, ['ord-inv-1', 'ord-inv-1']);
+      expect(repo.reads, 0);
+      expect(find.byType(CustomerInvoicePage), findsOneWidget);
+      expect(find.text('#ord-inv-1'), findsOneWidget);
+    });
+
+    testWidgets(
+        'a throwing by-id read shows the error state, not endless loading',
         (tester) async {
       await tester.pumpWidget(
         _invoiceEntry(_ThrowingOrdersRepository(), 'ord-inv-1'),
@@ -282,7 +372,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(repo.reads, 2);
+      expect(repo.byIdReads, 2);
+      expect(repo.requestedIds, ['ord-inv-1', 'missing']);
+      expect(repo.reads, 0);
       expect(find.byType(CustomerInvoicePage), findsNothing);
       expect(find.byType(FeedbackView), findsOneWidget);
     });

@@ -25,6 +25,11 @@ final class _FlakyOrders implements OrdersRepository {
   }
 
   @override
+  Future<Result<Order>> readOrderById(String orderId) async => fail
+      ? const Failure(AppError('orders unavailable'))
+      : const Failure(AppError('not found'));
+
+  @override
   Future<Result<void>> cancelOrder(String orderId) async => const Success(null);
 }
 

@@ -1,5 +1,6 @@
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/orders_repository.dart';
@@ -44,6 +45,14 @@ final class _Repo implements OrdersRepository {
 
   @override
   Future<Result<List<Order>>> readOrders() async => Success(orders);
+
+  @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    for (final order in orders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
+  }
 
   @override
   Future<Result<void>> cancelOrder(String orderId) async => const Success(null);

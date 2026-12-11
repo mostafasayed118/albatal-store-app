@@ -20,7 +20,10 @@ class _FakeQueryBuilder extends Fake implements SupabaseQueryBuilder {
   final _FakeChain chain;
 
   @override
-  PostgrestFilterBuilder<PostgrestList> select([String columns = '*']) => chain;
+  PostgrestFilterBuilder<PostgrestList> select([String columns = '*']) {
+    chain.selectedColumnsLog.add(columns);
+    return chain;
+  }
 }
 
 class _FakeChain extends Fake implements PostgrestFilterBuilder<PostgrestList> {
@@ -28,8 +31,18 @@ class _FakeChain extends Fake implements PostgrestFilterBuilder<PostgrestList> {
 
   final List<Map<String, dynamic>> rows;
 
+  /// Every (column, value) pair passed to [eq], in call order.
+  final List<MapEntry<String, Object>> eqCalls = [];
+
+  /// Columns strings passed to `select`, in call order. A final list
+  /// (mutated in place) keeps this fake compliant with must_be_immutable.
+  final List<String> selectedColumnsLog = [];
+
   @override
-  PostgrestFilterBuilder<PostgrestList> eq(String column, Object value) => this;
+  PostgrestFilterBuilder<PostgrestList> eq(String column, Object value) {
+    eqCalls.add(MapEntry(column, value));
+    return this;
+  }
 
   @override
   PostgrestTransformBuilder<PostgrestList> order(
@@ -199,6 +212,90 @@ void main() {
 
       final order = (result as Success<List<Order>>).value.single;
       expect(order.address, isNull);
+    });
+  });
+
+  group('SupabaseOrdersRepository.readOrderById', () {
+    List<String> filtersOf(_FakeChain chain) =>
+        chain.eqCalls.map((e) => '${e.key}=${e.value}').toList();
+
+    test('returns the owned order and filters by user and id', () async {
+      final chain = _FakeChain([
+        _orderRow(id: 'ord-9', items: [_itemRow()]),
+      ]);
+      when(() => client.from('orders'))
+          .thenAnswer((_) => _FakeQueryBuilder(chain));
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Success<Order>>());
+      final order = (result as Success<Order>).value;
+      expect(order.id, 'ord-9');
+      expect(order.items.single.product.id, 'p1');
+      expect(order.items.single.product.name, 'Royal Silk');
+      expect(filtersOf(chain), ['user_id=u1', 'id=ord-9']);
+      // Same columns (incl. the embedded items) as readOrders.
+      expect(chain.selectedColumnsLog.single, contains('placed_at'));
+      expect(chain.selectedColumnsLog.single, contains('order_items('));
+      expect(chain.selectedColumnsLog.single, contains('product_id'));
+      expect(chain.selectedColumnsLog.single, contains('quantity'));
+    });
+
+    test('a missing row returns the not-found code', () async {
+      final chain = _FakeChain(const []);
+      when(() => client.from('orders'))
+          .thenAnswer((_) => _FakeQueryBuilder(chain));
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Failure<Order>>());
+      expect((result as Failure).error.code, kFailureNotFound);
+      expect(filtersOf(chain), ['user_id=u1', 'id=ord-9']);
+    });
+
+    test('a malformed row without a usable id returns not-found', () async {
+      final chain = _FakeChain([_orderRow(id: '')]);
+      when(() => client.from('orders'))
+          .thenAnswer((_) => _FakeQueryBuilder(chain));
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Failure<Order>>());
+      expect((result as Failure).error.code, kFailureNotFound);
+    });
+
+    test('a row whose id does not match the request returns not-found',
+        () async {
+      // With the user_id + id filters a foreign row can never be
+      // returned; the id guard keeps a mismatched row from ever
+      // resolving as the requested invoice.
+      final chain = _FakeChain([_orderRow(id: 'ord-other')]);
+      when(() => client.from('orders'))
+          .thenAnswer((_) => _FakeQueryBuilder(chain));
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Failure<Order>>());
+      expect((result as Failure).error.code, kFailureNotFound);
+    });
+
+    test('a signed-out caller gets the not-authenticated code', () async {
+      when(() => auth.currentUser).thenReturn(null);
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Failure<Order>>());
+      expect((result as Failure).error.code, kFailureNotAuthenticated);
+      verifyNever(() => client.from(any()));
+    });
+
+    test('a transport failure maps to the load code', () async {
+      when(() => client.from('orders')).thenThrow(Exception('offline'));
+
+      final result = await repo().readOrderById('ord-9');
+
+      expect(result, isA<Failure<Order>>());
+      expect((result as Failure).error.code, kFailureLoad);
     });
   });
 }

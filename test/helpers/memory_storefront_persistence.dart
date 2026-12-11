@@ -1,5 +1,6 @@
 import 'package:al_batal_elite/core/entities/order.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/data/storefront_persistence.dart'
     show OrderCodec;
@@ -63,6 +64,15 @@ final class MemoryStorefrontPersistence
   @override
   Future<Result<List<Order>>> readOrders() async =>
       Success(orderRecords.map(OrderCodec.decode).whereType<Order>().toList());
+
+  @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    final orders = orderRecords.map(OrderCodec.decode).whereType<Order>();
+    for (final order in orders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
+  }
 
   @override
   Future<Result<void>> cancelOrder(String orderId) async => const Success(null);

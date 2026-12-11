@@ -31,6 +31,18 @@ final class SupabaseOrdersRepository implements OrdersRepository {
   /// pulling unbounded history.
   static const int historyLimit = 50;
 
+  /// Columns fetched for order reads. History and by-id share them so
+  /// both surfaces decode the same shape through [_mapOrder].
+  static const String _orderColumns = '''
+            id, status, subtotal, shipping, total,
+            payment_method, address_snapshot, placed_at,
+            carrier, tracking_number, refund_needed, cancelled_at,
+            order_items(
+              product_id, product_name, size, color,
+              unit_price, quantity
+            )
+          ''';
+
   @override
   Future<Result<List<Order>>> readOrders() async {
     try {
@@ -44,15 +56,7 @@ final class SupabaseOrdersRepository implements OrdersRepository {
       // returns order_items as an array inside each order row.
       final rows = await _client
           .from('orders')
-          .select('''
-            id, status, subtotal, shipping, total,
-            payment_method, address_snapshot, placed_at,
-            carrier, tracking_number, refund_needed, cancelled_at,
-            order_items(
-              product_id, product_name, size, color,
-              unit_price, quantity
-            )
-          ''')
+          .select(_orderColumns)
           .eq('user_id', userId)
           .order('placed_at', ascending: false)
           .limit(historyLimit);
@@ -68,6 +72,44 @@ final class SupabaseOrdersRepository implements OrdersRepository {
       Log.e('readOrders failed', error: e);
       return Failure(
           AppError('Failed to load orders', cause: e, code: kFailureLoad));
+    }
+  }
+
+  @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    try {
+      final userId = _client.auth.currentUser?.id;
+      if (userId == null) {
+        return const Failure(
+            AppError('Not authenticated', code: kFailureNotAuthenticated));
+      }
+
+      // Owner-scoped single-row read: both filters are required, so a
+      // missing or foreign-owned id simply returns no row. No history
+      // bound applies — an older owned order must still resolve.
+      final rows = await _client
+          .from('orders')
+          .select(_orderColumns)
+          .eq('user_id', userId)
+          .eq('id', orderId)
+          .limit(1);
+
+      if (kDebugMode) {
+        Log.w('readOrderById: got ${rows.length} rows');
+      }
+      // Same total decode as the history read: a missing row, a row
+      // without a usable id, or a row for another id can never resolve
+      // as the requested invoice.
+      final order = rows.isEmpty ? null : _mapOrder(rows.first);
+      if (order == null || order.id != orderId) {
+        return const Failure(
+            AppError('Order not found', code: kFailureNotFound));
+      }
+      return Success(order);
+    } on Exception catch (e) {
+      Log.e('readOrderById failed', error: e);
+      return Failure(
+          AppError('Failed to load order', cause: e, code: kFailureLoad));
     }
   }
 

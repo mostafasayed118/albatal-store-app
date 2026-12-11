@@ -280,6 +280,14 @@ class FakeOrdersRepository implements OrdersRepository {
   Future<Result<List<Order>>> readOrders() async => Success(List.of(_orders));
 
   @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    for (final order in _orders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
+  }
+
+  @override
   Future<Result<void>> cancelOrder(String orderId) async {
     final index = _orders.indexWhere((order) => order.id == orderId);
     if (index < 0) return const Failure(AppError('not found'));

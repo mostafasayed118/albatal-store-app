@@ -5,9 +5,10 @@ import '../../../../core/error/result.dart';
 import '../../domain/repositories/orders_repository.dart';
 
 /// States for the `/order-invoice/:id` loader (P2-24): the route carries
-/// only the order id, so the cubit resolves it from the owner's order
-/// history. Data access lives here, not in the page, per the
-/// presentation/data layering guard.
+/// only the order id, so the cubit resolves it through the repository's
+/// owner-scoped by-id read — orders older than the bounded history
+/// cutoff still resolve. Data access lives here, not in the page, per
+/// the presentation/data layering guard.
 sealed class OrderInvoiceLoaderState {
   const OrderInvoiceLoaderState();
 }
@@ -37,20 +38,16 @@ final class OrderInvoiceLoaderCubit extends Cubit<OrderInvoiceLoaderState> {
   final OrdersRepository _repository;
   String? _orderId;
 
-  /// Resolves [orderId] from the owner's orders.
+  /// Resolves [orderId] through the owner-scoped by-id read.
   Future<void> load(String orderId) async {
     _orderId = orderId;
     emit(const OrderInvoiceLoading());
     try {
-      final result = await _repository.readOrders();
+      final result = await _repository.readOrderById(orderId);
       if (isClosed) return;
-      if (result is Success<List<Order>>) {
-        for (final order in result.value) {
-          if (order.id == orderId) {
-            emit(OrderInvoiceReady(order));
-            return;
-          }
-        }
+      if (result is Success<Order>) {
+        emit(OrderInvoiceReady(result.value));
+        return;
       }
       emit(const OrderInvoiceError());
     } catch (_) {
