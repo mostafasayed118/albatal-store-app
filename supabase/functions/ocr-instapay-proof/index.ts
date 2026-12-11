@@ -2,13 +2,18 @@
 // Supabase Edge Function: ocr-instapay-proof
 //
 // Admin-only assist for manual InstaPay review. Downloads the private
-// proof image with the service role, sends it to OCR.space (free tier,
-// Arabic-capable Engine 2) and returns the money/reference candidates.
+// proof image with the service role and, ONLY when the deployment opts
+// in, sends it to OCR.space (free tier, Arabic-capable Engine 2) and
+// returns the money/reference candidates.
 //
 // It NEVER writes, approves, rejects or moves money. The admin UI shows
 // the extracted values next to the proof and the admin decides.
 //
-// SECURITY:
+// SECURITY / PRIVACY:
+//   * The proof image is customer bank data and OCR.space is a third
+//     party. The call is OFF by default: the deployment must set
+//     OCR_INSTAPAY_ENABLED=true. While disabled nothing is downloaded
+//     or sent. The disclosure is in the privacy policy copy (ARB).
 //   * JWT-authenticated caller; admin checked via profiles.is_admin
 //     through the service-role client (same gate as instapay-review).
 //   * The API key lives in the function secret OCR_SPACE_API_KEY,
@@ -24,13 +29,13 @@
 
 import "https://deno.land/std@0.177.0/http/server.ts";
 import { encode } from "https://deno.land/std@0.177.0/encoding/base64.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.8";
 import {
   corsHeadersFor,
   jsonHeadersFor,
   requireCors,
 } from "../_shared/cors.ts";
-import { extractFromOcrText } from "./ocr.ts";
+import { extractFromOcrText, ocrAssistEnabled } from "./ocr.ts";
 
 export async function handleOcrInstapayProof(req: Request): Promise<Response> {
   const corsFail = requireCors(req);
@@ -99,6 +104,16 @@ export async function handleOcrInstapayProof(req: Request): Promise<Response> {
     if (profileError || profile?.is_admin !== true) {
       return new Response(JSON.stringify({ message: "Forbidden" }), {
         status: 403,
+        headers: jsonHeadersFor(req),
+      });
+    }
+
+    // Privacy gate: the proof is customer bank data and OCR.space is a
+    // third party. Off unless the deployment opts in explicitly; nothing
+    // is read from storage or uploaded while disabled.
+    if (!ocrAssistEnabled(Deno.env.get("OCR_INSTAPAY_ENABLED"))) {
+      return new Response(JSON.stringify({ message: "ocr_disabled" }), {
+        status: 503,
         headers: jsonHeadersFor(req),
       });
     }

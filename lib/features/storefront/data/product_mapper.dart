@@ -298,7 +298,7 @@ extension ProductCodec on Product {
           ? variantsRaw.whereType<Map<String, dynamic>>().toList()
           : <Map<String, dynamic>>[];
       final product = ProductCodec.fromRow(
-        row,
+        row as Map<String, dynamic>,
         variants,
         storageService: storageService,
       );

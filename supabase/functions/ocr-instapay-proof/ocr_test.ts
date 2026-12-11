@@ -1,5 +1,9 @@
 import { assertEquals } from "https://deno.land/std@0.177.0/testing/asserts.ts";
-import { extractFromOcrText, normaliseOcrText } from "./ocr.ts";
+import {
+  extractFromOcrText,
+  normaliseOcrText,
+  ocrAssistEnabled,
+} from "./ocr.ts";
 
 Deno.test("Arabic-Indic digits and separators normalise", () => {
   assertEquals(normaliseOcrText("٢٬٤٥٠٫٥٠"), "2450.50");
@@ -42,4 +46,13 @@ Deno.test("card-like long numbers are bounded out of the amount list", () => {
   const result = extractFromOcrText("card 1234567890123456 total 50.00", 5000);
   assertEquals(result.amountsMinor.includes(5000), true);
   assertEquals(result.amountsMinor.includes(123456789012345600), false);
+});
+
+Deno.test("the third-party OCR assist is opt-in only", () => {
+  assertEquals(ocrAssistEnabled("true"), true);
+  assertEquals(ocrAssistEnabled("false"), false);
+  assertEquals(ocrAssistEnabled("TRUE"), false);
+  assertEquals(ocrAssistEnabled("1"), false);
+  assertEquals(ocrAssistEnabled(""), false);
+  assertEquals(ocrAssistEnabled(undefined), false);
 });
