@@ -120,10 +120,10 @@ class PaymentCubit extends Cubit<PaymentState> {
     switch (result) {
       case PaymentSuccess():
         return true;
-      case PaymentFailed(:final message, :final code):
+      case PaymentFailed(:final error):
         emit(state.copyWith(
           status: PaymentStatus.failed,
-          errorMessage: code ?? message,
+          errorMessage: error.code ?? error.message,
         ));
         return false;
       case PaymentPending():
@@ -200,10 +200,10 @@ class PaymentCubit extends Cubit<PaymentState> {
               status: PaymentStatus.success,
               transactionId: transactionId,
             ));
-          case PaymentFailed(:final message, :final code):
+          case PaymentFailed(:final error):
             _complete(state.copyWith(
               status: PaymentStatus.failed,
-              errorMessage: code ?? message,
+              errorMessage: error.code ?? error.message,
             ));
           case PaymentPending():
             break;

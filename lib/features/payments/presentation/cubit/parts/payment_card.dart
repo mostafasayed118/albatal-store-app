@@ -16,10 +16,10 @@ extension PaymentCardFlow on PaymentCubit {
       method: PaymentMethod.paymobCard.serverValue,
     );
     if (isClosed) return;
-    if (methodResult case PaymentFailed(:final message, :final code)) {
+    if (methodResult case PaymentFailed(:final error)) {
       emitState(state.copyWith(
         status: PaymentStatus.failed,
-        errorMessage: code ?? message,
+        errorMessage: error.code ?? error.message,
       ));
       return;
     }
@@ -57,10 +57,10 @@ extension PaymentCardFlow on PaymentCubit {
           status: PaymentStatus.success,
           transactionId: transactionId,
         ));
-      case PaymentFailed(:final message, :final code):
+      case PaymentFailed(:final error):
         emitState(state.copyWith(
           status: PaymentStatus.failed,
-          errorMessage: code ?? message,
+          errorMessage: error.code ?? error.message,
         ));
       case PaymentCancelled():
         emitState(state.copyWith(status: PaymentStatus.cancelled));

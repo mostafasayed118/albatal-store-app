@@ -286,6 +286,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wishlistEmptyBody => 'اضغط على أيقونة القلب في أي منتج لحفظه هنا.';
 
   @override
+  String get wishlistSignInSyncPrompt =>
+      'سجّل الدخول لمزامنة المفضلة على جميع أجهزتك.';
+
+  @override
   String get length => 'الطول';
 
   @override
@@ -1022,6 +1026,33 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get category => 'الفئة';
+
+  @override
+  String get categoryAll => 'الكل';
+
+  @override
+  String get categorySilk => 'حرير';
+
+  @override
+  String get categoryCotton => 'قطن';
+
+  @override
+  String get categoryVelvet => 'مخمل';
+
+  @override
+  String get categoryLinen => 'كتان';
+
+  @override
+  String get categoryWool => 'صوف';
+
+  @override
+  String get categoryChiffon => 'شيفون';
+
+  @override
+  String get categorySatin => 'ساتان';
+
+  @override
+  String get categoryDenim => 'دنيم';
 
   @override
   String get sizeGuide => 'دليل المقاسات';

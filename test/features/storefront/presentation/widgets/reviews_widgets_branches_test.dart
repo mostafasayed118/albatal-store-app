@@ -2,6 +2,7 @@ import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/product_review.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/reviews_repository.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/product_reviews_loader_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/cubit/reviews_cubit.dart';
 import 'package:al_batal_elite/features/storefront/presentation/pages/reviews_page.dart';
 import 'package:al_batal_elite/features/storefront/presentation/widgets/reviews/review_submit_sheet.dart';
@@ -157,9 +158,14 @@ void main() {
               Scaffold(body: ReviewsInlineList(reviews: _reviews(12))),
         ),
         GoRoute(
-          path: Routes.reviews,
-          builder: (_, s) =>
-              ReviewsPage(reviews: s.extra as List<ProductReview>),
+          // P2-24: id in the path; the loader page fetches by product id.
+          path: Routes.reviewsDetail,
+          builder: (_, s) => BlocProvider(
+            key: ValueKey('reviews-${s.pathParameters['productId']!}'),
+            create: (_) => ProductReviewsLoaderCubit(_Reviews(_reviews(12)))
+              ..load(s.pathParameters['productId']!),
+            child: const ReviewsLoaderPage(),
+          ),
         ),
       ],
     );

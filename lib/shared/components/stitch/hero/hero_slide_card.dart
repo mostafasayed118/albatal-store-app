@@ -117,6 +117,12 @@ class HeroSlideCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         slide.subtitle!,
+                        // P2-16: cap the offer line so a long subtitle
+                        // can never push the eyebrow off the top edge
+                        // of the card at large text scales (the hero
+                        // box itself now tracks the full 2.0 scale).
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
                         style: textTheme.bodyMedium?.copyWith(
                           color: scheme.secondaryFixed,
                           fontWeight: FontWeight.w600,

@@ -117,4 +117,49 @@ void main() {
     expect(cart.state.items, isEmpty);
     expect(wishlist.state.ids, isEmpty);
   });
+
+  // P2-30: the adapter holds a BuildContext; once the tree that owned
+  // it is gone, reads must fail safe instead of using a stale context.
+  testWidgets('adapter fails safe after its context is unmounted',
+      (tester) async {
+    final authRepository = _AuthRepository();
+    final auth = AuthCubit(
+      authRepository: authRepository,
+      profileRepository: StubProfileRepository(),
+    );
+    final cart = CartCubit(_CartRepository());
+    final wishlist = WishlistCubit(_WishlistRepository());
+    await wishlist.restore();
+    addTearDown(() async {
+      await auth.close();
+      await cart.close();
+      await wishlist.close();
+    });
+
+    late BuildContext context;
+    await tester.pumpWidget(MultiBlocProvider(
+      providers: [
+        BlocProvider.value(value: auth),
+        BlocProvider.value(value: cart),
+        BlocProvider.value(value: wishlist),
+      ],
+      child: Builder(builder: (c) {
+        context = c;
+        return const SizedBox.shrink();
+      }),
+    ));
+
+    final adapter = SettingsAccountAdapter(context);
+
+    // Unmount the whole provider tree (the captured element dies).
+    await tester.pumpWidget(const SizedBox.shrink());
+
+    expect(adapter.isAuthenticated, isFalse);
+    final result = await adapter.deleteAccount(email: 'user@example.com');
+    expect(result, isA<Failure<void>>());
+    expect(authRepository.deletedEmails, isEmpty);
+    // Must not throw, and must not touch the guest stores blindly.
+    adapter.clearGuestData();
+    expect(wishlist.state.ids, {'p1'});
+  });
 }

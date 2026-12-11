@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../shared/extensions/build_context_x.dart';
-import '../../../../auth/auth.dart';
+// P2-30: deep import — the auth barrel is domain-only (no AuthCubit).
+import '../../../../auth/presentation/cubit/auth_cubit.dart';
 import 'home_helpers.dart';
 
 /// Home app-bar title: time-of-day greeting + brand name.

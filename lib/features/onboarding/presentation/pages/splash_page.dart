@@ -166,23 +166,37 @@ class _SplashPageState extends State<SplashPage>
                   opacity: _logoOpacity,
                   child: SlideTransition(
                     position: _logoOffset,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const BrandLogo.lockup(
-                          height: 240,
-                          tone: BrandLogoTone.onDark,
-                        ),
-                        const SizedBox(height: 24),
-                        Container(
-                          width: 48,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: colorScheme.secondary,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ],
+                    // P2-14: the lockup height follows the available
+                    // space instead of a fixed 240dp that overflowed
+                    // the centered column on short screens (landscape,
+                    // small phones). 240dp remains the design size on
+                    // tall phones; width is handled by BoxFit.contain
+                    // inside BrandLogo.
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final scaled = constraints.maxHeight * .35;
+                        final logoHeight = scaled > 240
+                            ? 240.0
+                            : (scaled < 96 ? 96.0 : scaled);
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            BrandLogo.lockup(
+                              height: logoHeight,
+                              tone: BrandLogoTone.onDark,
+                            ),
+                            const SizedBox(height: 24),
+                            Container(
+                              width: 48,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: colorScheme.secondary,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ),

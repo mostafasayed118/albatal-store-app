@@ -1,4 +1,5 @@
 import '../../../../core/entities/money.dart';
+import '../../../../core/error/app_error.dart';
 
 /// Supported payment methods for the Egyptian market.
 enum PaymentMethod {
@@ -38,6 +39,11 @@ class PaymentFailed extends PaymentResult {
   const PaymentFailed({required this.message, this.code});
   final String message;
   final String? code;
+
+  /// P2-29: the single failure carrier shared with
+  /// [InstapayUnavailable] — consumers read `error.code ?? error.message`
+  /// instead of destructuring parallel message/code fields per family.
+  AppError get error => AppError(message, code: code);
 }
 
 class PaymentPending extends PaymentResult {
@@ -84,4 +90,7 @@ class InstapayUnavailable extends InstapayInitiation {
   const InstapayUnavailable({required this.message, this.code});
   final String message;
   final String? code;
+
+  /// P2-29: same shared [AppError] carrier as [PaymentFailed.error].
+  AppError get error => AppError(message, code: code);
 }

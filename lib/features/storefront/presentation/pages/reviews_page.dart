@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../shared/components/app_card.dart';
+import '../../../../shared/components/feedback_view.dart';
 import '../../../../shared/components/responsive_scaffold.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../domain/entities/product_review.dart';
+import '../cubit/product_reviews_loader_cubit.dart';
 import '../widgets/reviews/review_tile.dart';
 
 /// Read-only standalone reviews route (Checkpoint B, screen 13).
@@ -174,6 +177,38 @@ final class _RatingBar extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Route entry for `/reviews/:productId` (P2-24): renders the state of
+/// the [ProductReviewsLoaderCubit] the composition root provides. The
+/// cubit fetches the full approved history by product id instead of the
+/// list crossing the route boundary through `extra`; a failed fetch
+/// shows the shared error state with a retry, and success renders the
+/// unchanged [ReviewsPage].
+final class ReviewsLoaderPage extends StatelessWidget {
+  const ReviewsLoaderPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return BlocBuilder<ProductReviewsLoaderCubit, ProductReviewsLoaderState>(
+      builder: (context, state) => switch (state) {
+        ProductReviewsReady(:final reviews) => ReviewsPage(reviews: reviews),
+        ProductReviewsLoading() => Scaffold(
+            appBar: AppBar(title: Text(l.customerReviews)),
+            body: const FeedbackView(type: FeedbackViewType.loading),
+          ),
+        ProductReviewsError() => Scaffold(
+            appBar: AppBar(title: Text(l.customerReviews)),
+            body: FeedbackView(
+              type: FeedbackViewType.error,
+              onAction: () =>
+                  context.read<ProductReviewsLoaderCubit>().reload(),
+            ),
+          ),
+      },
     );
   }
 }

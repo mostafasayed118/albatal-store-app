@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../shared/theme/app_colors.dart';
+
 /// Single pipeline for rendering a product image.
 ///
 /// The null → texture-icon / http → `CachedNetworkImage` / asset →
@@ -47,7 +49,8 @@ class ProductImageResolver extends StatelessWidget {
   Widget _fallback() => ColoredBox(
         color: Color(imageColor),
         child: Center(
-          child: Icon(Icons.texture, color: Colors.white, size: iconSize),
+          // P2-20: token, value-identical to Colors.white.
+          child: Icon(Icons.texture, color: AppColors.white, size: iconSize),
         ),
       );
 

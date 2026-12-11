@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/entities/money.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/catalog_category_label.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../domain/entities/catalog_filters.dart';
 import '../catalog_fabric_label.dart';
@@ -27,7 +28,7 @@ class ActiveFiltersBar extends StatelessWidget {
 
     if (state.filters.category != 'All') {
       chips.add(_filterChip(
-        label: state.filters.category,
+        label: catalogCategoryLabel(l, state.filters.category),
         onDeleted: () =>
             catalog.applyFilters(state.filters.copyWith(category: 'All')),
       ));

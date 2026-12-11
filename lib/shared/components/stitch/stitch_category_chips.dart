@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../extensions/build_context_x.dart';
+import '../../l10n/catalog_category_label.dart';
+
 /// Stitch circular category chips — 78dp track, 56dp circles.
 ///
 /// Stitch HTML uses horizontal pill chips; this maps to circular tactile
@@ -38,11 +41,14 @@ class StitchCategoryChips extends StatelessWidget {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
           final cat = categories[i];
+          // Display is localized (P2-12); selection still carries the
+          // raw stored value so filtering is unchanged.
+          final label = catalogCategoryLabel(context.l10n, cat);
           final isActive = cat == selected;
           return Semantics(
             button: true,
             selected: isActive,
-            label: cat,
+            label: label,
             child: InkWell(
               onTap: () => onSelect(cat),
               borderRadius: BorderRadius.circular(16),
@@ -78,7 +84,7 @@ class StitchCategoryChips extends StatelessWidget {
                   // slack, so nothing changes at the default scale.
                   Flexible(
                     child: Text(
-                      cat,
+                      label,
                       style: textTheme.labelSmall?.copyWith(
                         color: isActive
                             ? scheme.onSurface

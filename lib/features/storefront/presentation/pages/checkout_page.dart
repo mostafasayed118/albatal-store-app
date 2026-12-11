@@ -13,7 +13,8 @@ import '../../../../shared/l10n/failure_copy.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/routing/payment_route_args.dart';
 import '../../../../shared/services/analytics_service.dart';
-import '../../../addresses/addresses.dart';
+// P2-30: deep import — the addresses barrel is domain-only.
+import '../../../addresses/presentation/cubit/addresses_cubit.dart';
 import '../../domain/repositories/auth_session_port.dart';
 import '../../domain/repositories/checkout_repository.dart';
 import '../../domain/repositories/coupons_repository.dart';

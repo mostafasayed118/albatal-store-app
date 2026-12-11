@@ -9,6 +9,14 @@ import '../../../../core/error/result.dart';
 abstract interface class OrdersRepository {
   Future<Result<List<Order>>> readOrders();
 
+  /// Resolves one owned order by id (the invoice route).
+  ///
+  /// History bounds do not apply here: an owned order older than the
+  /// [readOrders] cutoff must still resolve. Returns a [Failure] when
+  /// the order is missing or not owned, when the stored row cannot be
+  /// decoded to the requested id, or when there is no signed-in user.
+  Future<Result<Order>> readOrderById(String orderId);
+
   /// Customer-initiated cancellation. The server owns ownership, status
   /// and stock rules; the client only forwards the request.
   Future<Result<void>> cancelOrder(String orderId);

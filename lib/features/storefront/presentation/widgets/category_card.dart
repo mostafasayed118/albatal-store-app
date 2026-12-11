@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../shared/components/app_card.dart';
 import '../../../../shared/extensions/build_context_x.dart';
+import '../../../../shared/l10n/catalog_category_label.dart';
+import '../../../../shared/theme/app_colors.dart';
 import '../catalog_constants.dart';
 import 'fabric_weave_painter.dart';
 
@@ -39,9 +41,12 @@ class CategoryCard extends StatelessWidget {
                 children: [
                   CustomPaint(painter: FabricWeavePainter(baseColor: tint)),
                   // Soft scrim keeps the white glyph legible on any tint.
-                  Container(color: Colors.black12),
+                  // P2-20: theme tokens, value-identical to the former
+                  // Colors.black12 / Colors.white literals.
+                  Container(color: AppColors.black.withValues(alpha: .12)),
                   const Center(
-                    child: Icon(Icons.texture, color: Colors.white, size: 30),
+                    child:
+                        Icon(Icons.texture, color: AppColors.white, size: 30),
                   ),
                 ],
               ),
@@ -53,7 +58,7 @@ class CategoryCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    category,
+                    catalogCategoryLabel(l, category),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.titleSmall

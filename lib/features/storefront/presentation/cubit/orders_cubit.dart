@@ -38,7 +38,7 @@ final class OrdersState extends Equatable {
   final String? cancellingOrderId;
 
   /// Lazy storage for the tab views (same pattern as CatalogState's
-  /// `_CatalogMemos`): the orders page reads all three tabs per build,
+  /// `CatalogMemos`): the orders page reads all three tabs per build,
   /// so each O(n) filter + O(k log k) sort runs once per state.
   final _OrdersMemos _m = _OrdersMemos();
 

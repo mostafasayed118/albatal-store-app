@@ -475,5 +475,31 @@ void main() {
 
       expect(find.text('2 / 3'), findsOneWidget);
     });
+
+    // P2-19: a page swipe updates only the counter title. The gallery
+    // subtree (and its image providers) must NOT rebuild — same widget
+    // instance before and after the swipe.
+    testWidgets('swiping pages does not rebuild the gallery subtree',
+        (tester) async {
+      await tester.pumpWidget(_l10n((context) => const ZoomGallery(
+            images: [
+              'assets/images/1.svg',
+              'https://example.com/a.jpg',
+              'http://example.com/b.jpg',
+            ],
+            initialIndex: 0,
+            imageColor: 0xFF176B57,
+          )));
+      await tester.pump();
+
+      final before = tester.widget(find.byType(PhotoViewGallery));
+
+      await tester.drag(find.byType(PhotoViewGallery), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 / 3'), findsOneWidget);
+      expect(identical(tester.widget(find.byType(PhotoViewGallery)), before),
+          isTrue);
+    });
   });
 }

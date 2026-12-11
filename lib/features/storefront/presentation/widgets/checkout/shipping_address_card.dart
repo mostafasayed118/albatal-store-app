@@ -6,7 +6,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../core/entities/address.dart';
 import '../../../../../generated/l10n/app_localizations.dart';
 import '../../../../../shared/components/app_card.dart';
-import '../../../../addresses/addresses.dart';
+// P2-30: deep imports — the addresses barrel is domain-only.
+import '../../../../addresses/presentation/cubit/addresses_cubit.dart';
+import '../../../../addresses/presentation/widgets/address_form.dart';
 import '../../cubit/checkout_cubit.dart';
 import '../address_picker.dart';
 

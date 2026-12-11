@@ -131,7 +131,7 @@ class _OrdersPageState extends State<OrdersPage> {
                               cancellingOrderId: state.cancellingOrderId,
                               pillFilter: _pillFilter,
                               onInvoice: (order) => context
-                                  .push(Routes.orderInvoice, extra: order)),
+                                  .push(Routes.orderInvoiceFor(order.id))),
                           OrderList(
                               orders: state.completed,
                               emptyMessage: l.noCompletedOrders,
@@ -143,7 +143,7 @@ class _OrdersPageState extends State<OrdersPage> {
                               cancellingOrderId: state.cancellingOrderId,
                               pillFilter: _pillFilter,
                               onInvoice: (order) => context
-                                  .push(Routes.orderInvoice, extra: order)),
+                                  .push(Routes.orderInvoiceFor(order.id))),
                           OrderList(
                               orders: state.cancelled,
                               emptyMessage: l.noCancelledOrders,
@@ -152,7 +152,7 @@ class _OrdersPageState extends State<OrdersPage> {
                               cancellingOrderId: state.cancellingOrderId,
                               pillFilter: _pillFilter,
                               onInvoice: (order) => context
-                                  .push(Routes.orderInvoice, extra: order)),
+                                  .push(Routes.orderInvoiceFor(order.id))),
                         ],
                       ),
                     ),

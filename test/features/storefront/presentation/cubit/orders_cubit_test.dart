@@ -101,6 +101,10 @@ class _FailingOrdersRepository implements OrdersRepository {
       const Failure(AppError('read failed'));
 
   @override
+  Future<Result<Order>> readOrderById(String orderId) async =>
+      const Failure(AppError('read failed'));
+
+  @override
   Future<Result<void>> cancelOrder(String orderId) async =>
       const Failure(AppError('cancel failed'));
 }

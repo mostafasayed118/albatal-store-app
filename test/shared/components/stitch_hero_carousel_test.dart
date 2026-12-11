@@ -1,10 +1,14 @@
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations_ar.dart';
 import 'package:al_batal_elite/generated/l10n/app_localizations_en.dart';
 import 'package:al_batal_elite/shared/components/stitch/stitch_hero_carousel.dart';
+import 'package:al_batal_elite/shared/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/app_fonts.dart';
 
 /// The factory's subtitle is shopper copy, so it takes an
 /// [AppLocalizations] (audit UX-019); these value-object assertions are not
@@ -122,6 +126,61 @@ void main() {
     // Locale-correct shopper copy, not the legacy '850 EGY' label.
     expect(slide.subtitle, '850 EGP');
     expect(slide.swatchColor, const Color(0xFF176B57));
+  });
+
+  test('product slide eyebrow localizes the category', () {
+    final slide =
+        StitchHeroSlide.fromProduct(_product('x'), l10n: AppLocalizationsAr());
+    expect(slide.eyebrow, 'حرير');
+  });
+
+  // P2-16: the hero box used to grow only to 1.4x while slide text
+  // scales to the system 2.0 — long copy clipped above the card edge.
+  testWidgets('slide copy stays inside the hero at 2.0 text scale',
+      (tester) async {
+    await loadAppFonts();
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+        child: Scaffold(
+          body: StitchHeroCarousel(slides: [
+            StitchHeroSlide.promo(
+              eyebrow: 'New Arrival',
+              title: 'New Silk Collection',
+              subtitle:
+                  'Limited offer on premium Egyptian silk fabrics ends soon, shop the curated edit today',
+              ctaLabel: 'Shop Now',
+              onTap: () {},
+            ),
+          ]),
+        ),
+      ),
+    ));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    final heroRect = tester.getRect(find.byType(StitchHeroCarousel));
+    // 180dp design height tracks the full 2.0 scale.
+    expect(heroRect.height, 360);
+    for (final text in [
+      'New Arrival',
+      'New Silk Collection',
+      'Shop Now',
+    ]) {
+      final rect = tester.getRect(find.text(text));
+      expect(
+        heroRect.contains(rect.topLeft) && heroRect.contains(rect.bottomRight),
+        isTrue,
+        reason: '$text must not clip outside the hero at 2.0x',
+      );
+    }
   });
 
   test('a product slide takes the DETAIL render, not the card-width copy', () {

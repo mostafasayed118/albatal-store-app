@@ -1,8 +1,13 @@
 import 'dart:async';
 
 import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/core/entities/profile.dart';
 import 'package:al_batal_elite/core/error/app_error.dart';
 import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/auth/domain/entities/auth_outcome.dart';
+import 'package:al_batal_elite/features/auth/domain/repositories/auth_repository.dart';
+import 'package:al_batal_elite/features/auth/domain/repositories/profile_repository.dart';
+import 'package:al_batal_elite/features/auth/presentation/cubit/auth_cubit.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/catalog_repository.dart';
 import 'package:al_batal_elite/features/storefront/domain/repositories/wishlist_repository.dart';
@@ -133,6 +138,72 @@ final class _RecordingNotifications implements NotificationService {
   }
 }
 
+final class _StubAuthRepository implements AuthRepository {
+  _StubAuthRepository({required this.signedIn});
+
+  final bool signedIn;
+  final authChanges = StreamController<Authenticated?>.broadcast();
+
+  @override
+  Stream<Authenticated?> get authStateChanges => authChanges.stream;
+
+  @override
+  Future<Result<Authenticated?>> checkSession() async =>
+      signedIn ? const Success(Authenticated('user-1')) : const Success(null);
+
+  @override
+  Future<Result<void>> completeOAuthCallback(Uri uri) async =>
+      const Success(null);
+
+  @override
+  Future<Result<AuthOutcome>> signUp({
+    required String email,
+    required String password,
+    String? fullName,
+  }) async =>
+      const Success(ConfirmationRequired());
+
+  @override
+  Future<Result<Authenticated>> signIn({
+    required String email,
+    required String password,
+  }) async =>
+      const Success(Authenticated('user-1'));
+
+  @override
+  Future<Result<void>> resetPassword(String email) async => const Success(null);
+
+  @override
+  Future<Result<void>> updatePassword(String newPassword) async =>
+      const Success(null);
+
+  @override
+  Future<Result<void>> signOut() async => const Success(null);
+
+  @override
+  Future<Result<void>> deleteAccount({required String email}) async =>
+      const Success(null);
+}
+
+final class _StubProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<Profile?>> readProfile(String userId) async =>
+      Success(Profile(id: userId));
+
+  @override
+  Future<Result<void>> upsertProfile(Profile profile) async =>
+      const Success(null);
+}
+
+Future<AuthCubit> _authCubit({required bool signedIn}) async {
+  final cubit = AuthCubit(
+    authRepository: _StubAuthRepository(signedIn: signedIn),
+    profileRepository: _StubProfileRepository(),
+  );
+  await cubit.checkSession();
+  return cubit;
+}
+
 final class _MemAlertStore implements BackInStockAlertStore {
   Set<String> watched = {};
 
@@ -152,10 +223,12 @@ Widget _app(
   required WishlistCubit wishlist,
   required CatalogCubit catalog,
   NotificationService? notifications,
+  AuthCubit? auth,
 }) {
   final persistence = MemoryStorefrontPersistence();
   return MultiBlocProvider(
     providers: [
+      if (auth != null) BlocProvider<AuthCubit>.value(value: auth),
       BlocProvider.value(value: wishlist),
       BlocProvider(create: (_) => catalog),
       BlocProvider(create: (_) => CartCubit(persistence)),
@@ -187,6 +260,10 @@ GoRouter _router({
         GoRoute(
           path: '/product/:id',
           builder: (_, __) => const Scaffold(body: Text('Product stub')),
+        ),
+        GoRoute(
+          path: '/sign-in',
+          builder: (_, __) => const Scaffold(body: Text('Sign-in stub')),
         ),
       ],
     );
@@ -345,5 +422,59 @@ void main() {
     expect(notifications.backInStock, hasLength(1));
     expect(notifications.backInStock.single.title, 'Back in stock');
     expect(notifications.backInStock.single.body, contains('Fabric p1'));
+  });
+
+  testWidgets('a guest sees the optional sign-in sync offer (P2-34)',
+      (tester) async {
+    final wishlist = WishlistCubit(_WishlistRepo());
+    await wishlist.restore();
+    final catalog = CatalogCubit(_EmptyCatalog());
+    await catalog.load();
+    final auth = await _authCubit(signedIn: false);
+    addTearDown(auth.close);
+
+    await tester.pumpWidget(
+      _app(
+        _router(wishlist: wishlist, catalog: catalog),
+        wishlist: wishlist,
+        catalog: catalog,
+        auth: auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Sign in to sync your wishlist across devices.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign-in stub'), findsOneWidget);
+  });
+
+  testWidgets('a signed-in shopper sees no sync offer (P2-34)', (tester) async {
+    final wishlist = WishlistCubit(_WishlistRepo());
+    await wishlist.restore();
+    final catalog = CatalogCubit(_EmptyCatalog());
+    await catalog.load();
+    final auth = await _authCubit(signedIn: true);
+    addTearDown(auth.close);
+
+    await tester.pumpWidget(
+      _app(
+        _router(wishlist: wishlist, catalog: catalog),
+        wishlist: wishlist,
+        catalog: catalog,
+        auth: auth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Sign in to sync your wishlist across devices.'),
+      findsNothing,
+    );
   });
 }

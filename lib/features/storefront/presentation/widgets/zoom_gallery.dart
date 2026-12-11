@@ -45,17 +45,38 @@ class ZoomGallery extends StatefulWidget {
 class _ZoomGalleryState extends State<ZoomGallery> {
   late final PageController _controller;
   final FocusNode _shortcutFocus = FocusNode();
-  late int _current;
+
+  /// P2-19: the counter is the ONLY thing a page swipe changes, so it
+  /// lives in a notifier listened to solely by the AppBar title. The
+  /// Scaffold/gallery subtree never rebuilds (and image providers are
+  /// never recreated) just to update "2 / 3".
+  late final ValueNotifier<int> _current;
+
+  /// Resolved once per image list; swiping reuses the same instances.
+  late List<ImageProvider?> _providers;
+
+  List<ImageProvider?> _resolveProviders(List<String> images) =>
+      images.map(ZoomGallery.imageProviderFor).toList(growable: false);
 
   @override
   void initState() {
     super.initState();
-    _current = widget.initialIndex;
+    _current = ValueNotifier<int>(widget.initialIndex);
+    _providers = _resolveProviders(widget.images);
     _controller = PageController(initialPage: widget.initialIndex);
   }
 
   @override
+  void didUpdateWidget(ZoomGallery oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.images, widget.images)) {
+      _providers = _resolveProviders(widget.images);
+    }
+  }
+
+  @override
   void dispose() {
+    _current.dispose();
     _controller.dispose();
     _shortcutFocus.dispose();
     super.dispose();
@@ -67,8 +88,8 @@ class _ZoomGalleryState extends State<ZoomGallery> {
         size: 120,
       );
 
-  PhotoViewGalleryPageOptions _pageOption(String source) {
-    final provider = ZoomGallery.imageProviderFor(source);
+  PhotoViewGalleryPageOptions _pageOption(int index) {
+    final provider = _providers[index];
     if (provider == null) {
       return PhotoViewGalleryPageOptions.customChild(
         childSize: const Size(120, 120),
@@ -110,7 +131,11 @@ class _ZoomGalleryState extends State<ZoomGallery> {
               backgroundColor: AppColors.black,
               foregroundColor: AppColors.white,
               automaticallyImplyLeading: false,
-              title: Text('${_current + 1} / ${widget.images.length}'),
+              title: ValueListenableBuilder<int>(
+                valueListenable: _current,
+                builder: (_, current, __) =>
+                    Text('${current + 1} / ${widget.images.length}'),
+              ),
               actions: [
                 IconButton(
                   tooltip: l10n.galleryClose,
@@ -124,11 +149,11 @@ class _ZoomGalleryState extends State<ZoomGallery> {
                 PhotoViewGallery.builder(
                   itemCount: widget.images.length,
                   pageController: _controller,
-                  onPageChanged: (i) => setState(() => _current = i),
+                  onPageChanged: (i) => _current.value = i,
                   backgroundDecoration:
                       const BoxDecoration(color: AppColors.black),
                   loadingBuilder: (_, __) => Center(child: _fallback()),
-                  builder: (_, index) => _pageOption(widget.images[index]),
+                  builder: (_, index) => _pageOption(index),
                 ),
                 Positioned(
                   left: 16,
@@ -140,8 +165,9 @@ class _ZoomGalleryState extends State<ZoomGallery> {
                           ? '${l10n.galleryZoomHint} · ${l10n.gallerySwipeHint}'
                           : l10n.galleryZoomHint,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white70,
+                      // P2-20: token, value-identical to Colors.white70.
+                      style: TextStyle(
+                        color: AppColors.white.withValues(alpha: .7),
                         fontSize: 12,
                       ),
                     ),

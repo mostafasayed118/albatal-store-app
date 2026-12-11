@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/entities/product.dart';
 import '../../../generated/l10n/app_localizations.dart';
 import '../../extensions/build_context_x.dart';
+import '../../l10n/catalog_category_label.dart';
 import '../../l10n/money_copy.dart';
 import '../../theme/app_colors.dart';
 import 'hero/hero_dot.dart';
@@ -88,7 +89,7 @@ class StitchHeroSlide {
             ? product.images.first
             : product.imageAsset,
         swatchColor: Color(product.imageColor),
-        eyebrow: product.category,
+        eyebrow: catalogCategoryLabel(l10n, product.category),
         title: product.name,
         subtitle: moneyText(l10n, product.price),
         onTap: onTap,
@@ -145,8 +146,11 @@ class _StitchHeroCarouselState extends State<StitchHeroCarousel> {
     if (widget.slides.isEmpty) return const SizedBox.shrink();
     // The hero carries three text lines plus a CTA; grow with the user's
     // font size so 2.0x does not clip the content inside a fixed 180dp box.
+    // P2-16: the growth ceiling must match the text's own ceiling (2.0) —
+    // capping the box at 1.4 while copy scaled to 2.0 clipped slide text
+    // above the card edge.
     final scale =
-        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4).toDouble();
+        MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0).toDouble();
     return RepaintBoundary(
       child: SizedBox(
         height: widget.height * scale,

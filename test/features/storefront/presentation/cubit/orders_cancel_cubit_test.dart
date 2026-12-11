@@ -34,6 +34,17 @@ class _Repo implements OrdersRepository {
       : Success(orders);
 
   @override
+  Future<Result<Order>> readOrderById(String orderId) async {
+    if (failRead) {
+      return const Failure(AppError('offline', code: 'load_failed'));
+    }
+    for (final order in orders) {
+      if (order.id == orderId) return Success(order);
+    }
+    return const Failure(AppError('not found'));
+  }
+
+  @override
   Future<Result<void>> cancelOrder(String orderId) async {
     if (pendingCancel != null) return pendingCancel!.future;
     if (cancelResult is Success) {

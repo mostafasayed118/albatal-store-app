@@ -286,6 +286,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap the heart on any product to save it here.';
 
   @override
+  String get wishlistSignInSyncPrompt =>
+      'Sign in to sync your wishlist across devices.';
+
+  @override
   String get length => 'Length';
 
   @override
@@ -1013,6 +1017,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get category => 'Category';
+
+  @override
+  String get categoryAll => 'All';
+
+  @override
+  String get categorySilk => 'Silk';
+
+  @override
+  String get categoryCotton => 'Cotton';
+
+  @override
+  String get categoryVelvet => 'Velvet';
+
+  @override
+  String get categoryLinen => 'Linen';
+
+  @override
+  String get categoryWool => 'Wool';
+
+  @override
+  String get categoryChiffon => 'Chiffon';
+
+  @override
+  String get categorySatin => 'Satin';
+
+  @override
+  String get categoryDenim => 'Denim';
 
   @override
   String get sizeGuide => 'Size Guide';
