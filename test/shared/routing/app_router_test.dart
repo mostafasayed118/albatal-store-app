@@ -21,7 +21,9 @@ import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_collections_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_coupons_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_customers_port.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/paymob_refund_review.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_refund_reviews_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_reviews_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_sales_port.dart';
@@ -208,6 +210,9 @@ void main() {
       // InstaPay proof review queue (082): added with the route itself so
       // the walk above keeps covering every registered admin destination.
       '/admin/instapay',
+      // Paymob refund-review queue (098): same rule — added with the
+      // route so the walk keeps covering every registered destination.
+      '/admin/refund-reviews',
     ];
     for (final path in adminPaths) {
       harness.router.go(path);
@@ -508,6 +513,11 @@ Future<_RouterHarness> _pumpRouter(
     getIt.unregister<AdminInstapayPort>();
   }
   getIt.registerSingleton<AdminInstapayPort>(const _RouteProbeInstapayPort());
+  if (getIt.isRegistered<AdminRefundReviewsPort>()) {
+    getIt.unregister<AdminRefundReviewsPort>();
+  }
+  getIt
+      .registerSingleton<AdminRefundReviewsPort>(const _RouteProbeRefundPort());
   // The /admin/images/:id builder resolves storage at the composition
   // root now (audit P1 constructor injection) — the route probe needs it
   // registered even though its assertions never touch images.
@@ -718,6 +728,24 @@ final class _RouteProbeInstapayPort implements AdminInstapayPort {
         InstapayOcrResult(
             amountsMinor: [], references: [], matchesTotal: false),
       );
+}
+
+/// Empty Paymob refund queue for the route probe (098): the review page
+/// only needs the port to resolve and answer its initial load.
+final class _RouteProbeRefundPort implements AdminRefundReviewsPort {
+  const _RouteProbeRefundPort();
+
+  @override
+  Future<Result<List<PaymobRefundReview>>> listPendingReviews() async =>
+      const Success(<PaymobRefundReview>[]);
+
+  @override
+  Future<Result<void>> reviewRefundReview(
+    String reviewId, {
+    required bool approve,
+    String? note,
+  }) async =>
+      const Success(null);
 }
 
 /// Empty admin repository for the route probe: the admin pages built by

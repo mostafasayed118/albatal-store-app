@@ -101,6 +101,19 @@ void main() {
     expect(cubit.state.errorCode, kAdminRefundReviewsReviewFailed);
   });
 
+  test('review action equality distinguishes seq and outcome', () {
+    const a = AdminRefundReviewAction(reviewId: 'r1', approve: true, seq: 1);
+    const same = AdminRefundReviewAction(reviewId: 'r1', approve: true, seq: 1);
+    const later =
+        AdminRefundReviewAction(reviewId: 'r1', approve: true, seq: 2);
+    const failed = AdminRefundReviewAction(
+        reviewId: 'r1', approve: true, seq: 1, failed: true);
+    expect(a, same);
+    expect(a.hashCode, same.hashCode);
+    expect(a, isNot(later));
+    expect(a, isNot(failed));
+  });
+
   test('reject with a note forwards it and removes the row', () async {
     await loadWith([_review('r1')]);
     when(() => port.reviewRefundReview('r1',

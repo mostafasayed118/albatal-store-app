@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/admin/data/admin_refund_reviews_store.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/paymob_refund_review.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_refund_reviews_port.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -207,6 +209,51 @@ void main() {
         _errorCode(await store.reviewRefundReview('r1', approve: true)),
         kAdminRefundReviewsAlreadyReviewed,
       );
+    });
+
+    test('a non-Postgrest throw collapses to the generic review code',
+        () async {
+      when(() => client.rpc<dynamic>('review_paymob_refund_review',
+              params: any(named: 'params')))
+          .thenAnswer((_) => _FakeRpcBuilder.error(StateError('boom')));
+
+      final result = await store.reviewRefundReview('r1', approve: true);
+
+      expect(_errorCode(result), kAdminRefundReviewsReviewFailed);
+    });
+  });
+
+  group('transport failures', () {
+    test('a non-Postgrest throw on load collapses to the load code', () async {
+      when(() => client.rpc<dynamic>('list_paymob_refund_reviews',
+              params: any(named: 'params')))
+          .thenAnswer((_) => _FakeRpcBuilder.error(StateError('boom')));
+
+      final result = await store.listPendingReviews();
+
+      expect(_errorCode(result), kAdminRefundReviewsLoadFailed);
+    });
+  });
+
+  group('PaymobRefundReview entity', () {
+    PaymobRefundReview review({String reason = 'paid_after_expiry'}) =>
+        PaymobRefundReview(
+          id: 'r1',
+          paymobTxnId: 'txn-9001',
+          paymobOrderId: 'po-77',
+          paymentId: 'pay-1',
+          orderId: '11111111-2222-3333-4444-555555555555',
+          amount: const Money(25900),
+          currency: 'EGP',
+          reason: reason,
+          createdAt: DateTime.utc(2026, 12, 12, 10, 30),
+        );
+
+    test('value equality covers every field', () {
+      expect(review(), review());
+      expect(review().hashCode, review().hashCode);
+      expect(review(reason: 'amount_mismatch'), isNot(review()));
+      expect(review().shortOrderId, '11111111');
     });
   });
 }
