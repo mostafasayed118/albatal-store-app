@@ -32,6 +32,19 @@
 -- sample_checkout_enabled='false' -> 22023; fixed-only cart still
 -- checks out with flags off; rate_limits retains current windows;
 -- expired-order Paymob success queues one paymob_refund_reviews row.
+-- Correction checks: the queue write cancels a still-pending order,
+-- sets refund_needed, releases stock once (restored flag) and writes
+-- the audit transition in the same transaction, with payment_id
+-- populated; a repeat of the same txn+order+paymob_order returns
+-- refund_already_queued unchanged, while the same txn for a different
+-- order returns refund_txn_conflict (no flag, no queue row, audit row
+-- written); approving a review records the order refund and closes
+-- the queue row atomically (direct admin_mark_order_refunded does the
+-- same), and rejecting requires a note and leaves refund_needed set;
+-- list_paymob_refund_reviews('pending') returns rows for an admin and
+-- raises 42501 not_admin otherwise; rate-limit prune keeps fresh
+-- rows of BOTH short and long windows and deletes only created_at
+-- older than 48 hours.
 --
 -- Rollback: re-point wrapper delegation to _unchecked_078 (one line);
 -- rename process_paymob_callback_legacy_098 back is NOT needed if the
@@ -225,7 +238,7 @@ DECLARE
   v_base_per_meter INTEGER;
   v_tier_pct     INTEGER;
   v_tiered_per_meter INTEGER;
-  v_expected_total INTEGER;
+  v_expected_total BIGINT;
   v_client_total INTEGER;
   v_client_tiered INTEGER;
   v_need         INTEGER;
@@ -510,8 +523,11 @@ BEGIN
         v_base_per_meter * (100 - v_flash_pct) * (100 - v_tier_pct) / 10000;
       -- Combined line total, half-up ONCE (+50000/100000): the
       -- authoritative total mirrored by the client resolver (P1-12).
+      -- BIGINT cast: base*80*90*tenths*qty exceeds int4 for ordinary
+      -- bulk orders (10000*80*90*250*2 = 3.6e10); the first operand
+      -- widens the whole chain (found by test_098 execution, P3).
       v_expected_total :=
-        (v_base_per_meter * (100 - v_flash_pct) * (100 - v_tier_pct)
+        (v_base_per_meter::BIGINT * (100 - v_flash_pct) * (100 - v_tier_pct)
           * v_snapped_tenths * v_quantity + 50000) / 100000;
 
       -- Client-submitted totals are cross-checked, never trusted;
@@ -1014,6 +1030,80 @@ END $$;
 REVOKE EXECUTE ON FUNCTION public.list_paymob_refund_reviews(TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.list_paymob_refund_reviews(TEXT) TO authenticated;
 
+-- Correction 1 (queue closure): recording an order refund also closes
+-- every still-pending refund-review row for that order, in the same
+-- transaction — queue state and order refund state are one manual
+-- state, never two that can disagree. Body = migration 089 verbatim
+-- plus the closure UPDATE. The closure runs before the idempotent
+-- early return so a repeat recording still closes rows queued after
+-- a first pass; any later RAISE in this function rolls the whole
+-- transaction back, closure included.
+CREATE OR REPLACE FUNCTION public.admin_mark_order_refunded(
+  p_order_id UUID,
+  p_note TEXT DEFAULT NULL
+) RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_status        public.order_status;
+  v_refund_needed BOOLEAN;
+BEGIN
+  PERFORM public.assert_admin();
+
+  SELECT status, refund_needed
+    INTO v_status, v_refund_needed
+    FROM public.orders
+   WHERE id = p_order_id
+     FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'order not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  UPDATE public.paymob_refund_reviews
+     SET status       = 'approved',
+         reviewed_by  = auth.uid(),
+         reviewed_at  = now(),
+         review_note  = COALESCE(
+                          NULLIF(btrim(COALESCE(p_note, '')), ''),
+                          review_note),
+         updated_at   = now()
+   WHERE order_id = p_order_id
+     AND status = 'pending';
+
+  -- Idempotent: recording the same refund twice is a no-op.
+  IF v_status = 'refunded' THEN
+    RETURN;
+  END IF;
+
+  IF v_status NOT IN ('paid', 'processing', 'shipped', 'delivered')
+     AND NOT (v_status = 'cancelled' AND COALESCE(v_refund_needed, false))
+  THEN
+    RAISE EXCEPTION 'order % cannot be refunded from status %',
+      p_order_id, v_status
+      USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.orders
+     SET status        = 'refunded',
+         refund_needed = false,
+         refund_note   = NULLIF(btrim(COALESCE(p_note, '')), '')
+   WHERE id = p_order_id;
+
+  UPDATE public.payments
+     SET status = 'refunded'
+   WHERE order_id = p_order_id
+     AND status = 'success';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_mark_order_refunded(UUID, TEXT)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_mark_order_refunded(UUID, TEXT)
+  TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.review_paymob_refund_review(
   p_id UUID,
   p_status TEXT,
@@ -1033,6 +1123,14 @@ BEGIN
   IF p_note IS NOT NULL AND char_length(p_note) > 2000 THEN
     RAISE EXCEPTION 'invalid_note' USING ERRCODE = '22023';
   END IF;
+  -- Rejection is a deliberate dismissal of a captured payment: it
+  -- must carry a note, and it never clears orders.refund_needed —
+  -- only recording the refund itself (below / mark-refunded path)
+  -- resolves the order side.
+  IF p_status = 'rejected'
+     AND NULLIF(btrim(COALESCE(p_note, '')), '') IS NULL THEN
+    RAISE EXCEPTION 'reject_note_required' USING ERRCODE = '22023';
+  END IF;
 
   SELECT * INTO v_row FROM public.paymob_refund_reviews
    WHERE id = p_id FOR UPDATE;
@@ -1041,6 +1139,15 @@ BEGIN
   END IF;
   IF v_row.status <> 'pending' THEN
     RAISE EXCEPTION 'review_already_reviewed' USING ERRCODE = '22023';
+  END IF;
+
+  -- Approval records the refund through the order path, which closes
+  -- this queue row atomically (see admin_mark_order_refunded above):
+  -- the UPDATE below then stamps the reviewer's fields on the same
+  -- row. A non-refundable order raises here and the whole review
+  -- rolls back — the row stays pending, never half-approved.
+  IF p_status = 'approved' AND v_row.order_id IS NOT NULL THEN
+    PERFORM public.admin_mark_order_refunded(v_row.order_id, p_note);
   END IF;
 
   UPDATE public.paymob_refund_reviews
@@ -1091,16 +1198,23 @@ AS $$
 DECLARE
   v_payment       RECORD;
   v_order         RECORD;
+  v_existing      RECORD;
   v_reason        TEXT;
-  v_inserted_id   UUID;
+  v_old_status    TEXT;
   v_expected_curr TEXT DEFAULT 'EGP';
   v_currency      TEXT;
 BEGIN
-  SELECT order_id, user_id
+  -- FOR UPDATE locks the matched payment row until commit: a
+  -- concurrent DELETE (which must lock the same row and would
+  -- otherwise SET NULL the queue FK) cannot interleave between this
+  -- match and the queue INSERT below, so payment_id is populated
+  -- from a row that provably still exists in this transaction.
+  SELECT id, order_id, user_id, status
     INTO v_payment
     FROM public.payments
    WHERE paymob_order_id = p_paymob_order_id
-   LIMIT 1;
+   LIMIT 1
+     FOR UPDATE;
   IF NOT FOUND THEN
     RETURN jsonb_build_object('ok', false, 'code', 'unmapped_payment');
   END IF;
@@ -1138,24 +1252,96 @@ BEGIN
       v_reason := 'paid_after_expiry';
     END IF;
 
+    -- Serialize deliveries of the SAME provider transaction (any
+    -- order): the identity check + insert below must be atomic with
+    -- respect to a concurrent retry of this txn, or two deliveries
+    -- could both pass the check and race the UNIQUE constraint.
+    PERFORM pg_advisory_xact_lock(
+      hashtext('paymob_refund:' || p_paymob_txn_id));
+
+    -- Identity-checked duplicate handling: the UNIQUE(paymob_txn_id)
+    -- constraint is the backstop, this SELECT is the contract.
+    SELECT order_id, paymob_order_id
+      INTO v_existing
+      FROM public.paymob_refund_reviews
+     WHERE paymob_txn_id = p_paymob_txn_id
+       FOR UPDATE;
+    IF FOUND THEN
+      IF v_existing.order_id = v_order.id
+         AND v_existing.paymob_order_id IS NOT DISTINCT FROM p_paymob_order_id THEN
+        -- Same txn, same order, same provider order: already queued.
+        -- Change nothing else.
+        RETURN jsonb_build_object(
+          'ok', true, 'code', 'refund_already_queued',
+          'order_id', v_order.id, 'reason', v_reason
+        );
+      END IF;
+      -- Same provider transaction presented for a different order:
+      -- never queue it here and never flag this order. The distinct
+      -- terminal code (mapped to HTTP 409 by the Edge Function) plus
+      -- this audit row keep the conflict visible without mutating
+      -- either order.
+      PERFORM public.audit_transition(
+        'payment', v_payment.id,
+        v_payment.status, 'refund_txn_conflict',
+        'paymob-callback', 'refund_txn_conflict',
+        jsonb_build_object(
+          'paymob_txn_id', p_paymob_txn_id,
+          'paymob_order_id', p_paymob_order_id,
+          'queued_order_id', v_existing.order_id,
+          'attempted_order_id', v_order.id));
+      RETURN jsonb_build_object(
+        'ok', false, 'code', 'refund_txn_conflict',
+        'order_id', v_order.id
+      );
+    END IF;
+
     INSERT INTO public.paymob_refund_reviews (
       paymob_txn_id, paymob_order_id, payment_id, order_id, user_id,
       amount_cents, currency, reason
     ) VALUES (
-      p_paymob_txn_id, p_paymob_order_id, NULL, v_order.id, v_payment.user_id,
+      p_paymob_txn_id, p_paymob_order_id, v_payment.id, v_order.id,
+      v_payment.user_id,
       COALESCE(p_amount_cents, 0), v_currency, v_reason
-    )
-    ON CONFLICT (paymob_txn_id) DO NOTHING
-    RETURNING id INTO v_inserted_id;
+    );
+
+    -- Close the order side in the SAME transaction, mirroring the
+    -- expiry worker (025 expire_pending_order): release the stock
+    -- reservation by flipping `restored` (fires trg_restore_stock_on_item
+    -- exactly once per unrestored line — rows the worker already
+    -- restored are untouched, so stock can never double-restore),
+    -- cancel a still-pending order (an already-cancelled order stays
+    -- cancelled), flag the refund, and audit the transition. The
+    -- payment row is deliberately NOT marked paid and its status is
+    -- left untouched; the queue row carries the captured amount.
+    v_old_status := v_order.status::TEXT;
+
+    UPDATE public.order_items
+       SET restored = true
+     WHERE order_id = v_order.id
+       AND restored = false;
 
     UPDATE public.orders
-       SET refund_needed = true, updated_at = now()
-     WHERE id = v_order.id;
+       SET status = 'cancelled'::order_status,
+           refund_needed = true,
+           updated_at = now()
+     WHERE id = v_order.id
+       AND status IN ('pending'::order_status, 'cancelled'::order_status);
+
+    IF v_old_status = 'pending' THEN
+      PERFORM public.audit_transition(
+        'order', v_order.id,
+        'pending', 'cancelled',
+        'paymob-callback', 'paid_after_expiry_refund_review',
+        jsonb_build_object(
+          'paymob_txn_id', p_paymob_txn_id,
+          'reason', v_reason,
+          'payment_id', v_payment.id));
+    END IF;
 
     RETURN jsonb_build_object(
       'ok', true,
-      'code', CASE WHEN v_inserted_id IS NOT NULL
-                   THEN 'refund_queued' ELSE 'refund_already_queued' END,
+      'code', 'refund_queued',
       'order_id', v_order.id,
       'reason', v_reason
     );

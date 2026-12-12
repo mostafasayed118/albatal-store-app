@@ -27,6 +27,9 @@
 //   200 — valid first delivery OR valid duplicate no-op
 //   400 — malformed/unmapped/invalid payload (no state change)
 //   401 — invalid HMAC (no state change)
+//   409 — refund_txn_conflict: a provider transaction already queued
+//         for a DIFFERENT order (no state change on this order; the
+//         conflict stays visible in the error log + response code)
 //   503 — server HMAC configuration unavailable
 // ============================================================
 
@@ -258,6 +261,19 @@ Deno.serve(async (req) => {
       return new Response(
         JSON.stringify({ message: "Callback processed", code }),
         { status: 200, headers: jsonHeadersFor(req) },
+      );
+    }
+
+    // 409 — refund_txn_conflict: the RPC flagged nothing and queued
+    // nothing for this order; surface the conflict distinctly (error
+    // log + code) instead of acknowledging it as a queued refund.
+    if (code === "refund_txn_conflict") {
+      console.error(
+        `paymob-callback: refund txn conflict paymob_order=${paymobOrderId} txn=${paymobTxnId}`,
+      );
+      return new Response(
+        JSON.stringify({ message: "Refund transaction conflict", code }),
+        { status: 409, headers: jsonHeadersFor(req) },
       );
     }
 

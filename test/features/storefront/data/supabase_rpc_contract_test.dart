@@ -372,6 +372,19 @@ void main() {
     expect(body, contains('paymob_refund_reviews'));
     expect(body, contains('refund_queued'));
     expect(body, contains('process_paymob_callback_legacy_098'));
+    // 098 corrections: same-txn/different-order conflicts surface as a
+    // distinct terminal code, first-insert closures cancel+flag the
+    // order, queue rows carry the matched payment id, approval closes
+    // the queue row through the order refund path, and rejection
+    // requires a note server-side.
+    expect(body, contains('refund_txn_conflict'));
+    expect(body, contains("'paid_after_expiry_refund_review'"));
+    expect(body, contains('v_payment.id'));
+    expect(body, contains('reject_note_required'));
+    expect(body, contains('admin_mark_order_refunded'));
+    // Metered line total widens to BIGINT before multiplying (int4
+    // overflow found by test_098 execution, P3).
+    expect(body, contains('v_base_per_meter::BIGINT'));
     expect(body, contains("created_at < now() - interval '48 hours'"));
     // 078 wholesale price preference: list price first, then override,
     // then base — in both the metered and plain branches.
