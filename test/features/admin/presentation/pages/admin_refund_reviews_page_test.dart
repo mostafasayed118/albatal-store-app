@@ -1,0 +1,170 @@
+import 'dart:async';
+
+import 'package:al_batal_elite/core/entities/money.dart';
+import 'package:al_batal_elite/core/error/app_error.dart';
+import 'package:al_batal_elite/core/error/result.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/paymob_refund_review.dart';
+import 'package:al_batal_elite/features/admin/domain/repositories/admin_refund_reviews_port.dart';
+import 'package:al_batal_elite/features/admin/presentation/cubit/admin_refund_reviews_cubit.dart';
+import 'package:al_batal_elite/features/admin/presentation/pages/admin_refund_reviews_page.dart';
+import 'package:al_batal_elite/generated/l10n/app_localizations.dart';
+import 'package:al_batal_elite/shared/components/feedback_view.dart';
+import 'package:al_batal_elite/shared/utils/app_date_formats.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockPort extends Mock implements AdminRefundReviewsPort {}
+
+PaymobRefundReview _review(String id) => PaymobRefundReview(
+      id: id,
+      paymobTxnId: 'txn-$id',
+      paymobOrderId: 'po-$id',
+      paymentId: 'pay-$id',
+      orderId: '11111111-2222-3333-4444-555555555555',
+      amount: const Money(25900),
+      currency: 'EGP',
+      reason: PaymobRefundReason.paidAfterExpiry,
+      createdAt: DateTime.utc(2026, 12, 12, 10, 30),
+    );
+
+Widget _harness(AdminRefundReviewsCubit cubit, AdminRefundReviewsPort port) =>
+    MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: AdminRefundReviewsPage(cubit: cubit, repository: port),
+    );
+
+// The page's BlocProvider owns the injected cubit and closes it when
+// the tree is disposed — tests must NOT addTearDown(cubit.close)
+// (same verified deadlock as the InstaPay page tests).
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+void main() {
+  late _MockPort port;
+
+  setUp(() {
+    port = _MockPort();
+  });
+
+  testWidgets('loading shows the loading feedback, not the empty state',
+      (tester) async {
+    final gate = Completer<Result<List<PaymobRefundReview>>>();
+    when(() => port.listPendingReviews()).thenAnswer((_) => gate.future);
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await tester.pump();
+
+    expect(find.byType(FeedbackView), findsOneWidget);
+    expect(find.text('No pending refund reviews'), findsNothing);
+
+    gate.complete(const Success([]));
+    await _settle(tester);
+  });
+
+  testWidgets('empty queue shows the empty state', (tester) async {
+    when(() => port.listPendingReviews())
+        .thenAnswer((_) async => const Success(<PaymobRefundReview>[]));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    expect(find.text('No pending refund reviews'), findsOneWidget);
+  });
+
+  testWidgets('non-admin denial surfaces as the access-denied error',
+      (tester) async {
+    when(() => port.listPendingReviews()).thenAnswer((_) async => const Failure(
+        AppError('Failed to load refund reviews',
+            code: kAdminRefundReviewsAccessDenied)));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    expect(find.text('Access denied: admin only'), findsOneWidget);
+  });
+
+  testWidgets('pending row shows order, amount, reason, txn, date, actions',
+      (tester) async {
+    when(() => port.listPendingReviews())
+        .thenAnswer((_) async => Success([_review('r1')]));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    expect(find.text('Order #11111111'), findsOneWidget);
+    expect(find.text('259 EGP'), findsOneWidget);
+    expect(find.textContaining('Paid after expiry'), findsOneWidget);
+    expect(find.textContaining('txn-r1'), findsOneWidget);
+    expect(
+      find.textContaining(AppDateFormats.dayMonthYearTime('en')
+          .format(DateTime.utc(2026, 12, 12, 10, 30))),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(OutlinedButton, 'View order'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Confirm refund'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Reject'), findsOneWidget);
+  });
+
+  testWidgets('approve flow confirms and removes the row', (tester) async {
+    when(() => port.listPendingReviews())
+        .thenAnswer((_) async => Success([_review('r1')]));
+    when(() => port.reviewRefundReview('r1',
+        approve: true,
+        note: any(named: 'note'))).thenAnswer((_) async => const Success(null));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm refund'));
+    await _settle(tester);
+    expect(
+        find.textContaining('records the order as refunded'), findsOneWidget);
+
+    // Card button + dialog confirm share the label; the dialog is last.
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm refund').last);
+    await _settle(tester);
+
+    verify(() => port.reviewRefundReview('r1',
+        approve: true, note: any(named: 'note'))).called(1);
+    expect(find.textContaining('txn-r1'), findsNothing);
+    expect(find.text('Refund recorded'), findsOneWidget);
+  });
+
+  testWidgets('reject requires a note before confirm enables', (tester) async {
+    when(() => port.listPendingReviews())
+        .thenAnswer((_) async => Success([_review('r1')]));
+    when(() => port.reviewRefundReview('r1',
+        approve: false,
+        note: any(named: 'note'))).thenAnswer((_) async => const Success(null));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Reject'));
+    await _settle(tester);
+
+    final confirm = find.widgetWithText(FilledButton, 'Reject');
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNull);
+
+    await tester.enterText(find.byType(TextField), 'already repaid');
+    await _settle(tester);
+    expect(tester.widget<FilledButton>(confirm).onPressed, isNotNull);
+
+    await tester.tap(confirm);
+    await _settle(tester);
+
+    verify(() => port.reviewRefundReview('r1',
+        approve: false, note: 'already repaid')).called(1);
+    expect(find.textContaining('txn-r1'), findsNothing);
+  });
+}

@@ -52,6 +52,11 @@ final class AdminSidebar extends StatelessWidget {
             l.adminInstapayTitle,
             Routes.adminInstapay
           ),
+          (
+            Icons.payments_outlined,
+            l.adminRefundReviewsTitle,
+            Routes.adminRefundReviews
+          ),
           (Icons.inventory_2_outlined, l.inventory, Routes.adminInventory),
         ]
       ),

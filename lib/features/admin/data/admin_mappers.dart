@@ -7,6 +7,7 @@ import '../domain/entities/admin_order.dart';
 import '../domain/entities/admin_variant.dart';
 import '../domain/entities/instapay_proof.dart';
 import '../domain/entities/low_stock_variant.dart';
+import '../domain/entities/paymob_refund_review.dart';
 
 /// Maps raw Supabase row/RPC payloads into typed admin domain entities.
 ///
@@ -309,6 +310,46 @@ class AdminMappers {
           customerName.isEmpty ? shortInstapayOrderId(orderId) : customerName,
       reference: reference == null || reference.isEmpty ? null : reference,
       storagePath: safeString(row, 'storage_path').trim(),
+      createdAt: createdAt,
+    );
+  }
+
+  /// Maps one `paymob_refund_reviews` row (migration 098, returned by
+  /// `list_paymob_refund_reviews` as SETOF the table).
+  ///
+  /// A row without an id, a legible amount, a reason or a timestamp
+  /// would render a lying card (zero amount, epoch date, blank why),
+  /// so it is skipped instead of failing the whole queue — the same
+  /// fail-soft contract as the InstaPay queue. [Money] forbids
+  /// negative minor units, so a negative amount is malformed.
+  /// `order_id`/`payment_id` may be null in the DB (ON DELETE SET
+  /// NULL): the review is still actionable, it just has no order to
+  /// open, so they stay nullable here.
+  static PaymobRefundReview? paymobRefundReviewFromRow(
+      Map<String, dynamic> row) {
+    final id = safeString(row, 'id');
+    final amountMinor = optInt(row, 'amount_cents');
+    final reason = safeString(row, 'reason').trim();
+    final createdAt = safeDateTime(row, 'created_at');
+    if (id.isEmpty ||
+        amountMinor == null ||
+        amountMinor < 0 ||
+        reason.isEmpty ||
+        createdAt == null) {
+      return null;
+    }
+    final currency = safeString(row, 'currency').trim();
+    final orderId = optString(row, 'order_id')?.trim();
+    final paymentId = optString(row, 'payment_id')?.trim();
+    return PaymobRefundReview(
+      id: id,
+      paymobTxnId: safeString(row, 'paymob_txn_id').trim(),
+      paymobOrderId: _nonBlank(optString(row, 'paymob_order_id')),
+      paymentId: paymentId == null || paymentId.isEmpty ? null : paymentId,
+      orderId: orderId == null || orderId.isEmpty ? null : orderId,
+      amount: Money(amountMinor),
+      currency: currency.isEmpty ? 'EGP' : currency,
+      reason: reason,
       createdAt: createdAt,
     );
   }

@@ -2176,6 +2176,80 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save the review. Please try again.';
 
   @override
+  String get adminRefundReviewsTitle => 'Paymob refund reviews';
+
+  @override
+  String get adminRefundReviewsSubtitle =>
+      'Payments captured after their order expired — refund manually, then record it here.';
+
+  @override
+  String get adminRefundReviewsEmpty => 'No pending refund reviews';
+
+  @override
+  String get adminRefundReviewsLoadFailed => 'Could not load refund reviews';
+
+  @override
+  String get adminRefundReviewsReviewFailed =>
+      'Could not save the review. Please try again.';
+
+  @override
+  String get adminRefundRevOrder => 'Order';
+
+  @override
+  String get adminRefundRevNoOrder => 'Order deleted';
+
+  @override
+  String get adminRefundRevReason => 'Reason';
+
+  @override
+  String get adminRefundRevReasonPaidAfterExpiry => 'Paid after expiry';
+
+  @override
+  String get adminRefundRevReasonAmountMismatch => 'Amount mismatch';
+
+  @override
+  String get adminRefundRevReasonCurrencyMismatch => 'Currency mismatch';
+
+  @override
+  String get adminRefundRevTxn => 'Provider transaction';
+
+  @override
+  String get adminRefundRevCreated => 'Created';
+
+  @override
+  String get adminRefundRevViewOrder => 'View order';
+
+  @override
+  String get adminRefundRevApprove => 'Confirm refund';
+
+  @override
+  String get adminRefundRevReject => 'Reject';
+
+  @override
+  String get adminRefundRevApproved => 'Refund recorded';
+
+  @override
+  String get adminRefundRevRejected => 'Review rejected';
+
+  @override
+  String get adminRefundRevNote => 'Note';
+
+  @override
+  String get adminRefundRevNoteHintReject => 'Required to reject';
+
+  @override
+  String get adminRefundRevConfirmApprove =>
+      'Confirming records the order as refunded and closes this review. Only confirm once the money has been returned to the customer.';
+
+  @override
+  String get adminRefundRevConfirmReject =>
+      'Rejecting dismisses this review only — the order stays flagged for refund until the refund itself is recorded.';
+
+  @override
+  String get checkoutPriceRefreshFailed =>
+      'We couldn\'t refresh the prices. Please try again.';
+
+  @override
   String get adminOcrScan => 'Scan receipt';
 
   @override

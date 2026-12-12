@@ -2176,6 +2176,80 @@ class AppLocalizationsAr extends AppLocalizations {
   String get adminInstapayReviewFailed => 'تعذّر حفظ المراجعة. حاول مرة أخرى.';
 
   @override
+  String get adminRefundReviewsTitle => 'مراجعات استرداد Paymob';
+
+  @override
+  String get adminRefundReviewsSubtitle =>
+      'مدفوعات تم تحصيلها بعد انتهاء الطلب — ردّها يدويًا ثم سجّلها هنا.';
+
+  @override
+  String get adminRefundReviewsEmpty => 'لا توجد مراجعات استرداد معلّقة';
+
+  @override
+  String get adminRefundReviewsLoadFailed => 'تعذّر تحميل مراجعات الاسترداد';
+
+  @override
+  String get adminRefundReviewsReviewFailed =>
+      'تعذّر حفظ المراجعة. حاول مرة أخرى.';
+
+  @override
+  String get adminRefundRevOrder => 'الطلب';
+
+  @override
+  String get adminRefundRevNoOrder => 'تم حذف الطلب';
+
+  @override
+  String get adminRefundRevReason => 'السبب';
+
+  @override
+  String get adminRefundRevReasonPaidAfterExpiry => 'تم الدفع بعد انتهاء الطلب';
+
+  @override
+  String get adminRefundRevReasonAmountMismatch => 'اختلاف المبلغ';
+
+  @override
+  String get adminRefundRevReasonCurrencyMismatch => 'اختلاف العملة';
+
+  @override
+  String get adminRefundRevTxn => 'معاملة المزوّد';
+
+  @override
+  String get adminRefundRevCreated => 'أُنشئت';
+
+  @override
+  String get adminRefundRevViewOrder => 'عرض الطلب';
+
+  @override
+  String get adminRefundRevApprove => 'تأكيد الاسترداد';
+
+  @override
+  String get adminRefundRevReject => 'رفض';
+
+  @override
+  String get adminRefundRevApproved => 'تم تسجيل الاسترداد';
+
+  @override
+  String get adminRefundRevRejected => 'تم رفض المراجعة';
+
+  @override
+  String get adminRefundRevNote => 'ملاحظة';
+
+  @override
+  String get adminRefundRevNoteHintReject => 'مطلوبة عند الرفض';
+
+  @override
+  String get adminRefundRevConfirmApprove =>
+      'التأكيد يسجّل الطلب كمُسترد ويغلق المراجعة. أكّد فقط بعد إعادة المبلغ للعميل.';
+
+  @override
+  String get adminRefundRevConfirmReject =>
+      'الرفض يغلق المراجعة فقط — يبقى الطلب مُعلَّمًا للاسترداد حتى تسجيل الاسترداد نفسه.';
+
+  @override
+  String get checkoutPriceRefreshFailed =>
+      'تعذّر تحديث الأسعار. حاول مرة أخرى.';
+
+  @override
   String get adminOcrScan => 'مسح الإيصال';
 
   @override
