@@ -3,9 +3,17 @@ import 'dart:io';
 
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/features/storefront/data/product_mapper.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:al_batal_elite/features/storefront/domain/pricing/cut_length_pricing.dart';
+import 'package:al_batal_elite/features/storefront/presentation/cubit/cart_cubit.dart';
+import 'package:al_batal_elite/shared/services/storage_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import '../../../../helpers/memory_storefront_persistence.dart';
+
+class _MockStorageService extends Mock implements StorageService {}
 
 /// Wave 1 shared pricing contract (AUD-001/AUD-002/P1-12): every row of
 /// `test/fixtures/wave1_pricing_fixture.json` must reproduce through the
@@ -164,6 +172,109 @@ void main() {
       // Base = 1m override 11000; 5% tier -> per-meter 10450; x12.5 = 130625.
       expect(metered.resolvedBasePrice, const Money(11000));
       expect(metered.effectiveLineTotal, const Money(130625));
+    });
+
+    test('cardPrice shows the cheapest override on variant-less surfaces', () {
+      expect(withOverrides().cardPrice, const Money(8500));
+      const dearOverrides = Product(
+        id: 'p9',
+        name: 'Cotton',
+        category: 'Cotton',
+        price: Money(5000),
+        imageColor: 0xFF000000,
+        variantPrices: {'Emerald-1m': Money(9000), 'Emerald-2m': Money(8000)},
+      );
+      // Every variant charges its override — never the catalog price.
+      expect(dearOverrides.cardPrice, const Money(8000));
+      expect(dearOverrides.withWholesalePrice(const Money(7000)).cardPrice,
+          const Money(7000));
+      const plain = Product(
+        id: 'p8',
+        name: 'Linen',
+        category: 'Linen',
+        price: Money(5000),
+        imageColor: 0xFF000000,
+      );
+      expect(plain.cardPrice, const Money(5000));
+    });
+
+    test('mapper carries price_override onto the entity (AUD-001)', () {
+      final product = ProductCodec.fromRow(
+        {
+          'id': 'p1',
+          'name': 'Silk',
+          'base_price': 10000,
+          'categories': {'name': 'Silk'},
+        },
+        [
+          {
+            'size': '1m',
+            'color': 'Emerald',
+            'stock': 9,
+            'price_override': null,
+          },
+          {
+            'size': '2m',
+            'color': 'Emerald',
+            'stock': 5,
+            'price_override': 8500,
+          },
+        ],
+        storageService: _MockStorageService(),
+      );
+      expect(product, isNotNull);
+      expect(product!.variantPrices, {'Emerald-2m': const Money(8500)});
+      expect(product.effectivePriceFor('Emerald', '2m'), const Money(8500));
+      // No 1m override row → metered base falls back to the catalog price.
+      expect(product.meteredBasePriceFor('Emerald'), const Money(10000));
+
+      final roundTripped = ProductCodec.decode(
+          ProductCodec.encode(product).cast<Object?, Object?>());
+      expect(roundTripped?.variantPrices, {'Emerald-2m': const Money(8500)});
+    });
+
+    test('cart cubit resolves live flash discounts on every emit', () async {
+      const plain = Product(
+        id: 'p1',
+        name: 'Silk',
+        category: 'Silk',
+        price: Money(10000),
+        imageColor: 0xFF064E3B,
+        colors: ['Emerald'],
+        sizes: ['2m'],
+      );
+      var sales = [
+        const FlashSale(productId: 'p1', discountPct: 20),
+      ];
+      final cubit = CartCubit(
+        MemoryStorefrontPersistence(),
+        flashSalesProvider: () => sales,
+      );
+      addTearDown(cubit.close);
+
+      cubit.add(plain);
+      expect(cubit.state.flashDiscounts, {'p1': 20});
+      // Fixed line at the catalog base: flash 20% -> unit 8000.
+      expect(cubit.state.subtotal, const Money(8000));
+
+      // A duplicate row for p1 plus a sale for p2: the provider
+      // re-resolves (dedupe by product) on the next emit.
+      sales = [
+        const FlashSale(productId: 'p1', discountPct: 20),
+        const FlashSale(productId: 'p1', discountPct: 20),
+        const FlashSale(productId: 'p2', discountPct: 10),
+      ];
+      cubit.add(plain);
+      expect(cubit.state.flashDiscounts, {'p1': 20, 'p2': 10});
+
+      // Same key count, different percent: the equality walk must
+      // reject the stale map and re-resolve.
+      sales = [
+        const FlashSale(productId: 'p1', discountPct: 25),
+        const FlashSale(productId: 'p3', discountPct: 10),
+      ];
+      cubit.add(plain);
+      expect(cubit.state.flashDiscounts, {'p1': 25, 'p3': 10});
     });
 
     test('sample lines never take flash (fixed sample price server-side)', () {

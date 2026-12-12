@@ -2,6 +2,7 @@ import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
 import 'package:al_batal_elite/features/payments/domain/entities/payment.dart';
 import 'package:al_batal_elite/features/storefront/data/checkout_service.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -62,6 +63,35 @@ void main() {
     expect(line['meters'], 12.5);
     expect(line['line_total'], 142500);
     expect(line['tiered_price'], 11400);
+  });
+
+  test('metered estimates mirror the server flash selection (AUD-002)',
+      () async {
+    // 12000 minor/m, flash 20%, tier 5%, 12.5 m: displayed/m =
+    // 12000*80*95/10000 = 9120; line = 12000*80*95*125/100000 = 114000.
+    final client = MockSupabaseClient();
+    when(() =>
+            client.rpc('create_checkout_order', params: any(named: 'params')))
+        .thenAnswer((_) => FakePostgrestFilterBuilder<dynamic>(_rpcResponse()));
+    final service = CheckoutService(
+      client: client,
+      flashSalesFetcher: () async => const [
+        FlashSale(productId: 'fabric-01', discountPct: 20),
+      ],
+    );
+    await service.placeOrder(
+      items: [
+        CartItem(product: _cutFabric(), color: 'Emerald', length: '12.5')
+      ],
+      paymentMethod: PaymentMethod.paymobCard,
+      address: null,
+    );
+    final captured = verify(() => client.rpc('create_checkout_order',
+        params: captureAny(named: 'params'))).captured;
+    final params = (captured.single as Map).cast<String, dynamic>();
+    final line = (params['p_items'] as List).single as Map;
+    expect(line['line_total'], 114000);
+    expect(line['tiered_price'], 9120);
   });
 
   test('sub-tier metered lines omit tiered_price', () async {
