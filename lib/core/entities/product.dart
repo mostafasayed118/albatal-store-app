@@ -133,22 +133,25 @@ final class Product extends Equatable {
   Money meteredBasePriceFor(String color) =>
       wholesalePrice ?? overrideFor(color, '1m') ?? price;
 
-  /// Price shown on variant-less surfaces (grid/related/wishlist cards):
-  /// wholesale list, else the cheapest variant override when the product
-  /// carries any, else the catalog price. Cards cannot know the chosen
-  /// variant, so this is the entry price — the details/cart surfaces
-  /// always resolve the exact variant via [effectivePriceFor].
+  /// Price shown on variant-less surfaces (grid/related/wishlist/hero/
+  /// flash cards): the price of the DEFAULT variant the details screen
+  /// opens with (first color × first size; for metered products the
+  /// per-meter base of the first color), wholesale list still winning.
+  ///
+  /// Correction (honest card price): Wave 1 showed the CHEAPEST
+  /// override, which advertises a price the opened variant may not
+  /// charge — and hides a cheaper base-price variant when the only
+  /// override is dearer. The default-variant price is the smaller
+  /// honest choice: it is exactly what a shopper tapping the card is
+  /// charged until they change the selection, and the flash card
+  /// discounts this same value so banner and checkout cannot drift.
   Money get cardPrice {
     final wholesale = wholesalePrice;
     if (wholesale != null) return wholesale;
-    if (variantPrices.isEmpty) return price;
-    // Cheapest OVERRIDE wins even when it exceeds the catalog price:
-    // every variant then charges its override, never the catalog price.
-    var minOverride = variantPrices.values.first;
-    for (final candidate in variantPrices.values) {
-      if (candidate < minOverride) minOverride = candidate;
-    }
-    return minOverride;
+    if (colors.isEmpty) return price;
+    if (sellByLength) return meteredBasePriceFor(colors.first);
+    if (sizes.isEmpty) return price;
+    return effectivePriceFor(colors.first, sizes.first);
   }
 
   /// Returns a copy of this product carrying [price] as the wholesale

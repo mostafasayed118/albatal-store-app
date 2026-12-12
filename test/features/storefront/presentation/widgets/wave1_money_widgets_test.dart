@@ -58,8 +58,9 @@ void main() {
               FlashSale(productId: 'p1', discountPct: 20),
             ]));
 
-    final catalog = CatalogCubit(repo)..load();
+    final catalog = CatalogCubit(repo);
     addTearDown(catalog.close);
+    await catalog.load();
 
     BuildContext? capturedContext;
     await tester.pumpWidget(MaterialApp(

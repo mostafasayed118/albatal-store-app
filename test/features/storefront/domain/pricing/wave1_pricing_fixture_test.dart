@@ -174,28 +174,91 @@ void main() {
       expect(metered.effectiveLineTotal, const Money(130625));
     });
 
-    test('cardPrice shows the cheapest override on variant-less surfaces', () {
-      expect(withOverrides().cardPrice, const Money(8500));
-      const dearOverrides = Product(
-        id: 'p9',
-        name: 'Cotton',
-        category: 'Cotton',
-        price: Money(5000),
-        imageColor: 0xFF000000,
-        variantPrices: {'Emerald-1m': Money(9000), 'Emerald-2m': Money(8000)},
+    // Corrections (honest card price): variant-less surfaces claim the
+    // DEFAULT variant's price — the variant details opens with — never
+    // the cheapest override (which advertises an uncharged price, or
+    // hides a cheaper base variant behind a dearer override).
+    test('cardPrice claims the default variant price, honestly', () {
+      Product cardProduct({
+        Map<String, Money> variantPrices = const {},
+        bool sellByLength = false,
+      }) =>
+          Product(
+            id: 'p1',
+            name: 'Silk',
+            category: 'Silk',
+            price: const Money(10000),
+            imageColor: 0xFF064E3B,
+            sellByLength: sellByLength,
+            colors: const ['Emerald', 'Gold'],
+            sizes: const ['1m', '2m'],
+            variantPrices: variantPrices,
+          );
+
+      // No overrides anywhere: the catalog price.
+      expect(cardProduct().cardPrice, const Money(10000));
+
+      // EVERY variant overridden: the default (Emerald-1m) price — not
+      // the cheapest override (Gold-2m 6000), which details never opens on.
+      expect(
+        cardProduct(variantPrices: const {
+          'Emerald-1m': Money(9000),
+          'Emerald-2m': Money(8000),
+          'Gold-1m': Money(7000),
+          'Gold-2m': Money(6000),
+        }).cardPrice,
+        const Money(9000),
       );
-      // Every variant charges its override — never the catalog price.
-      expect(dearOverrides.cardPrice, const Money(8000));
-      expect(dearOverrides.withWholesalePrice(const Money(7000)).cardPrice,
-          const Money(7000));
-      const plain = Product(
-        id: 'p8',
-        name: 'Linen',
-        category: 'Linen',
-        price: Money(5000),
-        imageColor: 0xFF000000,
+
+      // One CHEAP override on a non-default variant: the card must not
+      // advertise 5000 — the opened variant charges the catalog price.
+      expect(
+        cardProduct(variantPrices: const {'Gold-2m': Money(5000)}).cardPrice,
+        const Money(10000),
       );
-      expect(plain.cardPrice, const Money(5000));
+
+      // One DEAR override on a non-default variant: the cheaper
+      // base-price default is not hidden behind it.
+      expect(
+        cardProduct(variantPrices: const {'Gold-1m': Money(15000)}).cardPrice,
+        const Money(10000),
+      );
+
+      // A dear override ON the default variant IS the charged price.
+      expect(
+        cardProduct(variantPrices: const {'Emerald-1m': Money(15000)})
+            .cardPrice,
+        const Money(15000),
+      );
+
+      // Wholesale list still wins over every variant price.
+      expect(
+        cardProduct(variantPrices: const {'Emerald-1m': Money(9000)})
+            .withWholesalePrice(const Money(7000))
+            .cardPrice,
+        const Money(7000),
+      );
+
+      // Metered: per-meter base of the DEFAULT color (its 1m override),
+      // not the cheapest meter override of any color.
+      expect(
+        cardProduct(sellByLength: true, variantPrices: const {
+          'Emerald-1m': Money(11000),
+          'Gold-1m': Money(9000),
+        }).cardPrice,
+        const Money(11000),
+      );
+
+      // Flash agreement: the flash card discounts the SAME default
+      // price the card claims, so banner and checkout cannot drift.
+      final flashed =
+          cardProduct(variantPrices: const {'Emerald-1m': Money(9000)});
+      expect(
+        fixedDiscountedUnitMinor(flashed.cardPrice.minorUnits, 20),
+        fixedDiscountedUnitMinor(
+            flashed.effectivePriceFor('Emerald', '1m').minorUnits, 20),
+      );
+      expect(fixedDiscountedUnitMinor(flashed.cardPrice.minorUnits, 20), 7200);
     });
 
     test('mapper carries price_override onto the entity (AUD-001)', () {

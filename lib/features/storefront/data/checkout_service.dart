@@ -49,10 +49,15 @@ class CheckoutService implements CheckoutRepository {
   /// Fresh active flash sales at order time (Wave 1, AUD-002): wired
   /// at the composition root to the catalog repository so the metered
   /// `line_total` estimates submitted for server cross-check mirror
-  /// the server's own deterministic selection. Null (tests, pre-DI) —
-  /// and any fetch failure — degrades to no flash (0%), the pre-Wave-1
-  /// estimate; the server remains authoritative either way.
+  /// the server's own deterministic selection. Null (tests, pre-DI)
+  /// means no flash source is wired and estimates carry no discount.
   final Future<List<FlashSale>> Function()? _flashSalesFetcher;
+
+  /// Last SUCCESSFUL flash fetch in this service's lifetime (null =
+  /// flash state unknown). Correction 4: a failed refresh may proceed
+  /// only when this cache proves no cart product is flash-affected;
+  /// otherwise checkout stops before the RPC (see [placeOrder]).
+  List<FlashSale>? _lastKnownFlashSales;
 
   ServerCheckoutCapabilities get _capabilities => _remoteConfig == null
       ? ServerCheckoutCapabilities.fallback
@@ -113,13 +118,33 @@ class CheckoutService implements CheckoutRepository {
     if (flashFetcher != null) {
       try {
         final sales = await flashFetcher();
+        _lastKnownFlashSales = sales;
         for (final item in items) {
           final pct = selectFlashDiscountPct(sales, item.product.id);
           if (pct > 0) flashByProduct[item.product.id] = pct;
         }
-      } catch (_) {
-        // Fail soft to the no-flash estimate; the RPC cross-checks
-        // metered totals and remains the pricing authority.
+      } catch (e, st) {
+        // Correction 4: never submit an estimate that can silently
+        // diverge from the charge. A failed refresh stops checkout
+        // (no RPC call) when the last successful fetch showed a cart
+        // product on flash, or when flash state is entirely unknown.
+        // It proceeds ONLY when that last successful fetch proves no
+        // cart product is flash-affected. Sample lines never take
+        // flash server-side, so they cannot be flash-affected.
+        Log.e('Flash sales refresh failed', error: e, stackTrace: st);
+        final known = _lastKnownFlashSales;
+        final affectedIds = {
+          for (final item in items)
+            if (!item.sample) item.product.id,
+        };
+        final knownHit = known != null &&
+            known.any((s) => affectedIds.contains(s.productId));
+        if (known == null || knownHit) {
+          return const Failure(AppError(
+            'Prices could not be refreshed',
+            code: kCheckoutPriceRefreshFailed,
+          ));
+        }
       }
     }
     try {

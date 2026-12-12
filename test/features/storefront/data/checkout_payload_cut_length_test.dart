@@ -1,8 +1,11 @@
 import 'package:al_batal_elite/core/entities/money.dart';
 import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/core/error/result.dart';
 import 'package:al_batal_elite/features/payments/domain/entities/payment.dart';
 import 'package:al_batal_elite/features/storefront/data/checkout_service.dart';
 import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/pending_order.dart';
+import 'package:al_batal_elite/features/storefront/domain/repositories/checkout_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -122,6 +125,150 @@ void main() {
       'color': 'Emerald',
       'quantity': 1,
       'sample': true,
+    });
+  });
+
+  // Correction 4: a failed flash refresh must never silently submit
+  // an estimate that can diverge from the charge.
+  group('flash refresh failure (correction 4)', () {
+    late MockSupabaseClient client;
+    var failFetch = false;
+    var fetchResult = const <FlashSale>[];
+    // Counted in the stub itself: mocktail verify() CONSUMES matched
+    // calls, so a second verify would undercount — the counter cannot.
+    var rpcSubmitCount = 0;
+
+    setUp(() {
+      client = MockSupabaseClient();
+      failFetch = false;
+      fetchResult = const [];
+      rpcSubmitCount = 0;
+      when(() =>
+              client.rpc('create_checkout_order', params: any(named: 'params')))
+          .thenAnswer((_) {
+        rpcSubmitCount++;
+        return FakePostgrestFilterBuilder<dynamic>(_rpcResponse());
+      });
+    });
+
+    CheckoutService serviceWithMutableFetcher() => CheckoutService(
+          client: client,
+          flashSalesFetcher: () async {
+            if (failFetch) throw StateError('flash_sales_unavailable:X');
+            return fetchResult;
+          },
+        );
+
+    Future<Result<PendingOrder>> place(List<CartItem> items) =>
+        serviceWithMutableFetcher().placeOrder(
+          items: items,
+          paymentMethod: PaymentMethod.paymobCard,
+          address: null,
+        );
+
+    int rpcCalls() => rpcSubmitCount;
+
+    List<CartItem> metered() =>
+        [CartItem(product: _cutFabric(), color: 'Emerald', length: '12.5')];
+
+    test('fetcher success without flash proceeds to the RPC', () async {
+      final service = serviceWithMutableFetcher();
+      final result = await service.placeOrder(
+        items: metered(),
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(result, isA<Success<PendingOrder>>());
+      expect(rpcCalls(), 1);
+    });
+
+    test('fetcher failure with UNKNOWN flash state stops before the RPC',
+        () async {
+      failFetch = true;
+      final result = await place(metered());
+      expect(result, isA<Failure<PendingOrder>>());
+      expect((result as Failure<PendingOrder>).error.code,
+          kCheckoutPriceRefreshFailed);
+      expect(rpcCalls(), 0);
+    });
+
+    test('fetcher failure after a KNOWN flash hit stops before the RPC',
+        () async {
+      final service = serviceWithMutableFetcher();
+      fetchResult = const [
+        FlashSale(productId: 'fabric-01', discountPct: 20),
+      ];
+      final first = await service.placeOrder(
+        items: metered(),
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(first, isA<Success<PendingOrder>>());
+      expect(rpcCalls(), 1);
+
+      failFetch = true;
+      final second = await service.placeOrder(
+        items: metered(),
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(second, isA<Failure<PendingOrder>>());
+      expect((second as Failure<PendingOrder>).error.code,
+          kCheckoutPriceRefreshFailed);
+      expect(rpcCalls(), 1, reason: 'no second RPC call may be submitted');
+    });
+
+    test('fetcher failure with a PROVEN no-flash cart proceeds', () async {
+      final service = serviceWithMutableFetcher();
+      // Last successful fetch: a sale exists, but not for this product.
+      fetchResult = const [
+        FlashSale(productId: 'other-product', discountPct: 30),
+      ];
+      final first = await service.placeOrder(
+        items: metered(),
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(first, isA<Success<PendingOrder>>());
+
+      failFetch = true;
+      final second = await service.placeOrder(
+        items: metered(),
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(second, isA<Success<PendingOrder>>());
+      expect(rpcCalls(), 2);
+    });
+
+    test('sample lines are never flash-affected, even for a flashed product',
+        () async {
+      final service = serviceWithMutableFetcher();
+      fetchResult = const [
+        FlashSale(productId: 'fabric-01', discountPct: 20),
+      ];
+      final sample = [
+        CartItem(
+            product: _cutFabric(),
+            color: 'Emerald',
+            length: '12.5',
+            sample: true),
+      ];
+      final first = await service.placeOrder(
+        items: sample,
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(first, isA<Success<PendingOrder>>());
+
+      failFetch = true;
+      final second = await service.placeOrder(
+        items: sample,
+        paymentMethod: PaymentMethod.paymobCard,
+        address: null,
+      );
+      expect(second, isA<Success<PendingOrder>>());
+      expect(rpcCalls(), 2);
     });
   });
 
