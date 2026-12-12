@@ -493,4 +493,22 @@ void main() {
     expect(body, contains("public.rate_limit_take(\n       'validate_coupon:'"),
         reason: 'validate_coupon must throttle through the 060 infra.');
   });
+
+  // 097 (seed curation): the flash-sale guard literals must be complete
+  // 8-4-4-4-12 UUIDs. Two of them once missed a whole `0001` segment
+  // (4-segment ids), which fails the uuid cast on any clean apply.
+  test('migration 097 flash guards use complete product UUIDs', () {
+    final body = File('supabase/migrations/097_professional_seed_curation.sql')
+        .readAsStringSync();
+    expect(
+        body,
+        contains("WHERE EXISTS (SELECT 1 FROM public.products "
+            "WHERE id = 'cccc0001-0001-0001-0001-000000000001')"));
+    expect(
+        body,
+        contains("WHERE EXISTS (SELECT 1 FROM public.products "
+            "WHERE id = 'cccc0003-0001-0001-0001-000000000003')"));
+    expect(body, isNot(contains('cccc0001-0001-0001-000000000001')));
+    expect(body, isNot(contains('cccc0003-0001-0001-000000000003')));
+  });
 }
