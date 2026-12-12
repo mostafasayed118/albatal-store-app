@@ -502,11 +502,11 @@ void main() {
         .readAsStringSync();
     expect(
         body,
-        contains("WHERE EXISTS (SELECT 1 FROM public.products "
+        contains('WHERE EXISTS (SELECT 1 FROM public.products '
             "WHERE id = 'cccc0001-0001-0001-0001-000000000001')"));
     expect(
         body,
-        contains("WHERE EXISTS (SELECT 1 FROM public.products "
+        contains('WHERE EXISTS (SELECT 1 FROM public.products '
             "WHERE id = 'cccc0003-0001-0001-0001-000000000003')"));
     expect(body, isNot(contains('cccc0001-0001-0001-000000000001')));
     expect(body, isNot(contains('cccc0003-0001-0001-000000000003')));

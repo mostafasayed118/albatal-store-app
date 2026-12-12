@@ -59,23 +59,32 @@ void main() {
             ]));
 
     final catalog = CatalogCubit(repo);
-    addTearDown(catalog.close);
-    await catalog.load();
+    try {
+      await catalog.load();
 
-    BuildContext? capturedContext;
-    await tester.pumpWidget(MaterialApp(
-      home: BlocProvider.value(
-        value: catalog,
-        child: Builder(builder: (context) {
-          capturedContext = context;
-          return const SizedBox.shrink();
-        }),
-      ),
-    ));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 1));
+      BuildContext? capturedContext;
+      await tester.pumpWidget(MaterialApp(
+        home: BlocProvider.value(
+          value: catalog,
+          child: Builder(builder: (context) {
+            capturedContext = context;
+            return const SizedBox.shrink();
+          }),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 1));
 
-    expect(flashPctForProduct(capturedContext!, 'p1'), 20);
-    expect(flashPctForProduct(capturedContext!, 'missing'), 0);
+      expect(flashPctForProduct(capturedContext!, 'p1'), 20);
+      expect(flashPctForProduct(capturedContext!, 'missing'), 0);
+    } finally {
+      // CatalogCubit owns the 60s flash poll timer (plus ticker, debounce,
+      // and countdown stream), all cancelled/closed by close(). Unmount
+      // the tree first, then close explicitly here so no periodic timer
+      // is pending when testWidgets finishes — addTearDown alone runs
+      // after that check on CI Flutter 3.47.5.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await catalog.close();
+    }
   });
 }
