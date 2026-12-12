@@ -234,12 +234,22 @@ Deno.serve(async (req) => {
     const ok2 = Boolean(data && data.ok);
 
     // ─── 6. Map RPC result to HTTP ────────────────────────
-    //   200 — valid first delivery OR valid duplicate no-op
+    //   200 — valid first delivery OR valid duplicate no-op, plus
+    //         Wave 1 terminal states: refund_queued /
+    //         refund_already_queued (a paid-after-expiry capture was
+    //         durably queued for manual review — ack so Paymob stops
+    //         retrying) and expired_payment_failed (nothing captured,
+    //         nothing to queue).
     //   400 — unmapped payment / amount mismatch / order not
     //         found (no state change happened)
     if (
       ok2 &&
-      (code === "success" || code === "failed" || code === "already_processed")
+      (code === "success" ||
+        code === "failed" ||
+        code === "already_processed" ||
+        code === "refund_queued" ||
+        code === "refund_already_queued" ||
+        code === "expired_payment_failed")
     ) {
       // Safe audit log — no secrets, no card data, no PII.
       console.log(

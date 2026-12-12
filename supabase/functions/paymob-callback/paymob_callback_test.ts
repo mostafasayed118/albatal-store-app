@@ -92,3 +92,14 @@ Deno.test("paymob-callback uses verifyHmac for constant-time comparison", () => 
     "Function must use verifyHmac for constant-time HMAC verification",
   );
 });
+
+// Wave 1 (AUD-004): a paid-after-expiry capture is durably queued by
+// the RPC and acked with ok=true + refund_* — the HTTP layer must map
+// those terminal codes to 200 (stop retries) while unmapped payments
+// stay 400.
+Deno.test("paymob-callback acks refund queue codes with 200", () => {
+  const source = readFileSync(SOURCE_PATH);
+  assertEquals(source.includes('code === "refund_queued"'), true);
+  assertEquals(source.includes('code === "refund_already_queued"'), true);
+  assertEquals(source.includes('code === "expired_payment_failed"'), true);
+});
