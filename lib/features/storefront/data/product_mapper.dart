@@ -72,6 +72,12 @@ extension ProductCodec on Product {
     final colorSet = <String>{};
     final stockMap = <String, int>{};
     final remnantKeys = <String>{};
+    // AUD-001 (Wave 1): variant overrides ARE the charged price on the
+    // server (`COALESCE(list, override, base)`), so they must ride on
+    // the entity for every display surface. Only positive overrides
+    // are stored — null/non-positive degrades to the catalog price,
+    // exactly like the server's COALESCE.
+    final variantPriceMap = <String, Money>{};
 
     for (final v in variants) {
       final size = safeString(v, 'size');
@@ -81,6 +87,10 @@ extension ProductCodec on Product {
       colorSet.add(color);
       final key = '$color-$size';
       stockMap[key] = safeInt(v, 'stock');
+      final overrideRaw = v['price_override'];
+      if (overrideRaw is num && overrideRaw > 0) {
+        variantPriceMap[key] = Money(overrideRaw.toInt());
+      }
       // Rows without the key (older caches, hand-built rows) degrade to
       // false. Live queries always carry it — productSelect requests
       // is_remnant, which requires migration 076 applied (see the
@@ -195,6 +205,7 @@ extension ProductCodec on Product {
       remnants: remnantKeys,
       rating: rating,
       reviewCount: safeInt(row, 'review_count'),
+      variantPrices: variantPriceMap,
     );
   }
 
@@ -225,6 +236,9 @@ extension ProductCodec on Product {
         'colors': p.colors,
         'colorName': p.colorName,
         'stock': p.stock,
+        'variantPrices': {
+          for (final e in p.variantPrices.entries) e.key: e.value.minorUnits,
+        },
         'remnants': p.remnants.toList(),
         'rating': p.rating,
         'reviewCount': p.reviewCount,
@@ -278,6 +292,11 @@ extension ProductCodec on Product {
         stock: safeMap(raw['stock']).map(
           (k, v) => MapEntry(k, v is num ? v.toInt() : 0),
         ),
+        // Older caches predate variant prices — missing key decodes to
+        // empty (catalog-price fallback, same as a null override).
+        variantPrices: safeMap(raw['variantPrices']).map(
+          (k, v) => MapEntry(k, Money(v is num ? v.toInt() : 0)),
+        )..removeWhere((_, money) => money.minorUnits <= 0),
         // Older caches predate remnants — missing key decodes to empty.
         remnants: optStrList(raw['remnants']).toSet(),
         rating: ratingRaw is num ? ratingRaw.toDouble() : 0.0,
@@ -340,10 +359,12 @@ extension FlashSaleCodec on FlashSale {
         ? endsRaw
         : (endsRaw is String ? DateTime.tryParse(endsRaw) : null);
 
+    final idRaw = row['id'];
     return FlashSale(
       productId: productId,
       discountPct: discountPct,
       endsAt: endsAt,
+      id: idRaw is String ? idRaw : '',
     );
   }
 }

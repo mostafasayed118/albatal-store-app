@@ -1,0 +1,180 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:al_batal_elite/core/entities/money.dart';
+import 'package:al_batal_elite/core/entities/product.dart';
+import 'package:al_batal_elite/features/storefront/domain/entities/flash_sale.dart';
+import 'package:al_batal_elite/features/storefront/domain/pricing/cut_length_pricing.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Wave 1 shared pricing contract (AUD-001/AUD-002/P1-12): every row of
+/// `test/fixtures/wave1_pricing_fixture.json` must reproduce through the
+/// single client resolver. The same table is mirrored in the header of
+/// `supabase/migrations/098_wave1_money_correctness.sql` for the server
+/// core — one contract, two implementations, same expected minor units.
+void main() {
+  final fixture = jsonDecode(
+          File('test/fixtures/wave1_pricing_fixture.json').readAsStringSync())
+      as Map<String, dynamic>;
+  final cases = (fixture['cases'] as List).cast<Map<String, dynamic>>();
+
+  group('wave1 pricing fixture', () {
+    for (final c in cases) {
+      test(c['name'] as String, () {
+        final resolved = resolveBaseMinor(
+          wholesaleMinor: c['wholesale_list_minor'] as int?,
+          overrideMinor: c['override_minor'] as int?,
+          baseMinor: c['base_minor'] as int,
+        );
+        expect(resolved, c['resolved_base_minor'], reason: 'resolved base');
+
+        final flash = c['flash_pct'] as int;
+        final qty = c['quantity'] as int;
+        if (c['kind'] == 'fixed') {
+          final unit = fixedDiscountedUnitMinor(resolved, flash);
+          expect(unit, c['discounted_unit_minor'], reason: 'discounted unit');
+          expect(unit * qty, c['line_total_minor'], reason: 'line total');
+        } else {
+          final tier = c['tier_pct'] as int;
+          final tenths = c['snapped_tenths'] as int;
+          final displayed =
+              meteredDisplayedPerMeterMinor(resolved, flash, tier);
+          expect(displayed, c['displayed_per_meter_minor'],
+              reason: 'displayed per-meter (truncated, display only)');
+          final line = meteredCombinedLineMinor(
+            baseMinor: resolved,
+            flashPct: flash,
+            tierPct: tier,
+            snappedTenths: tenths,
+            quantity: qty,
+          );
+          expect(line, c['line_total_minor'],
+              reason: 'combined line total (half-up once, authoritative)');
+        }
+
+        if (c['expected_total_minor'] != null) {
+          final total = (c['line_total_minor'] as int) +
+              (c['shipping_minor'] as int? ?? 0) -
+              (c['coupon_minor'] as int? ?? 0);
+          expect(total < 0 ? 0 : total, c['expected_total_minor'],
+              reason: 'coupon applies after subtotal(+shipping), floored at 0');
+        }
+      });
+    }
+  });
+
+  group(
+      'deterministic flash selection (highest pct, earliest end, smallest id)',
+      () {
+    List<FlashSale> sales() => [
+          FlashSale(
+              productId: 'p1',
+              discountPct: 10,
+              endsAt: DateTime.utc(2026, 12, 20),
+              id: 'b-id'),
+          FlashSale(
+              productId: 'p1',
+              discountPct: 20,
+              endsAt: DateTime.utc(2026, 12, 25),
+              id: 'a-id'),
+          FlashSale(
+              productId: 'p1',
+              discountPct: 20,
+              endsAt: DateTime.utc(2026, 12, 18),
+              id: 'z-id'),
+          FlashSale(
+              productId: 'p1',
+              discountPct: 20,
+              endsAt: DateTime.utc(2026, 12, 18),
+              id: 'a2-id'),
+          const FlashSale(productId: 'p2', discountPct: 50),
+        ];
+
+    test('picks 20% earliest-end smallest-id row for the product', () {
+      expect(selectFlashDiscountPct(sales(), 'p1'), 20);
+      final winner = selectFlashSale(sales(), 'p1');
+      expect(winner?.id, 'a2-id');
+    });
+
+    test('returns 0 when no active sale matches', () {
+      expect(selectFlashDiscountPct(sales(), 'missing'), 0);
+      expect(selectFlashSale(const [], 'p1'), isNull);
+    });
+  });
+
+  group('variant override resolution on Product (AUD-001)', () {
+    Product withOverrides() => const Product(
+          id: 'p1',
+          name: 'Silk',
+          category: 'Silk',
+          price: Money(10000),
+          imageColor: 0xFF064E3B,
+          sellByLength: true,
+          sizes: ['1m', '2m'],
+          colors: ['Emerald'],
+          variantPrices: {
+            'Emerald-1m': Money(11000),
+            'Emerald-2m': Money(8500),
+          },
+        );
+
+    test('fixed variant resolves its exact override', () {
+      expect(withOverrides().effectivePriceFor('Emerald', '2m'),
+          const Money(8500));
+      expect(withOverrides().effectivePriceFor('Emerald', '5m'),
+          const Money(10000));
+    });
+
+    test('metered base resolves the 1m override of the chosen color', () {
+      expect(
+          withOverrides().meteredBasePriceFor('Emerald'), const Money(11000));
+      expect(withOverrides().meteredBasePriceFor('Ivory'), const Money(10000));
+    });
+
+    test('wholesale list price beats every override', () {
+      final p = withOverrides().withWholesalePrice(const Money(7000));
+      expect(p.effectivePriceFor('Emerald', '2m'), const Money(7000));
+      expect(p.meteredBasePriceFor('Emerald'), const Money(7000));
+      expect(p.variantPrices['Emerald-2m'], const Money(8500));
+    });
+
+    test('cart line estimates use override + flash (fixed and metered)', () {
+      const fixed = CartItem(
+        product: Product(
+          id: 'p1',
+          name: 'Silk',
+          category: 'Silk',
+          price: Money(10000),
+          imageColor: 0xFF064E3B,
+          variantPrices: {'Emerald-2m': Money(9999)},
+        ),
+        color: 'Emerald',
+        length: '2m',
+        quantity: 2,
+      );
+      // 9999 * 90 / 100 trunc = 8999 per unit, x2.
+      expect(fixed.effectiveLineTotalWithTiers(kWholesaleTiers, flashPct: 10),
+          const Money(17998));
+
+      final metered = CartItem(
+        product: withOverrides(),
+        color: 'Emerald',
+        length: '12.5',
+      );
+      // Base = 1m override 11000; 5% tier -> per-meter 10450; x12.5 = 130625.
+      expect(metered.resolvedBasePrice, const Money(11000));
+      expect(metered.effectiveLineTotal, const Money(130625));
+    });
+
+    test('sample lines never take flash (fixed sample price server-side)', () {
+      final sample = CartItem(
+        product: withOverrides(),
+        color: 'Emerald',
+        length: 'sample',
+        sample: true,
+      );
+      expect(sample.effectiveLineTotalWithTiers(kWholesaleTiers, flashPct: 50),
+          Money.zero);
+    });
+  });
+}

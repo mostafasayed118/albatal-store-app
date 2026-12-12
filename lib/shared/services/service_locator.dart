@@ -152,7 +152,14 @@ Future<void> configureDependencies() async {
         () => PaymobPaymentService(client: getIt<SupabaseClient>()))
     ..registerLazySingleton<CheckoutRepository>(() => CheckoutService(
         client: getIt<SupabaseClient>(),
-        remoteConfig: getIt<RemoteConfigService>()))
+        remoteConfig: getIt<RemoteConfigService>(),
+        // Wave 1 (AUD-002): fresh flash sales at order time so the
+        // submitted metered estimates mirror the server selection.
+        flashSalesFetcher: () async {
+          final result = await getIt<CatalogRepository>().getActiveFlashSales();
+          return result.when(
+              success: (sales) => sales, failure: (_) => const []);
+        }))
     ..registerLazySingleton<SupportRepository>(
         () => const LocalSupportRepository())
     ..registerLazySingleton<LocalStorefrontPersistence>(() =>

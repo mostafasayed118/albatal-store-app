@@ -6,8 +6,21 @@ import 'price_text.dart';
 
 /// Product name, price, and discount chip.
 class NameAndPrice extends StatelessWidget {
-  const NameAndPrice({super.key, required this.product});
+  const NameAndPrice({
+    super.key,
+    required this.product,
+    this.selectedColor,
+    this.selectedLength,
+  });
   final Product product;
+
+  /// Currently selected variant (Wave 1, AUD-001): when supplied, the
+  /// headline price resolves the exact charged base for that variant —
+  /// wholesale list ?? variant `price_override` ?? catalog price (the
+  /// `1m` override for sell-by-length products). Null keeps the
+  /// variant-less [Product.effectiveBasePrice] for legacy harnesses.
+  final String? selectedColor;
+  final String? selectedLength;
 
   @override
   Widget build(BuildContext context) {
@@ -17,6 +30,12 @@ class NameAndPrice extends StatelessWidget {
     // (injected into the product by the details cubit — only RLS-cleared
     // viewers carry it). Everyone else sees the catalog price unchanged.
     final isWholesalePrice = product.wholesalePrice != null;
+    final color = selectedColor;
+    final displayedPrice = color == null
+        ? product.effectiveBasePrice
+        : product.sellByLength
+            ? product.meteredBasePriceFor(color)
+            : product.effectivePriceFor(color, selectedLength ?? '');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -30,7 +49,7 @@ class NameAndPrice extends StatelessWidget {
             // price is never truncated; the discount chip below flexes
             // instead.
             PriceText(
-              product.effectiveBasePrice,
+              displayedPrice,
               style: theme.labelLarge?.copyWith(
                 color: scheme.primary,
                 fontWeight: FontWeight.bold,

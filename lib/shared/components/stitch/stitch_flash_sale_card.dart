@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/entities/money.dart';
 import '../../../core/entities/product.dart';
 import '../../extensions/build_context_x.dart';
 import '../../l10n/money_copy.dart';
@@ -20,9 +21,15 @@ class StitchFlashSaleCard extends StatelessWidget {
     this.remaining,
     this.onAdd,
     this.onTap,
+    this.displayPrice,
   });
 
   final Product product;
+
+  /// Flash-discounted price shown on the card (Wave 1, AUD-002),
+  /// precomputed by the feature layer with the shared resolver.
+  /// Null falls back to [Product.cardPrice].
+  final Money? displayPrice;
   final String discountLabel;
   final Duration? remaining;
   final VoidCallback? onAdd;
@@ -146,7 +153,8 @@ class StitchFlashSaleCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          moneyText(context.l10n, product.price),
+                          moneyText(
+                              context.l10n, displayPrice ?? product.cardPrice),
                           style: textTheme.labelLarge?.copyWith(
                             color: scheme.primary,
                             fontWeight: FontWeight.w700,
