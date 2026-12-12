@@ -45,7 +45,7 @@ class StitchProductGridCard extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '${product.name}, ${moneyText(l, product.price)}',
+      label: '${product.name}, ${moneyText(l, product.cardPrice)}',
       child: RepaintBoundary(
         child: AppCard(
           clipBehavior: Clip.antiAlias,
@@ -208,7 +208,7 @@ class StitchProductGridCard extends StatelessWidget {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
-                                  moneyText(l, product.price),
+                                  moneyText(l, product.cardPrice),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: textTheme.labelLarge?.copyWith(

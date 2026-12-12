@@ -91,7 +91,7 @@ class StitchHeroSlide {
         swatchColor: Color(product.imageColor),
         eyebrow: catalogCategoryLabel(l10n, product.category),
         title: product.name,
-        subtitle: moneyText(l10n, product.price),
+        subtitle: moneyText(l10n, product.cardPrice),
         onTap: onTap,
       );
 }

@@ -62,7 +62,7 @@ class RelatedCard extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       Text(
-                        moneyText(context.l10n, product.price),
+                        moneyText(context.l10n, product.cardPrice),
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               color: scheme.primary,
                               fontWeight: FontWeight.w700,

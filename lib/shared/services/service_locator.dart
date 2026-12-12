@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/addresses/data/local_address_repository.dart';
 import '../../features/addresses/domain/repositories/address_repository.dart';
 import '../../features/admin/data/admin_instapay_store.dart';
+import '../../features/admin/data/admin_refund_reviews_store.dart';
 import '../../features/admin/data/supabase_admin_repository.dart';
 import '../../features/admin/domain/repositories/admin_catalog_port.dart';
 import '../../features/admin/domain/repositories/admin_collections_port.dart';
@@ -14,6 +15,7 @@ import '../../features/admin/domain/repositories/admin_coupons_port.dart';
 import '../../features/admin/domain/repositories/admin_customers_port.dart';
 import '../../features/admin/domain/repositories/admin_instapay_port.dart';
 import '../../features/admin/domain/repositories/admin_orders_port.dart';
+import '../../features/admin/domain/repositories/admin_refund_reviews_port.dart';
 import '../../features/admin/domain/repositories/admin_repository.dart';
 import '../../features/admin/domain/repositories/admin_reviews_port.dart';
 import '../../features/admin/domain/repositories/admin_sales_port.dart';
@@ -144,6 +146,10 @@ Future<void> configureDependencies() async {
     // write goes through an edge function instead of PostgREST.
     ..registerLazySingleton<AdminInstapayPort>(
         () => SupabaseAdminInstapay(client: getIt<SupabaseClient>()))
+    // Paymob refund-review queue (098 corrections): separate store,
+    // same pattern as the InstaPay queue above.
+    ..registerLazySingleton<AdminRefundReviewsPort>(
+        () => SupabaseAdminRefundReviews(client: getIt<SupabaseClient>()))
     ..registerLazySingleton<AuthRepository>(
         () => SupabaseAuthRepository(client: getIt<SupabaseClient>()))
     ..registerLazySingleton<ProfileRepository>(
@@ -152,7 +158,20 @@ Future<void> configureDependencies() async {
         () => PaymobPaymentService(client: getIt<SupabaseClient>()))
     ..registerLazySingleton<CheckoutRepository>(() => CheckoutService(
         client: getIt<SupabaseClient>(),
-        remoteConfig: getIt<RemoteConfigService>()))
+        remoteConfig: getIt<RemoteConfigService>(),
+        // Wave 1 (AUD-002): fresh flash sales at order time so the
+        // submitted estimates mirror the server selection. Correction
+        // 4: a failed fetch THROWS (code only, no server text) so
+        // CheckoutService can fail closed instead of silently
+        // submitting a no-flash estimate.
+        flashSalesFetcher: () async {
+          final result = await getIt<CatalogRepository>().getActiveFlashSales();
+          return result.when(
+            success: (sales) => sales,
+            failure: (error) =>
+                throw StateError('flash_sales_unavailable:${error.code}'),
+          );
+        }))
     ..registerLazySingleton<SupportRepository>(
         () => const LocalSupportRepository())
     ..registerLazySingleton<LocalStorefrontPersistence>(() =>

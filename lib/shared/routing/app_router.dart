@@ -130,6 +130,9 @@ final _routes = <RouteBase>[
           path: Routes.adminInstapay,
           builder: (_, __) => RoutePages.adminInstapay()),
       GoRoute(
+          path: Routes.adminRefundReviews,
+          builder: (_, __) => RoutePages.adminRefundReviews()),
+      GoRoute(
           path: Routes.adminReviews,
           builder: (_, __) => RoutePages.adminReviews()),
       GoRoute(

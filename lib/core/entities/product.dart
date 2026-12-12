@@ -36,6 +36,7 @@ final class Product extends Equatable {
     this.rating = 0.0,
     this.reviewCount = 0,
     this.wholesalePrice,
+    this.variantPrices = const {},
   });
 
   final String id, name, category;
@@ -106,6 +107,53 @@ final class Product extends Equatable {
   /// members on products with a list row.
   Money get effectiveBasePrice => wholesalePrice ?? price;
 
+  /// Per-variant negotiated prices from `product_variants.price_override`
+  /// (Wave 1, AUD-001), keyed `'<color>-<size>'` like [stock]. Only
+  /// positive overrides are stored; an absent key means "charge the
+  /// catalog price for that variant". The server resolves
+  /// `COALESCE(wholesale_list, price_override, base_price)` — the client
+  /// mirrors it exactly via [effectivePriceFor] / [meteredBasePriceFor]
+  /// so the price the customer sees is the price charged.
+  final Map<String, Money> variantPrices;
+
+  /// The `price_override` for one exact variant, or null when the row
+  /// carries none (server then falls back to [price]).
+  Money? overrideFor(String color, String size) =>
+      variantPrices['$color-$size'];
+
+  /// Effective unit price for a FIXED variant:
+  /// wholesale list ?? exact-variant override ?? catalog price.
+  Money effectivePriceFor(String color, String size) =>
+      wholesalePrice ?? overrideFor(color, size) ?? price;
+
+  /// Effective per-meter base for a metered cut: wholesale list ??
+  /// override of the active `'1m'` variant of [color] ?? catalog price.
+  /// The literal `'1m'` mirrors the server's metered lookup exactly
+  /// (a product without a `1m` row prices off the catalog price).
+  Money meteredBasePriceFor(String color) =>
+      wholesalePrice ?? overrideFor(color, '1m') ?? price;
+
+  /// Price shown on variant-less surfaces (grid/related/wishlist/hero/
+  /// flash cards): the price of the DEFAULT variant the details screen
+  /// opens with (first color × first size; for metered products the
+  /// per-meter base of the first color), wholesale list still winning.
+  ///
+  /// Correction (honest card price): Wave 1 showed the CHEAPEST
+  /// override, which advertises a price the opened variant may not
+  /// charge — and hides a cheaper base-price variant when the only
+  /// override is dearer. The default-variant price is the smaller
+  /// honest choice: it is exactly what a shopper tapping the card is
+  /// charged until they change the selection, and the flash card
+  /// discounts this same value so banner and checkout cannot drift.
+  Money get cardPrice {
+    final wholesale = wholesalePrice;
+    if (wholesale != null) return wholesale;
+    if (colors.isEmpty) return price;
+    if (sellByLength) return meteredBasePriceFor(colors.first);
+    if (sizes.isEmpty) return price;
+    return effectivePriceFor(colors.first, sizes.first);
+  }
+
   /// Returns a copy of this product carrying [price] as the wholesale
   /// list price (null clears it). Single-purpose copy point: the core
   /// entity has no general copyWith, and the storefront injects fetched
@@ -136,6 +184,7 @@ final class Product extends Equatable {
         rating: rating,
         reviewCount: reviewCount,
         wholesalePrice: price,
+        variantPrices: variantPrices,
       );
 
   int? get discountPercent {
@@ -224,6 +273,7 @@ final class Product extends Equatable {
         rating,
         reviewCount,
         wholesalePrice,
+        variantPrices,
       ];
 }
 

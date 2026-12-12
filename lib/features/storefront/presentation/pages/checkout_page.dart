@@ -92,6 +92,7 @@ class CheckoutPage extends StatelessWidget {
           final localized = switch (s.errorCode) {
             kCheckoutFailedCode => l10n.checkoutFailedRetry,
             kCheckoutCartEmpty => l10n.checkoutCartEmpty,
+            kCheckoutPriceRefreshFailed => l10n.checkoutPriceRefreshFailed,
             _ => failureText(l10n,
                 code: s.errorCode, message: raw, fallback: l10n.errorTitle),
           };

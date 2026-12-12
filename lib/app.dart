@@ -133,6 +133,17 @@ final class _AlBatalAppState extends State<AlBatalApp> {
       remoteConfig: getIt.isRegistered<RemoteConfigService>()
           ? getIt<RemoteConfigService>()
           : null,
+      // Wave 1 (AUD-002): cart estimates mirror the catalog's live
+      // flash sales (resolved per emit, like the tier ladder). The
+      // catalog cubit is created just below; the closure reads it
+      // lazily at emit time and degrades to no-flash before that.
+      flashSalesProvider: () {
+        try {
+          return _catalogCubit.state.flashSales;
+        } catch (_) {
+          return const [];
+        }
+      },
     );
     _settingsCubit = SettingsCubit(
       getIt<SettingsRepository>(),

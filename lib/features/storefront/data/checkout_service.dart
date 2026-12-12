@@ -11,6 +11,7 @@ import '../../../../core/utils/safe_parse.dart';
 import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/remote_config_service.dart';
 import '../../payments/payments.dart';
+import '../domain/entities/flash_sale.dart';
 import '../domain/entities/pending_order.dart';
 import '../domain/pricing/cut_length_pricing.dart';
 import '../domain/repositories/checkout_repository.dart';
@@ -27,10 +28,13 @@ import '../domain/repositories/checkout_repository.dart';
 /// product/variant identifiers, quantities, the address snapshot,
 /// and an idempotency key. All money is computed server-side.
 class CheckoutService implements CheckoutRepository {
-  CheckoutService(
-      {required SupabaseClient client, RemoteConfigService? remoteConfig})
-      : _client = client,
-        _remoteConfig = remoteConfig;
+  CheckoutService({
+    required SupabaseClient client,
+    RemoteConfigService? remoteConfig,
+    Future<List<FlashSale>> Function()? flashSalesFetcher,
+  })  : _client = client,
+        _remoteConfig = remoteConfig,
+        _flashSalesFetcher = flashSalesFetcher;
 
   final SupabaseClient _client;
 
@@ -41,6 +45,19 @@ class CheckoutService implements CheckoutRepository {
   /// [ServerCheckoutCapabilities.fallback] — the exact pre-P1-18
   /// compile-time behavior.
   final RemoteConfigService? _remoteConfig;
+
+  /// Fresh active flash sales at order time (Wave 1, AUD-002): wired
+  /// at the composition root to the catalog repository so the metered
+  /// `line_total` estimates submitted for server cross-check mirror
+  /// the server's own deterministic selection. Null (tests, pre-DI)
+  /// means no flash source is wired and estimates carry no discount.
+  final Future<List<FlashSale>> Function()? _flashSalesFetcher;
+
+  /// Last SUCCESSFUL flash fetch in this service's lifetime (null =
+  /// flash state unknown). Correction 4: a failed refresh may proceed
+  /// only when this cache proves no cart product is flash-affected;
+  /// otherwise checkout stops before the RPC (see [placeOrder]).
+  List<FlashSale>? _lastKnownFlashSales;
 
   ServerCheckoutCapabilities get _capabilities => _remoteConfig == null
       ? ServerCheckoutCapabilities.fallback
@@ -94,6 +111,42 @@ class CheckoutService implements CheckoutRepository {
             code: kCheckoutFailedCode),
       );
     }
+    // Wave 1 (AUD-002): resolve each product's active flash percent
+    // once per order with the server's deterministic selection.
+    final flashByProduct = <String, int>{};
+    final flashFetcher = _flashSalesFetcher;
+    if (flashFetcher != null) {
+      try {
+        final sales = await flashFetcher();
+        _lastKnownFlashSales = sales;
+        for (final item in items) {
+          final pct = selectFlashDiscountPct(sales, item.product.id);
+          if (pct > 0) flashByProduct[item.product.id] = pct;
+        }
+      } catch (e, st) {
+        // Correction 4: never submit an estimate that can silently
+        // diverge from the charge. A failed refresh stops checkout
+        // (no RPC call) when the last successful fetch showed a cart
+        // product on flash, or when flash state is entirely unknown.
+        // It proceeds ONLY when that last successful fetch proves no
+        // cart product is flash-affected. Sample lines never take
+        // flash server-side, so they cannot be flash-affected.
+        Log.e('Flash sales refresh failed', error: e, stackTrace: st);
+        final known = _lastKnownFlashSales;
+        final affectedIds = {
+          for (final item in items)
+            if (!item.sample) item.product.id,
+        };
+        final knownHit = known != null &&
+            known.any((s) => affectedIds.contains(s.productId));
+        if (known == null || knownHit) {
+          return const Failure(AppError(
+            'Prices could not be refreshed',
+            code: kCheckoutPriceRefreshFailed,
+          ));
+        }
+      }
+    }
     try {
       final response = await _client.rpc(
         'create_checkout_order',
@@ -114,8 +167,10 @@ class CheckoutService implements CheckoutRepository {
             // P1-18: estimates price off the fetched ladder (fallback
             // when unfetched) so a server-side tier change is what
             // the RPC cross-checks against its own authority values.
-            final perMeter =
-                item.effectivePerMeterPriceWithTiers(capabilities.tiers);
+            final flashPct = flashByProduct[item.product.id] ?? 0;
+            final perMeter = item.effectivePerMeterPriceWithTiers(
+                capabilities.tiers,
+                flashPct: flashPct);
             return <String, dynamic>{
               'product_id': item.product.id,
               'size': item.length,
@@ -133,9 +188,13 @@ class CheckoutService implements CheckoutRepository {
               if (item.cutMeters case final meters?) ...{
                 'meters': meters,
                 'line_total': item
-                    .effectiveLineTotalWithTiers(capabilities.tiers)
+                    .effectiveLineTotalWithTiers(capabilities.tiers,
+                        flashPct: flashPct)
                     .minorUnits,
-                if (perMeter != null && perMeter != item.product.price)
+                // Submitted only when a discount actually moved the
+                // displayed per-meter price off the resolved base —
+                // the server compares it against its combined value.
+                if (perMeter != null && perMeter != item.resolvedBasePrice)
                   'tiered_price': perMeter.minorUnits,
               },
             };

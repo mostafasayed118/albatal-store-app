@@ -83,7 +83,7 @@ WHERE product_id = 'bbbb0005-0001-0001-0001-000000000005'
 -- ─── Showcase flash sales renewal (052 percentages, 052 window shape) ─
 INSERT INTO public.flash_sales (product_id, discount_pct, starts_at, ends_at, is_active)
 SELECT 'cccc0001-0001-0001-0001-000000000001'::UUID, 15, now() - interval '1 day', now() + interval '7 days', true
-WHERE EXISTS (SELECT 1 FROM public.products WHERE id = 'cccc0001-0001-0001-000000000001')
+WHERE EXISTS (SELECT 1 FROM public.products WHERE id = 'cccc0001-0001-0001-0001-000000000001')
   AND NOT EXISTS (
     SELECT 1 FROM public.flash_sales
     WHERE product_id = 'cccc0001-0001-0001-0001-000000000001'
@@ -94,7 +94,7 @@ WHERE EXISTS (SELECT 1 FROM public.products WHERE id = 'cccc0001-0001-0001-00000
 
 INSERT INTO public.flash_sales (product_id, discount_pct, starts_at, ends_at, is_active)
 SELECT 'cccc0003-0001-0001-0001-000000000003'::UUID, 10, now() - interval '1 day', now() + interval '7 days', true
-WHERE EXISTS (SELECT 1 FROM public.products WHERE id = 'cccc0003-0001-0001-000000000003')
+WHERE EXISTS (SELECT 1 FROM public.products WHERE id = 'cccc0003-0001-0001-0001-000000000003')
   AND NOT EXISTS (
     SELECT 1 FROM public.flash_sales
     WHERE product_id = 'cccc0003-0001-0001-0001-000000000003'
