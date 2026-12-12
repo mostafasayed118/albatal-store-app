@@ -17,11 +17,11 @@ import 'package:al_batal_elite/features/admin/domain/entities/admin_variant.dart
 import 'package:al_batal_elite/features/admin/domain/entities/admin_wholesale_price_entry.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/instapay_proof.dart';
 import 'package:al_batal_elite/features/admin/domain/entities/low_stock_variant.dart';
+import 'package:al_batal_elite/features/admin/domain/entities/paymob_refund_review.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_catalog_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_collections_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_coupons_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_customers_port.dart';
-import 'package:al_batal_elite/features/admin/domain/entities/paymob_refund_review.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_instapay_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_refund_reviews_port.dart';
 import 'package:al_batal_elite/features/admin/domain/repositories/admin_repository.dart';
@@ -145,6 +145,21 @@ void main() {
 
     expect(harness.currentPath, '/reviews/p1');
     expect(find.byType(ReviewsPage), findsOneWidget);
+  });
+
+  testWidgets('an unmatched path renders the localized error page',
+      (tester) async {
+    final harness = await _pumpRouter(tester, initialLocation: '/home');
+    harness.router.go('/no-such-route');
+    await _settle(tester);
+
+    expect(harness.isMatched, isFalse);
+    expect(find.text('Something went wrong'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await _settle(tester);
+
+    expect(harness.currentPath, '/home');
   });
 
   testWidgets('the customer invoice route resolves by order id',

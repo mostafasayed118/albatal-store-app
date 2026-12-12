@@ -327,4 +327,48 @@ void main() {
     expect(find.text('ORDER 11111111-2222-3333-4444-555555555555'),
         findsOneWidget);
   });
+
+  testWidgets('a generic approval failure shows the review-failed copy',
+      (tester) async {
+    when(() => port.listPendingReviews())
+        .thenAnswer((_) async => Success([_review('r1')]));
+    when(() => port.reviewRefundReview('r1',
+            approve: true, note: any(named: 'note')))
+        .thenAnswer((_) async => const Failure(
+            AppError('write failed', code: kAdminRefundReviewsReviewFailed)));
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm refund'));
+    await _settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Confirm refund').last);
+    await _settle(tester);
+
+    expect(find.text('Could not save the review. Please try again.'),
+        findsOneWidget);
+    expect(find.textContaining('txn-r1'), findsOneWidget);
+  });
+
+  testWidgets('pull-to-refresh reloads the queue', (tester) async {
+    var loads = 0;
+    when(() => port.listPendingReviews()).thenAnswer((_) async {
+      loads++;
+      return Success([_review('r1')]);
+    });
+    final cubit = AdminRefundReviewsCubit(repository: port);
+
+    await tester.pumpWidget(_harness(cubit, port));
+    await _settle(tester);
+    expect(loads, 1);
+
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await _settle(tester);
+
+    expect(loads, greaterThan(1));
+    expect(find.textContaining('txn-r1'), findsOneWidget);
+  });
 }
