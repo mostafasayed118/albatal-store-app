@@ -10,6 +10,7 @@ import '../../../../shared/extensions/iterable_x.dart';
 import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/logger.dart';
 import '../../../../shared/services/remote_config_service.dart';
+import '../../domain/entities/flash_sale.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/cart_repository.dart';
 import '../../domain/repositories/wholesale_price_source.dart';
@@ -22,6 +23,7 @@ final class CartState extends Equatable {
     this.status = CartStatus.initial,
     this.isPremiumMember = false,
     this.tiers = kWholesaleTiers,
+    this.flashDiscounts = const {},
   });
 
   final List<CartItem> items;
@@ -41,10 +43,21 @@ final class CartState extends Equatable {
   /// stale flag here can never change what is actually charged.
   final bool isPremiumMember;
 
-  /// Display estimate: metered lines use the tier-aware metered total
-  /// and sample lines are zero — the server totals stay authoritative.
-  Money get subtotal => items.fold(Money.zero,
-      (value, item) => value + item.effectiveLineTotalWithTiers(tiers));
+  /// Active flash discount percent per product id (Wave 1, AUD-002):
+  /// resolved from the catalog's live flash sales by [CartCubit] with
+  /// the same deterministic selection the server applies at checkout,
+  /// so cart estimates mirror the charged totals. Empty = no flash.
+  final Map<String, int> flashDiscounts;
+
+  /// Display estimate: metered lines use the tier-aware metered total,
+  /// flash applies on the resolved base (never on samples), and sample
+  /// lines are zero — the server totals stay authoritative.
+  Money get subtotal => items.fold(
+      Money.zero,
+      (value, item) =>
+          value +
+          item.effectiveLineTotalWithTiers(tiers,
+              flashPct: flashDiscounts[item.product.id] ?? 0));
 
   /// Shipping estimate. Zero for premium members, matching the server's
   /// free-shipping perk (migration 047); the checkout page carries the
@@ -59,16 +72,19 @@ final class CartState extends Equatable {
     CartStatus? status,
     bool? isPremiumMember,
     List<WholesaleTier>? tiers,
+    Map<String, int>? flashDiscounts,
   }) =>
       CartState(
         items ?? this.items,
         status: status ?? this.status,
         isPremiumMember: isPremiumMember ?? this.isPremiumMember,
         tiers: tiers ?? this.tiers,
+        flashDiscounts: flashDiscounts ?? this.flashDiscounts,
       );
 
   @override
-  List<Object?> get props => [items, status, isPremiumMember, tiers];
+  List<Object?> get props =>
+      [items, status, isPremiumMember, tiers, flashDiscounts];
 }
 
 final class CartCubit extends Cubit<CartState> {
@@ -79,9 +95,11 @@ final class CartCubit extends Cubit<CartState> {
     this.wholesalePrices,
     AnalyticsService? analytics,
     RemoteConfigService? remoteConfig,
+    List<FlashSale> Function()? flashSalesProvider,
   })  : _productLookup = productLookup,
         _analytics = analytics,
         _remoteConfig = remoteConfig,
+        _flashSalesProvider = flashSalesProvider,
         super(const CartState([]));
 
   final CartRepository _repository;
@@ -93,17 +111,52 @@ final class CartCubit extends Cubit<CartState> {
   /// (tests, pre-DI) keeps the compile-time fallback ladder.
   final RemoteConfigService? _remoteConfig;
 
+  /// Live flash-sale source (Wave 1, AUD-002): the composition root
+  /// supplies the catalog cubit's current sales, re-resolved on every
+  /// [emit] exactly like the tier ladder above, so cart estimates pick
+  /// up (and drop) flash discounts as the server list changes. Null
+  /// (tests, pre-DI) keeps flash at 0 — the pre-Wave-1 estimate.
+  final List<FlashSale> Function()? _flashSalesProvider;
+
   @override
   void emit(CartState state) {
+    var next = state;
     final remoteConfig = _remoteConfig;
-    if (remoteConfig == null) {
-      super.emit(state);
-      return;
+    if (remoteConfig != null) {
+      final tiers =
+          ServerCheckoutCapabilities.fromConfigValues(remoteConfig.values)
+              .tiers;
+      if (!_sameTiers(next.tiers, tiers)) {
+        next = next.copyWith(tiers: tiers);
+      }
     }
-    final tiers =
-        ServerCheckoutCapabilities.fromConfigValues(remoteConfig.values).tiers;
-    super.emit(
-        _sameTiers(state.tiers, tiers) ? state : state.copyWith(tiers: tiers));
+    final flashProvider = _flashSalesProvider;
+    if (flashProvider != null) {
+      final discounts = _flashDiscountsFor(flashProvider());
+      if (!_sameFlash(next.flashDiscounts, discounts)) {
+        next = next.copyWith(flashDiscounts: discounts);
+      }
+    }
+    super.emit(next);
+  }
+
+  static Map<String, int> _flashDiscountsFor(List<FlashSale> sales) {
+    final result = <String, int>{};
+    for (final sale in sales) {
+      if (result.containsKey(sale.productId)) continue;
+      final pct = selectFlashDiscountPct(sales, sale.productId);
+      if (pct > 0) result[sale.productId] = pct;
+    }
+    return result;
+  }
+
+  static bool _sameFlash(Map<String, int> a, Map<String, int> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (final entry in a.entries) {
+      if (b[entry.key] != entry.value) return false;
+    }
+    return true;
   }
 
   static bool _sameTiers(List<WholesaleTier> a, List<WholesaleTier> b) {

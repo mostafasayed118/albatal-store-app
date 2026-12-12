@@ -127,6 +127,14 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     subtitle: l.adminInstapaySubtitle,
                     onTap: () => context.push(Routes.adminInstapay),
                   ),
+                  // Paymob refund reviews (098): captures that landed
+                  // after expiry sat in a queue no surface could act on.
+                  AdminActionTile(
+                    icon: Icons.payments_outlined,
+                    title: l.adminRefundReviewsTitle,
+                    subtitle: l.adminRefundReviewsSubtitle,
+                    onTap: () => context.push(Routes.adminRefundReviews),
+                  ),
                   AdminActionTile(
                     icon: Icons.inventory_2_outlined,
                     title: l.inventory,

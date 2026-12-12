@@ -1,10 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/entities/product.dart';
 import '../../../../shared/extensions/build_context_x.dart';
 import '../../../../shared/l10n/money_copy.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
+import '../cubit/catalog_cubit.dart';
 import '../cubit/product_details_cubit.dart';
+
+/// Active flash percent for [productId] from the app-scoped catalog
+/// cubit (Wave 1, AUD-002), resolved with the server's deterministic
+/// selection. Pre-DI harnesses without a catalog cubit degrade to 0.
+int flashPctForProduct(BuildContext context, String productId) {
+  try {
+    return selectFlashDiscountPct(
+        context.read<CatalogCubit>().state.flashSales, productId);
+  } catch (_) {
+    return 0;
+  }
+}
 
 /// Live "price × meters × quantity" estimate under the cut selector.
 ///
@@ -29,12 +43,13 @@ class MeteredPriceLine extends StatelessWidget {
     final meters = double.tryParse(state.length);
     if (meters == null) return const SizedBox.shrink();
     final total = meteredLineTotalWithTier(
-      // 078: wholesale members price off the negotiated list price —
-      // the RPC cross-checks exactly this math.
-      product.effectiveBasePrice,
+      // Wave 1: resolved base (wholesale list ?? 1m override ?? catalog)
+      // with flash stacked — the RPC cross-checks exactly this math.
+      product.meteredBasePriceFor(state.color),
       meters,
       tierDiscountPercent(meters, tiers: capabilities.tiers),
       quantity: state.quantity,
+      flashPct: flashPctForProduct(context, product.id),
     );
     return Padding(
       padding: const EdgeInsets.only(top: 4),

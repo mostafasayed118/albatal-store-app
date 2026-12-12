@@ -11,6 +11,7 @@ final class FlashSale extends Equatable {
     required this.productId,
     this.discountPct = FlashSale.defaultDiscountPct,
     this.endsAt,
+    this.id = '',
   });
 
   /// Fallback discount shown when a row carries no usable value — the
@@ -21,6 +22,11 @@ final class FlashSale extends Equatable {
   final int discountPct;
   final DateTime? endsAt;
 
+  /// Server row id (`flash_sales.id`), used only as the deterministic
+  /// tie-breaker when two sales share percent + end time (Wave 1: server
+  /// and client must pick the same row). Empty for hand-built values.
+  final String id;
+
   @override
-  List<Object?> get props => [productId, discountPct, endsAt];
+  List<Object?> get props => [productId, discountPct, endsAt, id];
 }

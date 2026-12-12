@@ -55,7 +55,7 @@ class WishlistTile extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: PriceText(product.price),
+                child: PriceText(product.cardPrice),
               ),
               // Task #5: out-of-stock wishlist items offer the
               // back-in-stock alert toggle in place of move-to-cart.

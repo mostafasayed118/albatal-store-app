@@ -44,6 +44,9 @@ abstract final class Routes {
   // InstaPay proof review queue (migration 082): without this surface a
   // submitted transfer proof could never be approved or rejected.
   static const adminInstapay = '/admin/instapay';
+  // Paymob refund-review queue (migration 098): captures that arrived
+  // after order expiry need a manual refund decision surface.
+  static const adminRefundReviews = '/admin/refund-reviews';
   static const adminInventory = '/admin/inventory';
   // Promo codes (§8): create and activate the coupons checkout redeems.
   static const adminCoupons = '/admin/coupons';

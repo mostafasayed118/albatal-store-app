@@ -14,6 +14,7 @@ import '../../../../shared/extensions/iterable_x.dart';
 import '../../../../shared/routing/app_routes.dart';
 import '../../../../shared/theme/app_colors.dart';
 import '../../../../shared/theme/grid_delegate.dart';
+import '../../domain/pricing/cut_length_pricing.dart';
 import '../../domain/repositories/collections_port.dart';
 import '../catalog_status_guard.dart';
 import '../cubit/cart_cubit.dart';
@@ -225,6 +226,8 @@ class _HomePageState extends State<HomePage> {
                         product: flashProduct,
                         discountLabel: discountLabel,
                         countdown: catalog.flashCountdown,
+                        discountPct: selectFlashDiscountPct(
+                            state.flashSales, flashProduct.id),
                       ),
                     ),
                   ),

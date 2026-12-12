@@ -11,6 +11,7 @@ import '../../features/admin/domain/repositories/admin_collections_port.dart';
 import '../../features/admin/domain/repositories/admin_coupons_port.dart';
 import '../../features/admin/domain/repositories/admin_customers_port.dart';
 import '../../features/admin/domain/repositories/admin_instapay_port.dart';
+import '../../features/admin/domain/repositories/admin_refund_reviews_port.dart';
 import '../../features/admin/domain/repositories/admin_repository.dart';
 import '../../features/admin/domain/repositories/admin_reviews_port.dart';
 import '../../features/admin/domain/repositories/admin_sales_port.dart';
@@ -28,6 +29,7 @@ import '../../features/admin/presentation/pages/admin_order_detail_page.dart';
 import '../../features/admin/presentation/pages/admin_orders_page.dart';
 import '../../features/admin/presentation/pages/admin_product_edit_page.dart';
 import '../../features/admin/presentation/pages/admin_products_page.dart';
+import '../../features/admin/presentation/pages/admin_refund_reviews_page.dart';
 import '../../features/admin/presentation/pages/admin_reviews_page.dart';
 import '../../features/admin/presentation/pages/admin_sales_dashboard_page.dart';
 import '../../features/admin/presentation/pages/admin_variant_editor_page.dart';
@@ -298,6 +300,12 @@ abstract final class RoutePages {
   /// URLs, so the page needs it even when a test injects its own cubit.
   static Widget adminInstapay() => AdminInstapayReviewsPage(
         repository: getIt<AdminInstapayPort>(),
+      );
+
+  /// Paymob refund-review queue (098): the port is resolved here at
+  /// the composition root, mirroring [adminInstapay].
+  static Widget adminRefundReviews() => AdminRefundReviewsPage(
+        repository: getIt<AdminRefundReviewsPort>(),
       );
 
   /// Composition root (audit P1): the only place that resolves

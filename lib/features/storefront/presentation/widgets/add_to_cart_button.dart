@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/entities/money.dart';
 import '../../../../generated/l10n/app_localizations.dart';
 import '../../../../shared/components/feedback.dart';
 import '../../../../shared/components/safe_bottom_bar.dart';
@@ -9,6 +10,7 @@ import '../../../../shared/l10n/money_copy.dart';
 import '../../domain/pricing/cut_length_pricing.dart';
 import '../cubit/cart_cubit.dart';
 import '../cubit/product_details_cubit.dart';
+import 'metered_price_line.dart' show flashPctForProduct;
 
 /// Stitch details CTA bar (spec §4/§5): a 72dp surface bar pinned at
 /// `bottomNavigationBar` holding one gold [FilledButton], plus the
@@ -45,14 +47,22 @@ class AddToCartButton extends StatelessWidget {
     // price off the effective base (078: wholesale list price parity —
     // the server cross-checks metered line totals against it).
     final meters = p.sellByLength ? double.tryParse(state.length) : null;
+    // Wave 1: price off the resolved variant base (wholesale list ??
+    // price_override ?? catalog) with the active flash applied — the
+    // exact math the server charges and the cart estimates with.
+    final flashPct = flashPctForProduct(context, p.id);
     final lineTotal = meters != null
         ? meteredLineTotalWithTier(
-            p.effectiveBasePrice,
+            p.meteredBasePriceFor(state.color),
             meters,
             tierDiscountPercent(meters, tiers: capabilities.tiers),
             quantity: state.quantity,
+            flashPct: flashPct,
           )
-        : p.effectiveBasePrice * state.quantity;
+        : Money(fixedDiscountedUnitMinor(
+                p.effectivePriceFor(state.color, state.length).minorUnits,
+                flashPct)) *
+            state.quantity;
     final label = state.inStock && lineTotal.minorUnits > 0
         ? l.addToCartTotal(moneyText(l, lineTotal))
         : (state.inStock ? l.addToCart : l.outOfStock);

@@ -432,4 +432,22 @@ void main() {
       expect(categories.single.isActive, isTrue);
     });
   });
+
+  group('AdminMappers.imageGalleryFromRows (product image manager)', () {
+    test('maps paths+alts, blanks alt to null, skips unusable rows', () {
+      final entries = AdminMappers.imageGalleryFromRows([
+        {'storage_path': 'products/a.jpg', 'alt_text': '  Silk front  '},
+        {'storage_path': 'products/b.jpg', 'alt_text': '   '},
+        {'storage_path': '  ', 'alt_text': 'blank path'},
+        {'alt_text': 'no path'},
+        'not-a-map',
+      ]);
+
+      expect(entries, hasLength(2));
+      expect(entries[0].path, 'products/a.jpg');
+      expect(entries[0].alt, 'Silk front');
+      expect(entries[1].path, 'products/b.jpg');
+      expect(entries[1].alt, isNull);
+    });
+  });
 }

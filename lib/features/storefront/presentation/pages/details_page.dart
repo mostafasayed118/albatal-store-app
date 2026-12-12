@@ -302,7 +302,20 @@ class _DetailsPageState extends State<DetailsPage> {
                     ],
                   );
                   final info = <Widget>[
-                    NameAndPrice(product: p),
+                    // Wave 1 (AUD-001): the headline price follows the
+                    // selected variant so an override is visible before
+                    // the shopper adds to cart.
+                    BlocBuilder<ProductDetailsCubit, DetailsState>(
+                      buildWhen: (previous, current) =>
+                          previous.product != current.product ||
+                          previous.color != current.color ||
+                          previous.length != current.length,
+                      builder: (context, ns) => NameAndPrice(
+                        product: p,
+                        selectedColor: ns.color,
+                        selectedLength: ns.length,
+                      ),
+                    ),
                     if (p.reviewCount > 0) ...[
                       const SizedBox(height: 8),
                       RatingStars(product: p),

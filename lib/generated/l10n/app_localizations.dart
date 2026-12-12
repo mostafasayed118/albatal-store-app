@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4051,6 +4048,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not save the review. Please try again.'**
   String get adminInstapayReviewFailed;
+
+  /// No description provided for @adminRefundReviewsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paymob refund reviews'**
+  String get adminRefundReviewsTitle;
+
+  /// No description provided for @adminRefundReviewsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments captured after their order expired — refund manually, then record it here.'**
+  String get adminRefundReviewsSubtitle;
+
+  /// No description provided for @adminRefundReviewsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending refund reviews'**
+  String get adminRefundReviewsEmpty;
+
+  /// No description provided for @adminRefundReviewsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load refund reviews'**
+  String get adminRefundReviewsLoadFailed;
+
+  /// No description provided for @adminRefundReviewsReviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the review. Please try again.'**
+  String get adminRefundReviewsReviewFailed;
+
+  /// No description provided for @adminRefundRevOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order'**
+  String get adminRefundRevOrder;
+
+  /// No description provided for @adminRefundRevNoOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Order deleted'**
+  String get adminRefundRevNoOrder;
+
+  /// No description provided for @adminRefundRevReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason'**
+  String get adminRefundRevReason;
+
+  /// No description provided for @adminRefundRevReasonPaidAfterExpiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid after expiry'**
+  String get adminRefundRevReasonPaidAfterExpiry;
+
+  /// No description provided for @adminRefundRevReasonAmountMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount mismatch'**
+  String get adminRefundRevReasonAmountMismatch;
+
+  /// No description provided for @adminRefundRevReasonCurrencyMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency mismatch'**
+  String get adminRefundRevReasonCurrencyMismatch;
+
+  /// No description provided for @adminRefundRevTxn.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider transaction'**
+  String get adminRefundRevTxn;
+
+  /// No description provided for @adminRefundRevCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get adminRefundRevCreated;
+
+  /// No description provided for @adminRefundRevViewOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'View order'**
+  String get adminRefundRevViewOrder;
+
+  /// No description provided for @adminRefundRevApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm refund'**
+  String get adminRefundRevApprove;
+
+  /// No description provided for @adminRefundRevReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get adminRefundRevReject;
+
+  /// No description provided for @adminRefundRevApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund recorded'**
+  String get adminRefundRevApproved;
+
+  /// No description provided for @adminRefundRevRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Review rejected'**
+  String get adminRefundRevRejected;
+
+  /// No description provided for @adminRefundRevNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get adminRefundRevNote;
+
+  /// No description provided for @adminRefundRevNoteHintReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Required to reject'**
+  String get adminRefundRevNoteHintReject;
+
+  /// No description provided for @adminRefundRevConfirmApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming records the order as refunded and closes this review. Only confirm once the money has been returned to the customer.'**
+  String get adminRefundRevConfirmApprove;
+
+  /// No description provided for @adminRefundRevConfirmReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejecting dismisses this review only — the order stays flagged for refund until the refund itself is recorded.'**
+  String get adminRefundRevConfirmReject;
+
+  /// No description provided for @checkoutPriceRefreshFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t refresh the prices. Please try again.'**
+  String get checkoutPriceRefreshFailed;
 
   /// No description provided for @adminOcrScan.
   ///

@@ -30,3 +30,10 @@ const kCheckoutFailedCode = 'checkout_failed';
 /// app-authored string is rendered verbatim by `failureText` and leaks
 /// English to Arabic users.
 const kCheckoutCartEmpty = 'checkout_cart_empty';
+
+/// Machine code for the flash-refresh guard (Wave 1 corrections): the
+/// fresh flash fetch failed and checkout stopped BEFORE the RPC
+/// instead of submitting an estimate that could silently diverge
+/// from the server charge. The checkout page maps it to localized
+/// price-refresh copy by this code.
+const kCheckoutPriceRefreshFailed = 'checkout_price_refresh_failed';

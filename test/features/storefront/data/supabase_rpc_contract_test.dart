@@ -331,11 +331,11 @@ void main() {
         latestFile = file.path;
       }
     }
-    // 078 (B2B wholesale): the wrapper delegates to the wholesale-aware
-    // unchecked_078 core; the 077 core stays in place as the rollback.
+    // 098 (Wave 1 money correctness): the wrapper delegates to the
+    // unchecked_098 core; the 078 core stays in place as the rollback.
     expect(
       latestFile!.replaceAll('\\', '/'),
-      'supabase/migrations/078_wholesale_tier.sql',
+      'supabase/migrations/098_wave1_money_correctness.sql',
     );
 
     final body = File(latestFile).readAsStringSync();
@@ -349,9 +349,9 @@ void main() {
     expect(body, contains('octet_length(p_address::TEXT) > 4096'));
     expect(body, contains('Invalid idempotency key'));
     expect(body, contains('Checkout total must be greater than zero'));
-    expect(body, contains('create_checkout_order_unchecked_078'));
-    // The 077 core stays in place as the one-line rollback target.
-    expect(body, contains('create_checkout_order_unchecked_077'));
+    expect(body, contains('create_checkout_order_unchecked_098'));
+    // The 078 core stays in place as the one-line rollback target.
+    expect(body, contains('_unchecked_078'));
     // Per-line key gating replaces the blanket sample/metered rejection:
     // sample lines carry only the flag, metered lines carry meters +
     // line_total, plain lines carry none of the four keys.
@@ -362,7 +362,30 @@ void main() {
     expect(
         body,
         contains(
-            'REVOKE ALL ON FUNCTION public.create_checkout_order_unchecked_078'));
+            'REVOKE ALL ON FUNCTION public.create_checkout_order_unchecked_098'));
+    // 098 (Wave 1): server-side flash with deterministic selection,
+    // fail-closed capability gates (P1-18), created_at rate-limit prune
+    // (AUD-003), and the paid-after-expiry refund review queue (AUD-004).
+    expect(body,
+        contains('ORDER BY fs.discount_pct DESC, fs.ends_at ASC, fs.id ASC'));
+    expect(body, contains('Sample checkout is not available'));
+    expect(body, contains('paymob_refund_reviews'));
+    expect(body, contains('refund_queued'));
+    expect(body, contains('process_paymob_callback_legacy_098'));
+    // 098 corrections: same-txn/different-order conflicts surface as a
+    // distinct terminal code, first-insert closures cancel+flag the
+    // order, queue rows carry the matched payment id, approval closes
+    // the queue row through the order refund path, and rejection
+    // requires a note server-side.
+    expect(body, contains('refund_txn_conflict'));
+    expect(body, contains("'paid_after_expiry_refund_review'"));
+    expect(body, contains('v_payment.id'));
+    expect(body, contains('reject_note_required'));
+    expect(body, contains('admin_mark_order_refunded'));
+    // Metered line total widens to BIGINT before multiplying (int4
+    // overflow found by test_098 execution, P3).
+    expect(body, contains('v_base_per_meter::BIGINT'));
+    expect(body, contains("created_at < now() - interval '48 hours'"));
     // 078 wholesale price preference: list price first, then override,
     // then base — in both the metered and plain branches.
     expect(body, contains('wholesale_price_lists'));
@@ -469,5 +492,23 @@ void main() {
         reason: 'validate_coupon must not be an unauthenticated oracle.');
     expect(body, contains("public.rate_limit_take(\n       'validate_coupon:'"),
         reason: 'validate_coupon must throttle through the 060 infra.');
+  });
+
+  // 097 (seed curation): the flash-sale guard literals must be complete
+  // 8-4-4-4-12 UUIDs. Two of them once missed a whole `0001` segment
+  // (4-segment ids), which fails the uuid cast on any clean apply.
+  test('migration 097 flash guards use complete product UUIDs', () {
+    final body = File('supabase/migrations/097_professional_seed_curation.sql')
+        .readAsStringSync();
+    expect(
+        body,
+        contains('WHERE EXISTS (SELECT 1 FROM public.products '
+            "WHERE id = 'cccc0001-0001-0001-0001-000000000001')"));
+    expect(
+        body,
+        contains('WHERE EXISTS (SELECT 1 FROM public.products '
+            "WHERE id = 'cccc0003-0001-0001-0001-000000000003')"));
+    expect(body, isNot(contains('cccc0001-0001-0001-000000000001')));
+    expect(body, isNot(contains('cccc0003-0001-0001-000000000003')));
   });
 }
