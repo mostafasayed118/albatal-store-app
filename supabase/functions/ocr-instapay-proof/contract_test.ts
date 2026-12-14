@@ -105,6 +105,32 @@ Deno.test("fail closed when the OCR key is missing", () => {
   );
 });
 
+Deno.test("the third-party OCR call is opt-in and off by default", () => {
+  assertIncludes(
+    source,
+    'Deno.env.get("OCR_INSTAPAY_ENABLED")',
+    "the deployment gate must be read",
+  );
+  assertIncludes(
+    source,
+    "ocrAssistEnabled",
+    "the gate must be parsed by the tested helper",
+  );
+  assertIncludes(
+    source,
+    "ocr_disabled",
+    "a disabled deployment must answer cleanly",
+  );
+  const flagAt = source.indexOf('Deno.env.get("OCR_INSTAPAY_ENABLED")');
+  const downloadAt = source.indexOf(".download(proof.storage_path)");
+  const uploadAt = source.indexOf("https://api.ocr.space/parse/image");
+  assert(flagAt >= 0, "the flag must be read");
+  assert(
+    downloadAt > flagAt && uploadAt > flagAt,
+    "no proof image may be downloaded or uploaded before the opt-in gate",
+  );
+});
+
 Deno.test("the key is never logged", () => {
   const consoleLines = source
     .split("\n")

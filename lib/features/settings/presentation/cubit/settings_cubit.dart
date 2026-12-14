@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/result.dart';
 import '../../../../shared/services/analytics_service.dart';
 import '../../../../shared/services/biometric_service.dart';
 import '../../../../shared/services/logger.dart';
@@ -187,7 +188,7 @@ final class SettingsCubit extends Cubit<SettingsState> {
 
   Future<void> _save({
     required SettingsState optimistic,
-    required Future<dynamic> Function() persist,
+    required Future<Result<void>> Function() persist,
   }) async {
     emit(optimistic.copyWith(status: SettingsStatus.saving, clearError: true));
     final result = await persist();
