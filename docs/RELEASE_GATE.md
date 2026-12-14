@@ -1,4 +1,6 @@
-﻿# RELEASE_GATE.md — Governance and Release Gate
+﻿# RELEASE_GATE.md: Governance and Release Gate
+
+> **SUPERSEDED 2026-12-08.** The GO verdict below is from 2026-08-24 at an old candidate SHA. The current single verdict is [RELEASE_VERDICT.md](RELEASE_VERDICT.md) (NO-GO). Kept as history.
 
 **Project:** Al Batal Elite  
 **Review date:** 2026-07-26  

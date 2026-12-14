@@ -6,8 +6,8 @@ backend. Built feature-first with Clean Architecture and Cubit/BLoC.
 
 [![CI](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/ci.yml)
 [![Android Release](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml/badge.svg)](https://github.com/mostafasayed118/albatal-store-app/actions/workflows/android-release.yml)
-![Tests](https://img.shields.io/badge/tests-2%2C576%20(last%20full%20run)-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98.64%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-2%2C579%20(last%20full%20run)-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-97.30%25-brightgreen)
 
 ## What the app does
 
@@ -58,8 +58,8 @@ records the last full measurement, not a live value.
 
 | Metric | Last recorded value | Source |
 |---|---|---|
-| Unit + widget tests | **2,576 passed / 1 skipped** | `docs/internal/STATE.md` (latest recorded full run) |
-| Line coverage | **98.64%** (CI enforces a coverage ratchet) | `docs/internal/STATE.md` |
+| Unit + widget tests | **2,579 passed / 1 skipped** | full suite at `79aa066` (2026-12-07) |
+| Line coverage | **97.30%** (LH 16,781 / LF 17,246; CI floor 95%) | `coverage/lcov.info` from the same run |
 | ARB parity | **en 734 / ar 734** | `python scripts/check_ci_consistency.py` |
 | End-to-end flows | **5** (all passing on Windows desktop) | `docs/TESTING.md`, `PHASE5/6_REPORT.md` |
 | Admin `setState` data logic | **25 → 2 call sites** (historical) | `docs/internal/PHASE6_REPORT.md` |
@@ -76,8 +76,9 @@ them unreliable); emulator screenshots are the visual verification.
 
 **NOT yet verified / open:**
 - Backend migration apply state is tracked in `docs/internal/STATE.md` and proven by
-  owner-run SQL scripts. Migrations are applied on staging and production through
-  **092** (last recorded 2026-12-03); the older "083/084/085 not applied" note was obsolete.
+  owner-run SQL scripts. The repo source carries 94 migration files (92 distinct numbers,
+  highest **093**); the live applied state is owner-verified and currently **UNVERIFIED**
+  in the docs. See [the release verdict](docs/RELEASE_VERDICT.md).
 - **Staging smoke remains UNKNOWN** (owner-only).
 - Master CI status is the badge above. A past `Deployment Readiness` failure was
   re-run green; do not treat this README as CI state.

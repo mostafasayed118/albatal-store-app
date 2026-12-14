@@ -1,4 +1,6 @@
-# ACCEPTANCE_EVIDENCE.md — Staging Verification
+# ACCEPTANCE_EVIDENCE.md: Staging Verification
+
+> **HISTORICAL (2026-07-25, commit `b914bd0`).** This file is kept as evidence of that early staging pass. It does not describe the current project. Current readiness is in [RELEASE_VERDICT.md](RELEASE_VERDICT.md) and the measured numbers in [TESTING.md](TESTING.md).
 
 ## Date
 2026-07-25

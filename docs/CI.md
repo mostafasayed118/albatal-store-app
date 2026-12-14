@@ -53,6 +53,8 @@ unchanged in this phase.
 
 ## `iOS Build` — `.github/workflows/ios-build.yml`
 
+Status: known and green on master (run `47865819535`, 2026-12-07; also `47924960790` and `47932902116` for the later pushes). The compile-only job runs on `macos-latest`.
+
 Triggers (Phase 9 Task 1): `push` and `pull_request` to `master`, both with
 `paths:` = `ios/**`, `lib/**`, `l10n/**`, `pubspec.yaml`, `pubspec.lock`,
 `.github/workflows/ios-build.yml`. Nothing else triggers it, which avoids
@@ -61,8 +63,6 @@ macOS runner minutes (~10x billing) on docs/test-only PRs.
 | Job | Trigger | Secrets | Expected runtime | What it does |
 |---|---|---|---|---|
 | `iOS Build Verification` | path-filtered push/PR to `master` | none | ~8 min | `flutter build ios --no-codesign --debug` on `macos-latest` — compile only |
-
-Live trigger behaviour is `UNKNOWN: verified on first GitHub run only`.
 
 ## `Daily Loop Triage` — `.github/workflows/daily-triage.yml`
 
